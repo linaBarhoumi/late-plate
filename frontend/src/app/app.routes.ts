@@ -9,7 +9,12 @@ export const routes: Routes = [
     children: [{ path: '', component: HomeComponent }],
   },
   {
-    path: '',
+    path: 'tabs',
     loadChildren: () => import('./tabs/tabs.routes').then((m) => m.routes),
+  },
+  {
+    path: '',
+    redirectTo: '/home',
+    pathMatch: 'full',
   },
 ];

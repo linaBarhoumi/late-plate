@@ -1,5 +1,5 @@
 
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { Listing } from '../../models/listing.model';
 import { ListingCardComponent } from '../../shared/components/listing-card/listing-card.component';
 import { ListingService } from '../../core/services/listing.service';
@@ -14,26 +14,26 @@ import { ListingService } from '../../core/services/listing.service';
 export class HomeComponent implements OnInit {
   private readonly listingService = inject(ListingService);
 
-  listings: Listing[] = [];
-  isLoading = true;
-  errorMessage: string | null = null;
+  listings = signal<Listing[]>([]);
+  isLoading = signal(true);
+  errorMessage = signal<string | null>(null);
 
   ngOnInit(): void {
     this.loadListings();
   }
 
   loadListings(): void {
-    this.isLoading = true;
-    this.errorMessage = null;
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
 
     this.listingService.getListings().subscribe({
       next: (listings) => {
-        this.listings = listings;
-        this.isLoading = false;
+        this.listings.set(listings);
+        this.isLoading.set(false);
       },
       error: () => {
-        this.errorMessage = 'We could not load food listings. Please try again.';
-        this.isLoading = false;
+        this.errorMessage.set('We could not load food listings. Please try again.');
+        this.isLoading.set(false);
       },
     });
   }

@@ -4,18 +4,18 @@
 <section class="listings" aria-labelledby="listings-heading">
   <h2 id="listings-heading">Available food listings</h2>
 
-  @if (isLoading) {
+  @if (isLoading()) {
     <p role="status">Loading food listings…</p>
-  } @else if (errorMessage) {
+  } @else if (errorMessage()) {
     <div class="listings__message" role="alert">
-      <p>{{ errorMessage }}</p>
+      <p>{{ errorMessage() }}</p>
       <button type="button" (click)="loadListings()">Try again</button>
     </div>
-  } @else if (listings.length === 0) {
+  } @else if (listings().length === 0) {
     <p class="listings__message">There are no food listings available right now.</p>
   } @else {
     <div class="listings__grid">
-      @for (listing of listings; track listing.id) {
+      @for (listing of listings(); track listing.id) {
         <app-listing-card [listing]="listing" />
       }
     </div>
