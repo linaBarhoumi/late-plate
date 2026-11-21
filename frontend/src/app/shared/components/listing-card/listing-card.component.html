@@ -1,0 +1,28 @@
+<article class="listing-card">
+  <div class="listing-card__heading">
+    <h3>{{ listing().title }}</h3>
+    <span class="listing-card__price">
+      {{ listing().price | currency: 'TND' : 'symbol' : '1.0-2' }}
+    </span>
+  </div>
+
+  <p class="listing-card__description">{{ listing().description }}</p>
+
+  @if (listing().originalPrice > listing().price) {
+    <p class="listing-card__original-price">
+      Regular price:
+      <s>{{ listing().originalPrice | currency: 'TND' : 'symbol' : '1.0-2' }}</s>
+    </p>
+  }
+
+  <dl class="listing-card__details">
+    <div>
+      <dt>Pickup time</dt>
+      <dd>{{ listing().pickupTime }}</dd>
+    </div>
+    <div>
+      <dt>Location</dt>
+      <dd>{{ listing().location }}</dd>
+    </div>
+  </dl>
+</article>

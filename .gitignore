@@ -1,0 +1,8 @@
+# Root-level dependency and Angular CLI caches
+/node_modules/
+/.angular/
+
+# Build output created by either application when invoked from the repository root
+/dist/
+/coverage/
+/www/

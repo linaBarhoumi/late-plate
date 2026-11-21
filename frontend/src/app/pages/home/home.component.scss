@@ -1,0 +1,26 @@
+.listings {
+  margin-top: 2rem;
+}
+
+.listings h2 {
+  color: #244f3d;
+}
+
+.listings__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+
+.listings__message {
+  color: #4b5563;
+}
+
+.listings__message button {
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: #244f3d;
+  color: #fff;
+  cursor: pointer;
+}

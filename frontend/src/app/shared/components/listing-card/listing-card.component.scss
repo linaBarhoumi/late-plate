@@ -1,0 +1,60 @@
+:host {
+  display: block;
+}
+
+.listing-card {
+  height: 100%;
+  padding: 1.25rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(25 55 40 / 6%);
+}
+
+.listing-card__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.listing-card h3 {
+  margin: 0;
+  color: #244f3d;
+  font-size: 1.125rem;
+}
+
+.listing-card__price {
+  flex: 0 0 auto;
+  color: #244f3d;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.listing-card__description {
+  color: #4b5563;
+  line-height: 1.5;
+}
+
+.listing-card__original-price {
+  color: #6b7280;
+  font-size: 0.875rem;
+}
+
+.listing-card__details {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+}
+
+.listing-card__details dt {
+  color: #6b7280;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.listing-card__details dd {
+  margin: 0.2rem 0 0;
+  color: #1f2937;
+}

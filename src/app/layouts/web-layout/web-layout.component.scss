@@ -1,0 +1,19 @@
+
+.web-layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #ffffff;
+}
+
+.web-main {
+  flex: 1;
+  width: 100%;
+}
+
+.web-footer {
+  padding: 25px;
+  text-align: center;
+  background-color: #244f3d;
+  color: white;
+}
