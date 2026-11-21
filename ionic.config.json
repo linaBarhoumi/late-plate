@@ -1,0 +1,7 @@
+{
+  "name": "late-plate",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
