@@ -1,0 +1,145 @@
+Enum user_role {
+  client
+  merchant
+  courier
+  charity
+  admin
+}
+
+Enum offer_type {
+  surprise_basket
+  product
+}
+
+Enum offer_status {
+  active
+  sold_out
+  expired
+  cancelled
+}
+
+Enum order_mode {
+  pickup
+  delivery
+}
+
+Enum order_status {
+  pending
+  paid
+  ready
+  completed
+  cancelled
+  expired
+}
+
+Enum payment_status {
+  pending
+  paid
+  failed
+  refunded
+}
+
+Enum delivery_status {
+  assigned
+  picked_up
+  on_the_way
+  delivered
+  failed
+}
+
+Table users {
+  id uuid [pk]
+  email varchar [unique, not null]
+  password_hash varchar [not null]
+  full_name varchar [not null]
+  phone varchar
+  role user_role [not null, default: 'client']
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table shops {
+  id uuid [pk]
+  owner_id uuid [not null]
+  name varchar [not null]
+  description text
+  category varchar
+  address varchar [not null]
+  location geography [note: 'Point GPS PostGIS (SRID 4326)']
+  image_url varchar
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table offers {
+  id uuid [pk]
+  shop_id uuid [not null]
+  type offer_type [not null]
+  title varchar [not null]
+  description text
+  price numeric(10,3) [not null, note: 'TND']
+  original_price numeric(10,3) [not null, note: 'TND']
+  quantity_available int [not null, default: 0]
+  pickup_start timestamptz [not null]
+  pickup_end timestamptz [not null]
+  diet varchar
+  image_url varchar
+  status offer_status [not null, default: 'active']
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table orders {
+  id uuid [pk]
+  customer_id uuid [not null]
+  shop_id uuid [not null]
+  mode order_mode [not null]
+  status order_status [not null, default: 'pending']
+  total numeric(10,3) [not null]
+  qr_code varchar [unique]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table order_items {
+  id uuid [pk]
+  order_id uuid [not null]
+  offer_id uuid [not null]
+  quantity int [not null]
+  unit_price numeric(10,3) [not null, note: 'Prix au moment de l achat']
+}
+
+Table payments {
+  id uuid [pk]
+  order_id uuid [unique, not null]
+  amount numeric(10,3) [not null]
+  status payment_status [not null, default: 'pending']
+  provider_reference varchar [note: 'Konnect ou Flouci']
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table deliveries {
+  id uuid [pk]
+  order_id uuid [unique, not null]
+  courier_id uuid
+  status delivery_status [not null, default: 'assigned']
+  address varchar [not null]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table favorites {
+  user_id uuid [not null]
+  shop_id uuid [not null]
+
+  indexes {
+    (user_id, shop_id) [pk]
+  }
+}
+
+Ref: shops.owner_id > users.id
+Ref: offers.shop_id > shops.id
+Ref: orders.customer_id > users.id
+Ref: orders.shop_id > shops.id
+Ref: order_items.order_id > orders.id
+Ref: order_items.offer_id > offers.id
+Ref: payments.order_id - orders.id
+Ref: deliveries.order_id - orders.id
+Ref: deliveries.courier_id > users.id
+Ref: favorites.user_id > users.id
+Ref: favorites.shop_id > shops.id
