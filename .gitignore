@@ -6,3 +6,6 @@
 /dist/
 /coverage/
 /www/
+.env
+.env.*
+!.env.example
