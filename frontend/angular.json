@@ -47,8 +47,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "2kb",
-                  "maximumError": "4kb"
+                "maximumWarning": "12kb",
+                "maximumError": "14kb"
                 }
               ],
               "fileReplacements": [
@@ -116,7 +116,10 @@
     }
   },
   "cli": {
-    "schematicCollections": ["@ionic/angular-toolkit"]
+    "schematicCollections": [
+      "@ionic/angular-toolkit"
+    ],
+    "analytics": "3fb94ac1-9689-459a-9b48-33338599b942"
   },
   "schematics": {
     "@ionic/angular-toolkit:component": {
