@@ -7,7 +7,7 @@ export class ListingsController {
   constructor(private readonly listingsService: ListingsService) {}
 
   @Get()
-  findAll(): Listing[] {
-    return this.listingsService.findAll();
-  }
+  async findAll(): Promise<Listing[]> {
+  return this.listingsService.findAll();
+}
 }
