@@ -6,4 +6,10 @@ export interface Listing {
   originalPrice: number;
   pickupTime: string;
   location: string;
+  shopName: string;
+  shopLogoUrl: string | null;
+  imageUrl: string | null;
+  type: string;
+  quantityAvailable: number;
+    distanceKm: number | null;
 }

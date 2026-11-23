@@ -14,7 +14,7 @@ export class ListingsService {
     private readonly offersRepository: Repository<Offer>,
   ) {}
 
-  async findAll(): Promise<Listing[]> {
+  async findAll(lat?: number, lng?: number): Promise<Listing[]> {
     const offers = await this.offersRepository.find({
       where: {
         status: OfferStatus.ACTIVE,
@@ -24,10 +24,46 @@ export class ListingsService {
       order: { createdAt: 'DESC' },
     });
 
-    return offers.map((offer) => this.toListing(offer));
+    const distances = await this.getDistances(offers, lat, lng);
+
+    const listings = offers.map((offer) =>
+      this.toListing(offer, distances.get(offer.shop.id) ?? null),
+    );
+
+    if (distances.size > 0) {
+      listings.sort(
+        (a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity),
+      );
+    }
+    return listings;
   }
 
-  private toListing(offer: Offer): Listing {
+  private async getDistances(
+    offers: Offer[],
+    lat?: number,
+    lng?: number,
+  ): Promise<Map<string, number>> {
+    const result = new Map<string, number>();
+    if (lat === undefined || lng === undefined || offers.length === 0) {
+      return result;
+    }
+
+    const shopIds = [...new Set(offers.map((o) => o.shop.id))];
+    const rows: { id: string; km: string }[] = await this.offersRepository.query(
+      `SELECT id,
+              ST_Distance(location, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography) / 1000 AS km
+       FROM shops
+       WHERE id = ANY($3)`,
+      [lng, lat, shopIds],
+    );
+
+    for (const row of rows) {
+      result.set(row.id, Math.round(Number(row.km) * 10) / 10);
+    }
+    return result;
+  }
+
+  private toListing(offer: Offer, distanceKm: number | null): Listing {
     return {
       id: offer.id,
       title: offer.title,
@@ -36,8 +72,15 @@ export class ListingsService {
       originalPrice: Number(offer.originalPrice),
       pickupTime: this.formatPickup(offer.pickupStart, offer.pickupEnd),
       location: `${offer.shop.name}, ${offer.shop.address}`,
+      shopName: offer.shop.name,
+      shopLogoUrl: offer.shop.imageUrl,
+      imageUrl: offer.imageUrl,
+      type: offer.type,
+      quantityAvailable: offer.quantityAvailable,
+      distanceKm,
     };
   }
+  
 
   private formatPickup(start: Date, end: Date): string {
     const day = (d: Date) =>
