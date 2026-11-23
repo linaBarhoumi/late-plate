@@ -1,0 +1,29 @@
+<main class="journey-page">
+  <section class="journey-hero" aria-labelledby="journey-title">
+    <div class="journey-hero__copy">
+      <p class="eyebrow"><span></span> A GOOD THING, MADE SIMPLE</p>
+      <h1 id="journey-title">Good food is just<br><em>a few steps away.</em></h1>
+      <p>Meet local food worth saving, choose what you love, then enjoy something good with a little less waste.</p>
+      <a class="button button--dark" routerLink="/explore">Explore offers <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="journey-hero__image" role="img" aria-label="A freshly prepared table of bread, produce and a meal"><span class="image-note">Find a new favourite<br><b>right around the corner.</b></span></div>
+  </section>
+
+  <section class="journey-steps" aria-labelledby="steps-heading">
+    <header class="section-heading"><p class="eyebrow">FROM DISCOVERY TO DELIGHT</p><h2 id="steps-heading">Your four steps to <em>good.</em></h2><p>Here’s how a saved meal makes its way to your table.</p></header>
+    <div class="steps-grid">
+      <article class="step-card"><span class="step-number">01</span><span class="step-icon" aria-hidden="true">⌕</span><h3>Discover nearby food</h3><p>Explore available offers from local bakeries, restaurants, groceries and more.</p></article>
+      <article class="step-card"><span class="step-number">02</span><span class="step-icon" aria-hidden="true">♡</span><h3>Choose & reserve</h3><p>In the intended checkout flow, choose an offer that sounds lovely and reserve it. Reservation is not connected in this frontend yet.</p></article>
+      <article class="step-card"><span class="step-number">03</span><span class="step-icon" aria-hidden="true">◉</span><h3>Pay & choose pickup</h3><p>The planned checkout lets you pay and choose shop pickup or delivery where available. Delivery depends on the shop.</p></article>
+      <article class="step-card"><span class="step-number">04</span><span class="step-icon" aria-hidden="true">✳</span><h3>Collect & enjoy</h3><p>Arrive during the offer’s pickup window, collect your food, and enjoy a good find.</p></article>
+    </div>
+    <p class="availability-note">Offer details and pickup windows are available in the current frontend. Reservation, payment and delivery checkout are not connected here yet. When delivery is supported, availability depends on the participating shop; some offers may be pickup only.</p>
+  </section>
+
+  <section class="surprise-section" aria-labelledby="surprise-title">
+    <div class="surprise-photo" role="img" aria-label="A basket filled with assorted fresh bakery goods"></div>
+    <div class="surprise-copy"><p class="eyebrow">A LITTLE DELICIOUS MYSTERY</p><h2 id="surprise-title">A surprise basket.<br><em>A happy kind of unknown.</em></h2><p>Shops gather a selection of good food that’s still fresh and ready to enjoy. The exact mix can vary, so each basket is a chance to discover something different.</p><p>Check the offer details for the shop, price and pickup window before choosing.</p><a class="underlined-link" routerLink="/explore" [queryParams]="{ category: 'surprise_basket' }">See surprise baskets <span>↗</span></a></div>
+  </section>
+
+  <section class="journey-cta"><p class="eyebrow">YOUR NEXT GOOD FIND IS OUT THERE</p><h2>Let’s save something <em>delicious.</em></h2><a class="button button--lime" routerLink="/explore">Explore offers <span aria-hidden="true">↗</span></a></section>
+</main>

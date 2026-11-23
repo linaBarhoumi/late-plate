@@ -1,0 +1,26 @@
+<main class="auth-page">
+  <section class="auth-card" aria-labelledby="auth-title">
+    <a class="back-link" routerLink="/home">← Back to Late Plate</a>
+    <p class="eyebrow">GOOD FOOD, GOOD TO HAVE YOU</p>
+    <h1 id="auth-title">{{ isRegister() ? 'Join the table.' : 'Welcome back.' }}</h1>
+    <p class="intro">{{ isRegister() ? 'Create your account to discover lovely local food.' : 'Sign in to find your next good thing.' }}</p>
+    <form #authForm="ngForm" (ngSubmit)="submit()">
+      @if (isRegister()) {
+        <label>Full name<input name="name" type="text" autocomplete="name" required minlength="2" [ngModel]="name()" (ngModelChange)="name.set($event)" #nameControl="ngModel" /></label>
+        @if (nameControl.invalid && nameControl.touched) { <small class="field-error">Please enter your name.</small> }
+      }
+      <label>Email address<input name="email" type="email" autocomplete="email" required [ngModel]="email()" (ngModelChange)="email.set($event)" #emailControl="ngModel" /></label>
+      @if (emailControl.invalid && emailControl.touched) { <small class="field-error">Enter a valid email address.</small> }
+      <label>Password<input name="password" type="password" [autocomplete]="isRegister() ? 'new-password' : 'current-password'" required minlength="8" [ngModel]="password()" (ngModelChange)="password.set($event)" #passwordControl="ngModel" /><small>At least 8 characters.</small></label>
+      @if (passwordControl.invalid && passwordControl.touched) { <small class="field-error">Password must contain at least 8 characters.</small> }
+      @if (isRegister()) {
+        <label>Confirm password<input name="confirmPassword" type="password" autocomplete="new-password" required [ngModel]="confirmPassword()" (ngModelChange)="confirmPassword.set($event)" /></label>
+      }
+      <button class="submit-button" type="submit">{{ isRegister() ? 'Create account' : 'Log in' }} <span aria-hidden="true">↗</span></button>
+    </form>
+    @if (error()) { <p class="feedback feedback--error" role="alert">{{ error() }}</p> }
+    @if (message()) { <p class="feedback" role="status">{{ message() }}</p> }
+    <p class="switch-auth">{{ isRegister() ? 'Already have an account?' : 'New to Late Plate?' }} <a [routerLink]="isRegister() ? '/login' : '/register'">{{ isRegister() ? 'Log in' : 'Register' }}</a></p>
+    <p class="auth-note">Authentication isn’t connected yet. This form checks your details but does not create an account or sign you in.</p>
+  </section>
+</main>
