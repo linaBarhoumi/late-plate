@@ -6,6 +6,7 @@ import { AppService } from './app.service';
 import { ListingsModule } from './listings/listings.module';
 import { UsersModule } from './users/users.module';
 import { ShopsModule } from './shops/shops.module';
+import { OffersModule } from './offers/offers.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { ShopsModule } from './shops/shops.module';
     ListingsModule,
     UsersModule,
     ShopsModule,
+    OffersModule,
   ],
   controllers: [AppController],
   providers: [AppService],
