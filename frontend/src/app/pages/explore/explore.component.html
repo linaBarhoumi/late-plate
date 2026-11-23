@@ -1,0 +1,19 @@
+<main class="explore-page">
+  <header class="explore-heading"><p class="eyebrow">GOOD THINGS NEAR YOU</p><h1>Find your next <em>good find.</em></h1><p>Search lovely local food and save it from going to waste.</p></header>
+  <section class="filter-panel" aria-label="Search and filter offers">
+    <label class="search-field"><span aria-hidden="true">⌕</span><span class="sr-only">Search offers</span><input type="search" [ngModel]="query()" (ngModelChange)="query.set($event)" placeholder="Search food, shops or location" /></label>
+    @if (query()) { <button class="clear-button" type="button" (click)="query.set('')">Clear search</button> }
+    <label class="category-field"><span>Category</span><select aria-label="Filter by category" [ngModel]="category()" (ngModelChange)="category.set($event)">@for (item of categories; track item.value) { <option [value]="item.value">{{ item.label }}</option> }</select></label>
+  </section>
+  <p class="filter-note">Shop categories are matched from the listing text because the current listings API does not return a shop category. Surprise baskets use the listing type.</p>
+  @if (loading()) {
+    <p class="message" role="status">Loading available offers…</p>
+  } @else if (error()) {
+    <div class="message" role="alert"><h2>Offers didn’t load.</h2><p>Check your connection and try again.</p><button type="button" (click)="load()">Try again</button></div>
+  } @else if (filteredListings().length === 0) {
+    <div class="message"><h2>{{ listings().length ? 'No matching offers' : 'No offers available right now' }}</h2><p>{{ listings().length ? 'Try another search or choose a different category.' : 'Check back soon for fresh finds near you.' }}</p></div>
+  } @else {
+    <p class="result-count">{{ filteredListings().length }} {{ filteredListings().length === 1 ? 'offer' : 'offers' }} to rescue</p>
+    <div class="offers-grid">@for (listing of filteredListings(); track listing.id) { <app-listing-card [listing]="listing" /> }</div>
+  }
+</main>

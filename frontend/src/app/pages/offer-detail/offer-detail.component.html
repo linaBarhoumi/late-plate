@@ -1,0 +1,24 @@
+<main class="detail-page">
+  <a class="back-link" routerLink="/explore">← Back to Explore</a>
+  @if (loading()) {
+    <div class="detail-state" role="status">Loading this food offer…</div>
+  } @else if (error()) {
+    <div class="detail-state" role="alert"><h1>We couldn’t load that offer.</h1><p>It may have expired, or we may be having trouble connecting.</p><button type="button" (click)="load()">Try again</button></div>
+  } @else if (offer(); as item) {
+    <article class="detail-card">
+      <div class="detail-image" [class.has-image]="!!item.imageUrl" [style.background-image]="item.imageUrl ? 'url(' + item.imageUrl + ')' : null" role="img" [attr.aria-label]="item.imageUrl ? item.title : 'Food offer from ' + item.shop.name">
+        @if (!item.imageUrl) { <span aria-hidden="true">✳</span> }
+        @if (discount() > 0) { <b class="discount">{{ discount() }}% off</b> }
+      </div>
+      <div class="detail-copy">
+        <p class="shop-label">{{ item.shop.name }}@if(item.shop.category) { · {{ item.shop.category }} }</p>
+        <h1>{{ item.title }}</h1>
+        <p class="description">{{ item.description }}</p>
+        <div class="price"><strong>{{ item.price | currency: 'TND' : 'symbol' : '1.0-2' }}</strong>@if (item.originalPrice > item.price) { <s>{{ item.originalPrice | currency: 'TND' : 'symbol' : '1.0-2' }}</s> }</div>
+        <dl><div><dt>Pickup window</dt><dd>{{ item.pickupTime }}</dd></div><div><dt>Pickup location</dt><dd>{{ item.shop.name }}, {{ item.shop.address }}</dd></div><div><dt>Availability</dt><dd>{{ item.quantityAvailable }} {{ item.quantityAvailable === 1 ? 'offer' : 'offers' }} left</dd></div>@if(item.diet) { <div><dt>Dietary</dt><dd>{{ item.diet }}</dd></div> }</dl>
+        @if (item.shop.description) { <section class="about-shop"><h2>About this shop</h2><p>{{ item.shop.description }}</p></section> }
+        <p class="reservation-note">Reservations will be available once booking is connected.</p>
+      </div>
+    </article>
+  }
+</main>

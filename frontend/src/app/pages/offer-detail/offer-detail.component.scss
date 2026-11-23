@@ -1,0 +1,14 @@
+.detail-page { width:min(1120px,90vw); min-height:60vh; margin:3rem auto 5rem; color:#203d2d; }
+.back-link { display:inline-block; margin-bottom:1.25rem; color:#426544; text-decoration:none; font-weight:650; }
+.detail-card { display:grid; grid-template-columns:1fr 1fr; overflow:hidden; border:1px solid #e8e6db; border-radius:1.2rem; background:#fffefa; box-shadow:0 15px 45px #213b2810; }
+.detail-image { position:relative; display:grid; place-items:center; min-height:520px; background:radial-gradient(circle at 70% 35%,#eff3df 0 10%,transparent 10.5%),linear-gradient(135deg,#e9eddd,#d1dfca); background-size:cover; background-position:center; color:#66875b; font-size:5rem; }
+.discount { position:absolute; top:1rem; left:1rem; padding:.55rem .8rem; border-radius:999px; background:#c9ef72; color:#193c29; font-size:.8rem; }
+.detail-copy { padding:clamp(1.5rem,4vw,3rem); align-self:center; }
+.shop-label { color:#648052; font-size:.78rem; font-weight:750; text-transform:uppercase; letter-spacing:.1em; }
+h1 { margin:.5rem 0; color:#183e2d; font-size:clamp(2rem,4vw,3rem); line-height:1.05; letter-spacing:-.05em; }
+.description { color:#68766d; line-height:1.65; }
+.price { display:flex; align-items:baseline; gap:.8rem; margin:1rem 0; }.price strong { color:#193e2d; font-size:1.5rem; }.price s { color:#969e96; }
+dl { display:grid; gap:.9rem; padding:1.2rem 0; border-block:1px solid #eaede4; } dl div { display:grid; grid-template-columns:120px 1fr; gap:.7rem; } dt { color:#829083; font-size:.78rem; } dd { margin:0; color:#344e3b; font-size:.88rem; font-weight:600; }
+.about-shop h2 { color:#244632; font-size:1rem; }.about-shop p,.reservation-note { color:#778178; font-size:.84rem; line-height:1.6; }.reservation-note { margin-top:1.2rem; padding:.8rem; border-radius:.65rem; background:#f2f4eb; }
+.detail-state { max-width:600px; margin:3rem auto; padding:3rem 2rem; border-radius:1rem; background:#fffefa; text-align:center; color:#58705d; }.detail-state h1 { font-size:2rem; }.detail-state button { border:0; border-radius:999px; padding:.8rem 1.2rem; background:#173d2c; color:#fff; font-weight:700; cursor:pointer; }
+@media(max-width:700px) { .detail-page { margin:1.5rem auto 3rem; }.detail-card { grid-template-columns:1fr; }.detail-image { min-height:300px; }.detail-copy { padding:1.5rem; } }

@@ -1,28 +1,15 @@
-<article class="listing-card">
-  <div class="listing-card__heading">
-    <h3>{{ listing().title }}</h3>
-    <span class="listing-card__price">
-      {{ listing().price | currency: 'TND' : 'symbol' : '1.0-2' }}
-    </span>
+<a class="listing-card" [routerLink]="['/offers', listing().id]" [attr.aria-label]="'View offer: ' + listing().title">
+  <div class="listing-card__image" [class.has-image]="!!listing().imageUrl" [style.background-image]="listing().imageUrl ? 'url(' + listing().imageUrl + ')' : null" role="img" [attr.aria-label]="listing().imageUrl ? listing().title : 'Food offer from ' + (listing().shopName || 'a local shop')">
+    @if (!listing().imageUrl) { <span class="listing-card__fallback" aria-hidden="true">✳</span> }
+    @if (discountPercent() > 0) { <span class="listing-card__discount">{{ discountPercent() }}% less</span> }
+    @if (listing().type === 'surprise_basket') { <span class="listing-card__type">Surprise basket</span> }
   </div>
-
-  <p class="listing-card__description">{{ listing().description }}</p>
-
-  @if (listing().originalPrice > listing().price) {
-    <p class="listing-card__original-price">
-      Regular price:
-      <s>{{ listing().originalPrice | currency: 'TND' : 'symbol' : '1.0-2' }}</s>
-    </p>
-  }
-
-  <dl class="listing-card__details">
-    <div>
-      <dt>Pickup time</dt>
-      <dd>{{ listing().pickupTime }}</dd>
-    </div>
-    <div>
-      <dt>Location</dt>
-      <dd>{{ listing().location }}</dd>
-    </div>
-  </dl>
-</article>
+  <div class="listing-card__body">
+    <div class="listing-card__shop"><span class="listing-card__shop-icon">{{ shopInitial() }}</span><span>{{ listing().shopName || 'Local favourite' }}</span></div>
+    <h3>{{ listing().title }}</h3>
+    <p class="listing-card__description">{{ listing().description }}</p>
+    <div class="listing-card__price-row"><span class="listing-card__price">{{ listing().price | currency: 'TND' : 'symbol' : '1.0-2' }}</span>@if (listing().originalPrice > listing().price) { <s>{{ listing().originalPrice | currency: 'TND' : 'symbol' : '1.0-2' }}</s> }</div>
+    <div class="listing-card__details"><span><b aria-hidden="true">◷</b> {{ listing().pickupTime || 'Pickup time to be confirmed' }}</span><span><b aria-hidden="true">⌖</b> {{ listing().location || 'Location to be confirmed' }}</span></div>
+    @if (listing().quantityAvailable !== null && listing().quantityAvailable !== undefined) { <p class="listing-card__quantity">{{ listing().quantityAvailable }} {{ listing().quantityAvailable === 1 ? 'left' : 'left' }} to rescue</p> }
+  </div>
+</a>
