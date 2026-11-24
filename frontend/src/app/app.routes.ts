@@ -6,6 +6,7 @@ import { OfferDetailComponent } from './pages/offer-detail/offer-detail.componen
 import { AuthPageComponent } from './pages/auth/auth-page.component';
 import { HowItWorksComponent } from './pages/how-it-works/how-it-works.component';
 import { AboutComponent } from './pages/about/about.component';
+import { authGuard } from './core/auth.guard';
 
 export const routes: Routes = [
   {
@@ -47,6 +48,7 @@ export const routes: Routes = [
   },
   {
     path: 'tabs',
+    canActivate: [authGuard],
     loadChildren: () => import('./tabs/tabs.routes').then((m) => m.routes),
   },
   {

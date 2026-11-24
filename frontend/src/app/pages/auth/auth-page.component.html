@@ -8,6 +8,8 @@
       @if (isRegister()) {
         <label>Full name<input name="name" type="text" autocomplete="name" required minlength="2" [ngModel]="name()" (ngModelChange)="name.set($event)" #nameControl="ngModel" /></label>
         @if (nameControl.invalid && nameControl.touched) { <small class="field-error">Please enter your name.</small> }
+        <label>Phone number (optional)<input name="phone" type="tel" autocomplete="tel" [ngModel]="phone()" (ngModelChange)="phone.set($event)" /></label>
+        <label>Account type<select name="role" [ngModel]="role()" (ngModelChange)="role.set($event)"><option value="client">Client</option><option value="merchant">Merchant</option><option value="courier">Courier</option></select></label>
       }
       <label>Email address<input name="email" type="email" autocomplete="email" required [ngModel]="email()" (ngModelChange)="email.set($event)" #emailControl="ngModel" /></label>
       @if (emailControl.invalid && emailControl.touched) { <small class="field-error">Enter a valid email address.</small> }
@@ -16,11 +18,10 @@
       @if (isRegister()) {
         <label>Confirm password<input name="confirmPassword" type="password" autocomplete="new-password" required [ngModel]="confirmPassword()" (ngModelChange)="confirmPassword.set($event)" /></label>
       }
-      <button class="submit-button" type="submit">{{ isRegister() ? 'Create account' : 'Log in' }} <span aria-hidden="true">↗</span></button>
+      <button class="submit-button" type="submit" [disabled]="submitting() || authForm.invalid">{{ submitting() ? 'Please wait…' : (isRegister() ? 'Create account' : 'Log in') }} <span aria-hidden="true">↗</span></button>
     </form>
     @if (error()) { <p class="feedback feedback--error" role="alert">{{ error() }}</p> }
     @if (message()) { <p class="feedback" role="status">{{ message() }}</p> }
     <p class="switch-auth">{{ isRegister() ? 'Already have an account?' : 'New to Late Plate?' }} <a [routerLink]="isRegister() ? '/login' : '/register'">{{ isRegister() ? 'Log in' : 'Register' }}</a></p>
-    <p class="auth-note">Authentication isn’t connected yet. This form checks your details but does not create an account or sign you in.</p>
   </section>
 </main>
