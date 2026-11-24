@@ -2,6 +2,7 @@
   <a class="navbar-logo" routerLink="/home" aria-label="Late Plate home" (click)="closeMenu()"><span class="brand-mark">L</span><span>late plate</span></a>
   <nav class="navbar-links" [class.is-open]="menuOpen()" aria-label="Main navigation">
     <a routerLink="/home" fragment="top" (click)="closeMenu()">Home</a><a routerLink="/explore" (click)="closeMenu()">Explore</a><a routerLink="/how-it-works" (click)="closeMenu()">How it works</a><a routerLink="/about" (click)="closeMenu()">About</a>
+    @if (auth.user()) { <a routerLink="/profile" (click)="closeMenu()">Profile</a> }
   </nav>
   <div class="navbar-actions">
     @if (auth.user(); as user) {

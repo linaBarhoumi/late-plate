@@ -7,6 +7,7 @@ import { AuthPageComponent } from './pages/auth/auth-page.component';
 import { HowItWorksComponent } from './pages/how-it-works/how-it-works.component';
 import { AboutComponent } from './pages/about/about.component';
 import { authGuard } from './core/auth.guard';
+import { ProfileComponent } from './pages/profile/profile.component';
 
 export const routes: Routes = [
   {
@@ -45,6 +46,12 @@ export const routes: Routes = [
     component: WebLayoutComponent,
     data: { mode: 'register' },
     children: [{ path: '', component: AuthPageComponent }],
+  },
+  {
+    path: 'profile',
+    component: WebLayoutComponent,
+    canActivate: [authGuard],
+    children: [{ path: '', component: ProfileComponent }],
   },
   {
     path: 'tabs',

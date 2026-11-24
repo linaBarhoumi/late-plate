@@ -1,0 +1,30 @@
+:host { display:block; color:#203d2d; }
+.profile-page { display:grid; place-items:start center; min-height:68vh; padding:clamp(2.5rem,7vw,5.5rem) 1rem; background:#f3f2e9; }
+.profile-card { width:min(680px,100%); padding:clamp(1.5rem,5vw,3rem); border:1px solid #e7e8df; border-radius:1.2rem; background:#fffefa; box-shadow:0 16px 50px #213b2810; }
+.profile-header { display:flex; align-items:center; gap:1.35rem; padding-bottom:2rem; border-bottom:1px solid #e9ebe3; }
+.avatar,.loading-avatar { display:grid; flex:none; place-items:center; width:5.5rem; height:5.5rem; border:1px solid #dce7cc; border-radius:50%; background:#eaf0df; color:#42663c; font-size:1.7rem; font-weight:750; letter-spacing:.02em; }
+.profile-heading { min-width:0; }
+.eyebrow { margin:0 0 .45rem; color:#648052; font-size:.68rem; font-weight:800; letter-spacing:.15em; }
+.profile-heading h1,.profile-empty h1 { margin:0; color:#183e2d; font-size:clamp(1.8rem,5vw,2.6rem); line-height:1.12; letter-spacing:-.06em; overflow-wrap:anywhere; }
+.role-badge { display:inline-block; margin:.7rem 0 0; padding:.3rem .7rem; border-radius:999px; background:#f0f3e9; color:#557347; font-size:.76rem; font-weight:700; }
+.profile-details { padding:.4rem 0 1.4rem; }
+.detail-row { display:flex; justify-content:space-between; gap:1rem; padding:1rem 0; border-bottom:1px solid #eef0e9; }
+.detail-label { color:#788279; font-size:.88rem; }
+.detail-value { color:#294a35; font-size:.9rem; font-weight:650; text-align:right; overflow-wrap:anywhere; }
+.logout-button { min-height:2.9rem; padding:.75rem 1.35rem; border:0; border-radius:999px; background:#173d2c; color:#fff; font:inherit; font-size:.88rem; font-weight:700; cursor:pointer; }
+.logout-button:hover { background:#285c40; }
+.profile-loading,.profile-empty { display:grid; justify-items:center; gap:1rem; padding:2rem 0; color:#718076; text-align:center; }
+.loading-avatar { animation:pulse 1.2s ease-in-out infinite alternate; }
+.profile-empty p { margin:0 0 .5rem; line-height:1.6; }
+.avatar--empty { color:#648052; }
+@keyframes pulse { to { opacity:.45; } }
+@media(max-width:520px) {
+  .profile-page { min-height:62vh; padding:2rem .85rem 3rem; }
+  .profile-card { padding:1.3rem; border-radius:1rem; }
+  .profile-header { align-items:flex-start; gap:1rem; padding-bottom:1.4rem; }
+  .avatar,.loading-avatar { width:4.25rem; height:4.25rem; font-size:1.3rem; }
+  .eyebrow { font-size:.59rem; }
+  .detail-row { display:grid; gap:.35rem; padding:.85rem 0; }
+  .detail-value { text-align:left; }
+  .logout-button { width:100%; }
+}
