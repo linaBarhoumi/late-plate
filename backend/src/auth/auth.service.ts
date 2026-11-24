@@ -1,10 +1,17 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
-import { hash } from 'bcryptjs';
+import { compare, hash } from 'bcryptjs';
 import { Repository } from 'typeorm';
 import { UserRole } from '../users/user-role.enum';
 import { User } from '../users/user.entity';
 import { AuthUserDto } from './dto/auth-user.dto';
+import { LoginResponseDto } from './dto/login-response.dto';
+import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 
 @Injectable()
@@ -12,6 +19,7 @@ export class AuthService {
   constructor(
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>,
+    private readonly jwtService: JwtService,
   ) {}
 
   async register(dto: RegisterDto): Promise<AuthUserDto> {
@@ -35,6 +43,25 @@ export class AuthService {
     );
 
     return this.toAuthUser(user);
+  }
+
+  async login(dto: LoginDto): Promise<LoginResponseDto> {
+    const user = await this.usersRepository.findOne({
+      where: { email: dto.email },
+    });
+
+    const passwordOk = user
+      ? await compare(dto.password, user.passwordHash)
+      : false;
+
+    if (!user || !passwordOk) {
+      throw new UnauthorizedException('Email ou mot de passe incorrect');
+    }
+
+    const payload = { sub: user.id, role: user.role };
+    const accessToken = await this.jwtService.signAsync(payload);
+
+    return { accessToken, user: this.toAuthUser(user) };
   }
 
   private toAuthUser(user: User): AuthUserDto {
