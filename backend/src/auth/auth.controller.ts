@@ -18,6 +18,10 @@ import { ApiBearerAuth } from '@nestjs/swagger';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { User } from '../users/user.entity';
+import { ApiForbiddenResponse } from '@nestjs/swagger';
+import { UserRole } from '../users/user-role.enum';
+import { Roles } from './decorators/roles.decorator';
+import { RolesGuard } from './guards/roles.guard';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -50,5 +54,16 @@ export class AuthController {
   @ApiUnauthorizedResponse({ description: 'Token manquant, invalide ou expiré' })
   me(@CurrentUser() user: User): AuthUserDto {
     return this.authService.getProfile(user);
+  }
+    @Get('merchant-check')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.MERCHANT)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Test des rôles : réservé aux commerçants' })
+  @ApiOkResponse({ description: 'Accès accordé' })
+  @ApiUnauthorizedResponse({ description: 'Token manquant ou invalide' })
+  @ApiForbiddenResponse({ description: 'Rôle non autorisé' })
+  merchantCheck(@CurrentUser() user: User): { message: string } {
+    return { message: `Bonjour ${user.fullName}, vous êtes bien un commerçant` };
   }
 }
