@@ -3,6 +3,13 @@
   <nav class="navbar-links" [class.is-open]="menuOpen()" aria-label="Main navigation">
     <a routerLink="/home" fragment="top" (click)="closeMenu()">Home</a><a routerLink="/explore" (click)="closeMenu()">Explore</a><a routerLink="/how-it-works" (click)="closeMenu()">How it works</a><a routerLink="/about" (click)="closeMenu()">About</a>
   </nav>
-  <div class="navbar-actions"><a class="login-btn" routerLink="/login" (click)="closeMenu()">Log in</a><a class="signup-btn" routerLink="/register" (click)="closeMenu()">Register <span aria-hidden="true">↗</span></a></div>
+  <div class="navbar-actions">
+    @if (auth.user(); as user) {
+      <span class="login-btn">{{ user.fullName }} · {{ user.role | titlecase }}</span>
+      <button class="signup-btn" type="button" (click)="logout()">Log out</button>
+    } @else {
+      <a class="login-btn" routerLink="/login" (click)="closeMenu()">Log in</a><a class="signup-btn" routerLink="/register" (click)="closeMenu()">Register</a>
+    }
+  </div>
   <button class="menu-toggle" type="button" [attr.aria-expanded]="menuOpen()" aria-label="Toggle navigation" (click)="toggleMenu()"><span></span><span></span></button>
 </header>
