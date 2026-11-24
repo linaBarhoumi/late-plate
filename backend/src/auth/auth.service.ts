@@ -63,6 +63,9 @@ export class AuthService {
 
     return { accessToken, user: this.toAuthUser(user) };
   }
+    getProfile(user: User): AuthUserDto {
+    return this.toAuthUser(user);
+  }
 
   private toAuthUser(user: User): AuthUserDto {
     return {

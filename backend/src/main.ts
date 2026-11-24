@@ -17,6 +17,7 @@ async function bootstrap() {
     .setTitle('Late Plate API')
     .setDescription('API de la marketplace anti-gaspillage Late Plate')
     .setVersion('1.0')
+    .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/docs', app, document);
