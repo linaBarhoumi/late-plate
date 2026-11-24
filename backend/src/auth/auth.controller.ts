@@ -13,6 +13,11 @@ import { AuthUserDto } from './dto/auth-user.dto';
 import { LoginResponseDto } from './dto/login-response.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { Get, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth } from '@nestjs/swagger';
+import { CurrentUser } from './decorators/current-user.decorator';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { User } from '../users/user.entity';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -36,5 +41,14 @@ export class AuthController {
   @ApiUnauthorizedResponse({ description: 'Email ou mot de passe incorrect' })
   async login(@Body() dto: LoginDto): Promise<LoginResponseDto> {
     return this.authService.login(dto);
+  }
+    @Get('me')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Profil de l’utilisateur connecté' })
+  @ApiOkResponse({ type: AuthUserDto })
+  @ApiUnauthorizedResponse({ description: 'Token manquant, invalide ou expiré' })
+  me(@CurrentUser() user: User): AuthUserDto {
+    return this.authService.getProfile(user);
   }
 }
