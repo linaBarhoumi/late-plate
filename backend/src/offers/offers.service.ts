@@ -1,33 +1,111 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
+
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+
 import { formatPickup } from '../common/pickup-format';
+
 import { OfferDetailDto } from './offer-detail.dto';
 import { Offer } from './offer.entity';
+import { Shop } from '../shops/shop.entity';
+
+import { UserRole } from '../users/user-role.enum';
+import { User } from '../users/user.entity';
+
+import { CreateOfferDto } from './create-offer.dto';
+import { UpdateOfferDto } from './update-offer.dto';
 
 @Injectable()
 export class OffersService {
   constructor(
     @InjectRepository(Offer)
     private readonly offersRepository: Repository<Offer>,
+
+    @InjectRepository(Shop)
+    private readonly shopsRepository: Repository<Shop>,
   ) {}
 
+  // 1. Créer une offre
+  async create(
+    dto: CreateOfferDto,
+    user: User,
+  ): Promise<OfferDetailDto> {
+    const shop = await this.shopsRepository.findOne({
+      where: { id: dto.shopId },
+      relations: { owner: true },
+    });
+
+    if (!shop) {
+      throw new NotFoundException('Commerce introuvable');
+    }
+
+    // Vérifier que le commerce appartient au marchand
+    if (user.role !== UserRole.ADMIN && shop.owner.id !== user.id) {
+      throw new ForbiddenException(
+        'Ce commerce ne vous appartient pas',
+      );
+    }
+
+    const start = new Date(dto.pickupStart);
+    const end = new Date(dto.pickupEnd);
+
+    if (end <= start) {
+      throw new BadRequestException(
+        'La fin du retrait doit être après le début',
+      );
+    }
+
+    if (dto.discountedPrice > dto.originalPrice) {
+      throw new BadRequestException(
+        'Le prix anti-gaspi ne peut pas dépasser le prix normal',
+      );
+    }
+
+    const offer = await this.offersRepository.save(
+      this.offersRepository.create({
+        shop: { id: shop.id },
+        type: dto.type,
+        title: dto.title,
+        description: dto.description ?? null,
+        discountedPrice: dto.discountedPrice.toFixed(3),
+        originalPrice: dto.originalPrice.toFixed(3),
+        quantityAvailable: dto.quantityAvailable,
+        pickupStart: start,
+        pickupEnd: end,
+        diet: dto.diet ?? null,
+        imageUrl: dto.imageUrl ?? null,
+      }),
+    );
+
+    return this.findOne(offer.id);
+  }
+
+  // 2. Récupérer les détails d'une offre
   async findOne(id: string): Promise<OfferDetailDto> {
     const offer = await this.offersRepository.findOne({
       where: { id },
       relations: { shop: true },
     });
+
     if (!offer) {
       throw new NotFoundException(`Offre ${id} introuvable`);
     }
 
-    // Coordonnées GPS du commerce (colonne PostGIS → deux nombres)
     const rows: { lat: number | null; lng: number | null }[] =
       await this.offersRepository.query(
-        `SELECT ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng
-         FROM shops WHERE id = $1`,
+        `SELECT ST_Y(location::geometry) AS lat,
+                ST_X(location::geometry) AS lng
+         FROM shops
+         WHERE id = $1`,
         [offer.shop.id],
       );
+
     const lat = rows[0]?.lat ?? null;
     const lng = rows[0]?.lng ?? null;
 
@@ -39,7 +117,10 @@ export class OffersService {
       price: Number(offer.discountedPrice),
       originalPrice: Number(offer.originalPrice),
       quantityAvailable: offer.quantityAvailable,
-      pickupTime: formatPickup(offer.pickupStart, offer.pickupEnd),
+      pickupTime: formatPickup(
+        offer.pickupStart,
+        offer.pickupEnd,
+      ),
       pickupStart: offer.pickupStart.toISOString(),
       pickupEnd: offer.pickupEnd.toISOString(),
       diet: offer.diet,
@@ -57,5 +138,131 @@ export class OffersService {
         longitude: lng === null ? null : Number(lng),
       },
     };
+  }
+
+  // 3. Modifier une offre
+  async update(
+    id: string,
+    dto: UpdateOfferDto,
+    user: User,
+  ): Promise<OfferDetailDto> {
+    const offer = await this.offersRepository.findOne({
+      where: { id },
+      relations: { shop: { owner: true } },
+    });
+
+    if (!offer) {
+      throw new NotFoundException(`Offre ${id} introuvable`);
+    }
+
+    // Vérifier que le marchand est propriétaire du commerce
+    if (
+      user.role !== UserRole.ADMIN &&
+      offer.shop.owner.id !== user.id
+    ) {
+      throw new ForbiddenException(
+        'Vous ne pouvez pas modifier cette offre',
+      );
+    }
+
+    // Vérifier les dates, même si une seule date est modifiée
+    const start = dto.pickupStart
+      ? new Date(dto.pickupStart)
+      : offer.pickupStart;
+
+    const end = dto.pickupEnd
+      ? new Date(dto.pickupEnd)
+      : offer.pickupEnd;
+
+    if (end <= start) {
+      throw new BadRequestException(
+        'La fin du retrait doit être après le début',
+      );
+    }
+
+    // Vérifier les prix avec les nouvelles valeurs ou les valeurs existantes
+    const discountedPrice =
+      dto.discountedPrice ?? Number(offer.discountedPrice);
+
+    const originalPrice =
+      dto.originalPrice ?? Number(offer.originalPrice);
+
+    if (discountedPrice > originalPrice) {
+      throw new BadRequestException(
+        'Le prix anti-gaspi ne peut pas dépasser le prix normal',
+      );
+    }
+
+    // Appliquer uniquement les champs envoyés
+    if (dto.title !== undefined) {
+      offer.title = dto.title;
+    }
+
+    if (dto.description !== undefined) {
+      offer.description = dto.description;
+    }
+
+    if (dto.discountedPrice !== undefined) {
+      offer.discountedPrice = dto.discountedPrice.toFixed(3);
+    }
+
+    if (dto.originalPrice !== undefined) {
+      offer.originalPrice = dto.originalPrice.toFixed(3);
+    }
+
+    if (dto.quantityAvailable !== undefined) {
+      offer.quantityAvailable = dto.quantityAvailable;
+    }
+
+    if (dto.pickupStart !== undefined) {
+      offer.pickupStart = start;
+    }
+
+    if (dto.pickupEnd !== undefined) {
+      offer.pickupEnd = end;
+    }
+
+    if (dto.diet !== undefined) {
+      offer.diet = dto.diet;
+    }
+
+    if (dto.imageUrl !== undefined) {
+      offer.imageUrl = dto.imageUrl;
+    }
+
+    if (dto.type !== undefined) {
+      offer.type = dto.type;
+    }
+
+    await this.offersRepository.save(offer);
+
+    return this.findOne(offer.id);
+  }
+
+  // 4. Supprimer une offre
+  async remove(
+    id: string,
+    user: User,
+  ): Promise<void> {
+    const offer = await this.offersRepository.findOne({
+      where: { id },
+      relations: { shop: { owner: true } },
+    });
+
+    if (!offer) {
+      throw new NotFoundException(`Offre ${id} introuvable`);
+    }
+
+    // Vérifier que le marchand est propriétaire du commerce
+    if (
+      user.role !== UserRole.ADMIN &&
+      offer.shop.owner.id !== user.id
+    ) {
+      throw new ForbiddenException(
+        'Vous ne pouvez pas supprimer cette offre',
+      );
+    }
+
+    await this.offersRepository.remove(offer);
   }
 }
