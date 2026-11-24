@@ -1,0 +1,47 @@
+<main class="profile-page" aria-labelledby="profile-title">
+  <section class="profile-card">
+    @if (loading()) {
+      <div class="profile-loading" role="status" aria-live="polite">
+        <span class="loading-avatar" aria-hidden="true"></span>
+        <span>Loading your profile…</span>
+      </div>
+    } @else if (user(); as profile) {
+      <header class="profile-header">
+        <div class="avatar" aria-label="Profile avatar placeholder">{{ initials() }}</div>
+        <div class="profile-heading">
+          <p class="eyebrow">YOUR LATE PLATE ACCOUNT</p>
+          <h1 id="profile-title">{{ displayName() }}</h1>
+          <p class="role-badge">{{ profile.role ? (profile.role | titlecase) : 'Role not available' }}</p>
+        </div>
+      </header>
+
+      <div class="profile-details" aria-label="Profile details">
+        <div class="detail-row">
+          <span class="detail-label">Full name</span>
+          <span class="detail-value">{{ profile.fullName?.trim() || 'Name not available' }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Email address</span>
+          <span class="detail-value">{{ profile.email?.trim() || 'Email not available' }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Phone number</span>
+          <span class="detail-value">{{ profile.phone?.trim() || 'Not provided' }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Account type</span>
+          <span class="detail-value">{{ profile.role ? (profile.role | titlecase) : 'Role not available' }}</span>
+        </div>
+      </div>
+
+      <button class="logout-button" type="button" (click)="logout()">Log out</button>
+    } @else {
+      <div class="profile-empty" role="status">
+        <div class="avatar avatar--empty" aria-hidden="true">?</div>
+        <h1 id="profile-title">Profile unavailable</h1>
+        <p>We couldn’t load your account details. Please sign in again.</p>
+        <button class="logout-button" type="button" (click)="logout()">Return to log in</button>
+      </div>
+    }
+  </section>
+</main>
