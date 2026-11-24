@@ -1,10 +1,18 @@
+import { hash } from 'bcryptjs';
 import dataSource from './data-source';
-import { User } from './users/user.entity';
-import { UserRole } from './users/user-role.enum';
 import { Offer } from './offers/offer.entity';
 import { OfferType } from './offers/offer-type.enum';
+import { UserRole } from './users/user-role.enum';
+import { User } from './users/user.entity';
 
-const SEED_EMAIL = 'merchant.seed@lateplate.tn';
+const SEED_PASSWORD = 'MotDePasse123';
+
+const SEED_EMAILS = {
+  merchant: 'merchant.seed@lateplate.tn',
+  client: 'client.seed@lateplate.tn',
+  courier: 'courier.seed@lateplate.tn',
+  admin: 'admin.seed@lateplate.tn',
+};
 
 function at(hour: number, dayOffset = 0): Date {
   const d = new Date();
@@ -17,24 +25,50 @@ async function seed() {
   await dataSource.initialize();
   console.log('Connecté à la base.');
 
-  // 1. Nettoyage : on supprime l'ancien jeu de test (le script est rejouable)
   const users = dataSource.getRepository(User);
-  const old = await users.findOne({ where: { email: SEED_EMAIL } });
-  if (old) {
-    await dataSource.query('DELETE FROM shops WHERE owner_id = $1', [old.id]);
-    await users.delete(old.id);
-    console.log('Anciennes données de test supprimées.');
-  }
 
-  // 2. Un commerçant
+  // 1. Nettoyage : on supprime l'ancien jeu de test (le script est rejouable)
+  for (const email of Object.values(SEED_EMAILS)) {
+    const old = await users.findOne({ where: { email } });
+    if (old) {
+      await dataSource.query('DELETE FROM shops WHERE owner_id = $1', [old.id]);
+      await users.delete(old.id);
+    }
+  }
+  console.log('Anciennes données de test supprimées.');
+
+  // 2. Les comptes de test (avec un vrai hash bcrypt)
+  const passwordHash = await hash(SEED_PASSWORD, 10);
+
   const merchant = await users.save(
     users.create({
-      email: SEED_EMAIL,
-      passwordHash: 'seed-not-a-real-hash',
+      email: SEED_EMAILS.merchant,
+      passwordHash,
       fullName: 'Commerçant Test',
       role: UserRole.MERCHANT,
     }),
   );
+
+  await users.save([
+    users.create({
+      email: SEED_EMAILS.client,
+      passwordHash,
+      fullName: 'Client Test',
+      role: UserRole.CLIENT,
+    }),
+    users.create({
+      email: SEED_EMAILS.courier,
+      passwordHash,
+      fullName: 'Livreur Test',
+      role: UserRole.COURIER,
+    }),
+    users.create({
+      email: SEED_EMAILS.admin,
+      passwordHash,
+      fullName: 'Admin Test',
+      role: UserRole.ADMIN,
+    }),
+  ]);
 
   // 3. Des commerces (SQL direct pour la colonne GPS)
   const shopsData = [
@@ -82,7 +116,13 @@ async function seed() {
     );
   }
 
-  console.log(`Seed terminé : 1 commerçant, ${shopIds.length} commerces, ${offersData.length} offres.`);
+  console.log(
+    `Seed terminé : 4 comptes, ${shopIds.length} commerces, ${offersData.length} offres.`,
+  );
+  console.log(`Comptes de test (mot de passe : ${SEED_PASSWORD}) :`);
+  for (const [role, email] of Object.entries(SEED_EMAILS)) {
+    console.log(`  - ${role}: ${email}`);
+  }
   await dataSource.destroy();
 }
 
