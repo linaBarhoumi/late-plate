@@ -64,7 +64,7 @@ export class ListingsService {
     return result;
   }
 
-  private toListing(offer: Offer, distanceKm: number | null): Listing {
+   toListing(offer: Offer, distanceKm: number | null): Listing {
     return {
       id: offer.id,
       title: offer.title,
