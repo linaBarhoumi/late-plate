@@ -20,6 +20,7 @@ import { User } from '../users/user.entity';
 
 import { CreateOfferDto } from './create-offer.dto';
 import { UpdateOfferDto } from './update-offer.dto';
+import { OfferStatus } from './offer-status.enum';
 
 @Injectable()
 export class OffersService {
@@ -58,6 +59,11 @@ export class OffersService {
     if (end <= start) {
       throw new BadRequestException(
         'La fin du retrait doit être après le début',
+      );
+    }
+    if (end <= new Date()) {
+      throw new BadRequestException(
+        'Le créneau de retrait doit se terminer dans le futur',
       );
     }
 
@@ -179,6 +185,11 @@ export class OffersService {
         'La fin du retrait doit être après le début',
       );
     }
+        if (dto.pickupEnd !== undefined && end <= new Date()) {
+      throw new BadRequestException(
+        'Le créneau de retrait doit se terminer dans le futur',
+      );
+    }
 
     // Vérifier les prix avec les nouvelles valeurs ou les valeurs existantes
     const discountedPrice =
@@ -232,6 +243,13 @@ export class OffersService {
 
     if (dto.type !== undefined) {
       offer.type = dto.type;
+    }
+    if (
+      offer.status === OfferStatus.EXPIRED &&
+      offer.pickupEnd > new Date() &&
+      offer.quantityAvailable > 0
+    ) {
+      offer.status = OfferStatus.ACTIVE;
     }
 
     await this.offersRepository.save(offer);
