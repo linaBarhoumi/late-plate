@@ -9,6 +9,8 @@ import { ShopsModule } from './shops/shops.module';
 import { OffersModule } from './offers/offers.module';
 import { AuthModule } from './auth/auth.module';
 import { ReservationsModule } from './reservations/reservations.module';
+import { FavoritesModule } from './favorites/favorites.module';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
@@ -35,6 +37,8 @@ import { ReservationsModule } from './reservations/reservations.module';
     OffersModule,
     AuthModule,
     ReservationsModule,
+    FavoritesModule,
+    ScheduleModule.forRoot(),
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -8,5 +8,6 @@ import { ListingsService } from './listings.service';
   imports: [TypeOrmModule.forFeature([Offer])],
   controllers: [ListingsController],
   providers: [ListingsService],
+  exports: [ListingsService],
 })
 export class ListingsModule {}
