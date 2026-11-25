@@ -1,7 +1,11 @@
+
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+import { AuthService } from '../../../core/services/auth.service';
+import { FavoritesService } from '../../../core/services/favorites.service';
 import { Listing } from '../../../models/listing.model';
-import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-listing-card',
@@ -11,10 +15,51 @@ import { RouterLink } from '@angular/router';
   styleUrl: './listing-card.component.scss',
 })
 export class ListingCardComponent {
+  private readonly auth = inject(AuthService);
+  private readonly favorites = inject(FavoritesService);
+  private readonly router = inject(Router);
+
   readonly listing = input.required<Listing>();
+  readonly favoriteLoading = signal(false);
+  readonly favoriteError = signal(false);
+
+  readonly isFavorite = computed(() =>
+    this.favorites.isFavorite(this.listing().id),
+  );
+
   readonly discountPercent = computed(() => {
     const { price, originalPrice } = this.listing();
-    return originalPrice > 0 && originalPrice > price ? Math.round((1 - price / originalPrice) * 100) : 0;
+    return originalPrice > 0 && originalPrice > price
+      ? Math.round((1 - price / originalPrice) * 100)
+      : 0;
   });
-  readonly shopInitial = computed(() => (this.listing().shopName?.trim().charAt(0) || 'L').toUpperCase());
+
+  readonly shopInitial = computed(() =>
+    (this.listing().shopName?.trim().charAt(0) || 'L').toUpperCase(),
+  );
+
+  toggleFavorite(event: MouseEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (!this.auth.isAuthenticated()) {
+      void this.router.navigate(['/login']);
+      return;
+    }
+
+    if (this.favoriteLoading()) return;
+
+    this.favoriteError.set(false);
+    this.favoriteLoading.set(true);
+
+    this.favorites
+      .toggle(this.listing())
+      .pipe(finalize(() => this.favoriteLoading.set(false)))
+      .subscribe({
+        error: (error: unknown) => {
+          console.error('Unable to update favorite:', error);
+          this.favoriteError.set(true);
+        },
+      });
+  }
 }

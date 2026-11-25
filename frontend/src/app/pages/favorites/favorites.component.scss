@@ -1,0 +1,21 @@
+:host { display:block; color:#203d2d; }
+.favorites-page { width:min(1280px,90vw); min-height:65vh; margin:3.5rem auto 6rem; }
+.favorites-heading { max-width:720px; margin:0 0 2.2rem; }
+.eyebrow { margin:0 0 .8rem; color:#648052; font-size:.7rem; font-weight:800; letter-spacing:.15em; }
+.favorites-heading h1 { margin:0; color:#183e2d; font-size:clamp(2.5rem,5vw,4.3rem); line-height:1; letter-spacing:-.07em; font-weight:550; }
+.favorites-heading h1 em { color:#719357; font-family:Georgia,serif; font-weight:400; }
+.favorites-heading>p:last-child { margin:.8rem 0 0; color:#758078; }
+.favorites-count { margin:0 0 1rem; color:#68766d; font-size:.82rem; font-weight:650; }
+.favorites-message { color:#68766d; }
+.favorites-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.2rem; align-items:stretch; }
+.empty-state { display:grid; justify-items:center; max-width:700px; margin:2rem auto 0; padding:clamp(2rem,6vw,4rem) clamp(1.2rem,5vw,3rem); border:1px solid #e5e7dc; border-radius:1.25rem; background:linear-gradient(145deg,#f4f5ed,#fffefa 68%); text-align:center; }
+.empty-heart { display:grid; place-items:center; width:4.5rem; height:4.5rem; margin-bottom:1.5rem; border-radius:1.4rem; background:#eaf0df; color:#6a8856; transform:rotate(-5deg); }
+.empty-heart svg { width:2rem; height:2rem; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+.empty-kicker { margin:0 0 .65rem; color:#648052; font-size:.65rem; font-weight:800; letter-spacing:.15em; }
+.empty-state h2 { margin:0; color:#183e2d; font-size:clamp(1.7rem,4vw,2.5rem); line-height:1.1; letter-spacing:-.055em; font-weight:550; }
+.empty-state>p:not(.empty-kicker) { max-width:430px; margin:.8rem 0 1.5rem; color:#758078; font-size:.9rem; line-height:1.7; }
+.explore-button { display:inline-flex; align-items:center; gap:.8rem; min-height:3rem; padding:.75rem 1.25rem; border-radius:999px; background:#173d2c; color:#fff; text-decoration:none; font-size:.87rem; font-weight:700; }
+.explore-button:hover { background:#285d40; }
+.explore-button[type=button] { border:0; cursor:pointer; font:inherit; }
+@media(max-width:850px) { .favorites-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) { .favorites-page { margin:2.3rem auto 4rem; }.favorites-grid { grid-template-columns:1fr; gap:1rem; }.empty-state { margin-top:1.3rem; border-radius:1rem; } }

@@ -1,0 +1,35 @@
+<main class="favorites-page" aria-labelledby="favorites-title">
+  <header class="favorites-heading">
+    <p class="eyebrow">YOUR SAVED FINDS</p>
+    <h1 id="favorites-title">Good things <em>to come back to.</em></h1>
+    <p>Your favorite local offers, all in one place.</p>
+  </header>
+
+  @if (isLoading()) {
+    <p class="favorites-message" role="status">Loading your favorites…</p>
+  } @else if (loadError(); as message) {
+    <section class="empty-state" aria-labelledby="favorites-error-title" role="alert">
+      <p class="empty-kicker">TEMPORARILY UNAVAILABLE</p>
+      <h2 id="favorites-error-title">Your favorites could not load.</h2>
+      <p>{{ message }}</p>
+      <button class="explore-button" type="button" (click)="loadFavorites()">Try again</button>
+    </section>
+  } @else if (listings().length) {
+    <p class="favorites-count" aria-live="polite">{{ listings().length }} saved {{ listings().length === 1 ? 'offer' : 'offers' }}</p>
+    <section class="favorites-grid" aria-label="Your favorite offers">
+      @for (listing of listings(); track listing.id) {
+        <app-listing-card [listing]="listing" />
+      }
+    </section>
+  } @else {
+    <section class="empty-state" aria-labelledby="empty-title">
+      <div class="empty-heart" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></svg>
+      </div>
+      <p class="empty-kicker">A LITTLE ROOM FOR SOMETHING GOOD</p>
+      <h2 id="empty-title">Your favorites will live here.</h2>
+      <p>Tap the heart on any offer you love, and it’ll be waiting here when you’re ready.</p>
+      <a class="explore-button" routerLink="/explore">Explore offers <span aria-hidden="true">↗</span></a>
+    </section>
+  }
+</main>
