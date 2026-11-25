@@ -20,6 +20,7 @@ export class ListingsService {
       where: {
         status: OfferStatus.ACTIVE,
         quantityAvailable: MoreThan(0),
+        pickupEnd: MoreThan(new Date()),
       },
       relations: { shop: true },
       order: { createdAt: 'DESC' },
