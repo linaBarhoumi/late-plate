@@ -161,4 +161,15 @@ export class OffersController {
   ): Promise<void> {
     return this.offersService.remove(id, user);
   }
+    @Patch(':id/cancel')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.MERCHANT, UserRole.ADMIN)
+  @ApiOperation({ summary: 'Annuler une offre (et ses réservations en cours)' })
+  cancel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: User,
+  ): Promise<OfferDetailDto> {
+    return this.offersService.cancel(id, user);
+  }
 }

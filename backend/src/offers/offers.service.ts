@@ -4,6 +4,7 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  ConflictException,
 } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
@@ -21,6 +22,9 @@ import { User } from '../users/user.entity';
 import { CreateOfferDto } from './create-offer.dto';
 import { UpdateOfferDto } from './update-offer.dto';
 import { OfferStatus } from './offer-status.enum';
+import { Reservation } from '../reservations/reservation.entity';
+import { ReservationStatus } from '../reservations/reservation-status.enum';
+
 
 @Injectable()
 export class OffersService {
@@ -30,6 +34,8 @@ export class OffersService {
 
     @InjectRepository(Shop)
     private readonly shopsRepository: Repository<Shop>,
+    @InjectRepository(Reservation)
+    private readonly reservationsRepository: Repository<Reservation>,
   ) {}
 
   // 1. Créer une offre
@@ -280,7 +286,67 @@ export class OffersService {
         'Vous ne pouvez pas supprimer cette offre',
       );
     }
+        const reservationsCount = await this.reservationsRepository.count({
+      where: { offer: { id } },
+    });
+
+    if (reservationsCount > 0) {
+      throw new ConflictException(
+        'Cette offre a des réservations : elle ne peut pas être supprimée. Annulez-la plutôt.',
+      );
+    }
 
     await this.offersRepository.remove(offer);
+  }
+    // 5. Annuler une offre (par son commerçant ou un admin)
+  async cancel(id: string, user: User): Promise<OfferDetailDto> {
+    await this.offersRepository.manager.transaction(async (manager) => {
+      const offersRepo = manager.getRepository(Offer);
+      const reservationsRepo = manager.getRepository(Reservation);
+
+      const offer = await offersRepo.findOne({
+        where: { id },
+        relations: { shop: { owner: true } },
+      });
+
+      if (!offer) {
+        throw new NotFoundException(`Offre ${id} introuvable`);
+      }
+
+      if (
+        user.role !== UserRole.ADMIN &&
+        offer.shop.owner.id !== user.id
+      ) {
+        throw new ForbiddenException(
+          'Vous ne pouvez pas annuler cette offre',
+        );
+      }
+
+      if (offer.status !== OfferStatus.ACTIVE) {
+        throw new BadRequestException(
+          'Seule une offre active peut être annulée',
+        );
+      }
+
+      // 1) L'offre passe à "cancelled"
+      offer.status = OfferStatus.CANCELLED;
+      await offersRepo.save(offer);
+
+      // 2) Les réservations en cours sur cette offre sont annulées aussi
+      await reservationsRepo
+        .createQueryBuilder()
+        .update(Reservation)
+        .set({ status: ReservationStatus.CANCELLED })
+        .where('offer_id = :id', { id })
+        .andWhere('status IN (:...statuses)', {
+          statuses: [
+            ReservationStatus.PENDING,
+            ReservationStatus.CONFIRMED,
+          ],
+        })
+        .execute();
+    });
+
+    return this.findOne(id);
   }
 }
