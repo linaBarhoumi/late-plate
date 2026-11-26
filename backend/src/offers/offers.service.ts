@@ -257,6 +257,13 @@ export class OffersService {
     ) {
       offer.status = OfferStatus.ACTIVE;
     }
+    if (
+      offer.status === OfferStatus.SOLD_OUT &&
+      offer.quantityAvailable > 0 &&
+      offer.pickupEnd > new Date()
+    ) {
+      offer.status = OfferStatus.ACTIVE;
+    }
 
     await this.offersRepository.save(offer);
 
@@ -325,6 +332,14 @@ export class OffersService {
       if (offer.status !== OfferStatus.ACTIVE) {
         throw new BadRequestException(
           'Seule une offre active peut être annulée',
+        );
+      }
+            if (
+        offer.status !== OfferStatus.ACTIVE &&
+        offer.status !== OfferStatus.SOLD_OUT
+      ) {
+        throw new BadRequestException(
+          'Seule une offre active ou épuisée peut être annulée',
         );
       }
 

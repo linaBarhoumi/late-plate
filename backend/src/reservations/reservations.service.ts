@@ -86,6 +86,9 @@ export class ReservationsService {
 
         // Diminuer le stock
         offer.quantityAvailable -= dto.quantity;
+        if (offer.quantityAvailable === 0) {
+          offer.status = OfferStatus.SOLD_OUT;
+        }
 
         await offersRepository.save(offer);
 
@@ -240,8 +243,15 @@ export class ReservationsService {
 
           if (offer) {
             offer.quantityAvailable += reservation.quantity;
+            if (
+              offer.status === OfferStatus.SOLD_OUT &&
+              offer.pickupEnd > new Date()
+            ) {
+              offer.status = OfferStatus.ACTIVE;
+            }
             await offersRepository.save(offer);
           }
+          
         }
 
         reservation.status = dto.status;
@@ -311,6 +321,12 @@ export class ReservationsService {
 
       if (offer) {
         offer.quantityAvailable += reservation.quantity;
+        if (
+              offer.status === OfferStatus.SOLD_OUT &&
+              offer.pickupEnd > new Date()
+            ) {
+              offer.status = OfferStatus.ACTIVE;
+            }
         await offersRepository.save(offer);
       }
 
