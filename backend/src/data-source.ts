@@ -1,16 +1,12 @@
 import { config } from 'dotenv';
 import { join } from 'path';
 import { DataSource } from 'typeorm';
+import { createDatabaseConnectionOptions } from './database/database.config';
 
 config({ path: join(__dirname, '..', '..', '.env') });
 
 export default new DataSource({
-  type: 'postgres',
-  host: process.env.DB_HOST ?? 'localhost',
-  port: Number(process.env.DB_PORT ?? 5432),
-  username: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
+  ...createDatabaseConnectionOptions(),
   entities: [join(__dirname, '**', '*.entity.{ts,js}')],
   migrations: [join(__dirname, 'migrations', '*.{ts,js}')],
 });

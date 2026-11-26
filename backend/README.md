@@ -130,3 +130,79 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+## PostgreSQL connection and SSL
+
+The NestJS application and TypeORM CLI use the same connection configuration in `src/database/database.config.ts`.
+Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` in the process environment or the local environment file. All five are required; startup and CLI loading fail with a clear message when one is missing or invalid.
+
+SSL is controlled by `DB_SSL_MODE`:
+
+- With `NODE_ENV=development` or `NODE_ENV=test`, the default is `disable`, suitable for a local PostgreSQL instance. In these environments, `require` uses TLS without certificate verification, and `verify-full` verifies the server certificate and hostname.
+- In production, staging, or when `NODE_ENV` is unset, the default is `verify-full`. `disable` and `require` are only allowed with `NODE_ENV=development` or `NODE_ENV=test`; the application will not silently fall back to unverified TLS.
+- `DB_SSL_CA_FILE` is optional with `verify-full`. Set it to the path of a trusted CA certificate when the database certificate chain is not trusted by the host runtime. Relative paths are resolved from the process working directory.
+
+For Supabase, copy the current connection parameters from the project's **Connect** panel and select **Session pooler**. Keep its host, port, user, and database values as provided; this backend uses the separate `DB_*` variables rather than a connection URL. For production, use `DB_SSL_MODE=verify-full`. Supabase documents downloading the project's database CA certificate from Database Settings and using it for `verify-full`; configure its path with `DB_SSL_CA_FILE` if the runtime does not already trust that CA. The pooler hostname must match the certificate. Check the dashboard's current pooler parameters and certificate rather than assuming values from another project. See [Supabase's Session Pooler connection guidance](https://supabase.com/docs/guides/database/psql) and [Postgres SSL modes](https://supabase.com/docs/guides/platform/ssl-enforcement).
+
+The checked-in `.env.example` is configured for local development and does not establish the current Supabase Session Pooler settings. Do not copy local connection settings into production.
+
+## PostgreSQL extension prerequisites
+
+The first migration, `1795300000000-EnableRequiredExtensions`, installs the
+extensions required by the schema and spatial queries: `uuid-ossp` supplies
+`uuid_generate_v4()`, and PostGIS supplies the `geography` type and the
+`ST_*` functions used by shops and listings. It creates an `extensions` schema
+if needed and uses `CREATE EXTENSION IF NOT EXISTS`; it does not remove
+extensions when rolled back. The runtime and TypeORM CLI disable TypeORM's
+implicit extension installer so it cannot pre-install extensions into `public`
+before this migration runs. Both use `public,extensions` as the PostgreSQL
+search path so unqualified types and functions remain resolvable.
+
+Supabase supports both extensions. Its documentation recommends enabling
+PostGIS in the dedicated `extensions` schema. The prerequisite migration does
+that for a fresh database. On Supabase, confirm both `postgis` and `uuid-ossp`
+are enabled under **Database → Extensions** before applying schema migrations.
+If the migration role cannot install them, enable them there (or with the
+Supabase SQL editor using `CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH
+SCHEMA extensions;` and `CREATE EXTENSION IF NOT EXISTS postgis WITH SCHEMA
+extensions;`) and then rerun the application migration process. Keep
+`extensions` out of the Data API exposed schemas. Existing installations are
+not relocated by `IF NOT EXISTS`; if PostGIS is already installed in another
+schema, retain its current placement and ensure that schema is in the
+connection search path. PostGIS cannot normally be moved with `ALTER EXTENSION
+... SET SCHEMA`; doing so requires a controlled migration process, and
+dropping/recreating it can remove dependent spatial columns and objects. The
+application migration does not relocate already installed extensions. Other
+PostgreSQL providers may omit these extensions or deny
+`CREATE EXTENSION`; check provider support/privileges before deployment. For a
+fresh standalone PostgreSQL database, use a server build that includes PostGIS
+and run the normal ordered migrations with a role permitted to install both
+extensions.
+
+To validate migration execution safely, use a disposable local PostgreSQL
+instance with PostGIS installed, an empty database, and a role allowed to
+create extensions. Apply the migration set there, then discard the database.
+Do not use the shared Supabase project for this validation.
+
+## Isolated PostgreSQL integration tests
+
+The opt-in integration suite uses Testcontainers to start and own a fresh
+`postgis/postgis:16-3.4` container with random credentials, a random published
+port, and a generated `late_plate_it_...` database name. It does not import the
+application module or CLI data source, read `.env`, consume `DB_*` settings, or
+use the Compose service or its persistent volume. Tests verify the connected
+database identity before running real migrations. Test fixtures are deleted by
+their generated IDs; teardown closes the TypeORM connection and stops only the
+container created by that test process. A missing Docker daemon fails clearly
+and does not trigger a database fallback.
+
+Run from `backend` after Docker is running:
+
+```powershell
+$env:LATE_PLATE_RUN_INTEGRATION_TESTS = 'true'
+npm.cmd run test:integration
+Remove-Item Env:\LATE_PLATE_RUN_INTEGRATION_TESTS
+```
+
+On macOS/Linux, use
+`LATE_PLATE_RUN_INTEGRATION_TESTS=true npm run test:integration`.

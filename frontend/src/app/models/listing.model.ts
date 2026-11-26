@@ -12,4 +12,6 @@ export interface Listing {
   type?: string | null;
   quantityAvailable?: number | null;
   distanceKm?: number | null;
+  status?: 'active' | 'sold_out' | 'expired' | 'cancelled';
+  isAvailable?: boolean;
 }

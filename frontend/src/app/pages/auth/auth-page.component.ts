@@ -3,7 +3,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
-import { UserRole } from '../../core/models/auth.model';
 
 @Component({
   selector: 'app-auth-page',
@@ -22,7 +21,6 @@ export class AuthPageComponent {
   readonly password = signal('');
   readonly confirmPassword = signal('');
   readonly phone = signal('');
-  readonly role = signal<UserRole>('client');
   readonly submitting = signal(false);
   readonly message = signal('');
   readonly error = signal('');
@@ -38,7 +36,7 @@ export class AuthPageComponent {
     if (this.isRegister()) {
       this.auth.register({
         email: this.email().trim(), password: this.password(), fullName: this.name().trim(),
-        ...(this.phone().trim() ? { phone: this.phone().trim() } : {}), role: this.role(),
+        ...(this.phone().trim() ? { phone: this.phone().trim() } : {}),
       }).subscribe({
         next: () => {
           this.submitting.set(false);

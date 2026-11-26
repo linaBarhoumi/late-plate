@@ -38,6 +38,21 @@ export class ListingCardComponent {
     (this.listing().shopName?.trim().charAt(0) || 'L').toUpperCase(),
   );
 
+  readonly availabilityLabel = computed(() => {
+    const listing = this.listing();
+    if (listing.isAvailable === true) return '';
+    switch (listing.status) {
+      case 'sold_out':
+        return 'Sold out';
+      case 'expired':
+        return 'Expired';
+      case 'cancelled':
+        return 'Cancelled';
+      default:
+        return listing.isAvailable === false ? 'Unavailable' : '';
+    }
+  });
+
   toggleFavorite(event: MouseEvent): void {
     event.preventDefault();
     event.stopPropagation();

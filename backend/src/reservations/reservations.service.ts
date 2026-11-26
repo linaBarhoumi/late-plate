@@ -14,6 +14,7 @@ import { ReservationStatus } from './reservation-status.enum';
 
 import { Offer } from '../offers/offer.entity';
 import { OfferStatus } from '../offers/offer-status.enum';
+import { resolveOfferAvailability } from '../offers/offer-availability';
 
 import { User } from '../users/user.entity';
 import { UserRole } from '../users/user-role.enum';
@@ -54,15 +55,20 @@ export class ReservationsService {
           throw new NotFoundException('Offre introuvable');
         }
 
-        if (offer.status !== OfferStatus.ACTIVE) {
+        const availability = resolveOfferAvailability(offer);
+        if (!availability.isAvailable) {
+          if (availability.status === OfferStatus.EXPIRED) {
+            throw new BadRequestException(
+              'Cette offre a expiré',
+            );
+          }
+          if (offer.quantityAvailable <= 0) {
+            throw new BadRequestException(
+              `Stock insuffisant. Quantité disponible : ${offer.quantityAvailable}`,
+            );
+          }
           throw new BadRequestException(
             'Cette offre n’est plus disponible',
-          );
-        }
-
-        if (offer.pickupEnd <= new Date()) {
-          throw new BadRequestException(
-            'Cette offre a expiré',
           );
         }
 
@@ -180,26 +186,36 @@ export class ReservationsService {
         const repository = manager.getRepository(Reservation);
         const offersRepository = manager.getRepository(Offer);
 
-        const reservation = await repository.findOne({
+        const initialReservation = await repository.findOne({
           where: { id },
-          relations: {
-            user: true,
-            offer: {
-              shop: {
-                owner: true,
-              },
-            },
-          },
-          lock: { mode: 'pessimistic_write' },
+          relations: { user: true, offer: { shop: { owner: true } } },
         });
 
-        if (!reservation) {
+        if (!initialReservation) {
           throw new NotFoundException(
             'Réservation introuvable',
           );
         }
 
-        this.checkAccess(reservation, user);
+        this.checkAccess(initialReservation, user);
+
+        // Keep the global stock lock order consistent: offer first, then
+        // reservation. This serializes restoration with edits and new bookings.
+        const offer = await offersRepository.findOne({
+          where: { id: initialReservation.offer.id },
+          lock: { mode: 'pessimistic_write' },
+        });
+        if (!offer) {
+          throw new NotFoundException('Offre introuvable');
+        }
+
+        const reservation = await repository.findOne({
+          where: { id },
+          lock: { mode: 'pessimistic_write' },
+        });
+        if (!reservation) {
+          throw new NotFoundException('Réservation introuvable');
+        }
 
         if (
           reservation.status === ReservationStatus.CANCELLED ||
@@ -236,22 +252,13 @@ export class ReservationsService {
 
         // Restituer le stock si la réservation est annulée
         if (dto.status === ReservationStatus.CANCELLED) {
-          const offer = await offersRepository.findOne({
-            where: { id: reservation.offer.id },
-            lock: { mode: 'pessimistic_write' },
-          });
-
-          if (offer) {
+          if (this.canRestoreOfferStock(offer)) {
             offer.quantityAvailable += reservation.quantity;
-            if (
-              offer.status === OfferStatus.SOLD_OUT &&
-              offer.pickupEnd > new Date()
-            ) {
+            if (offer.status === OfferStatus.SOLD_OUT) {
               offer.status = OfferStatus.ACTIVE;
             }
             await offersRepository.save(offer);
           }
-          
         }
 
         reservation.status = dto.status;
@@ -281,16 +288,12 @@ export class ReservationsService {
       const repository = manager.getRepository(Reservation);
       const offersRepository = manager.getRepository(Offer);
 
-      const reservation = await repository.findOne({
+      const initialReservation = await repository.findOne({
         where: { id },
-        relations: {
-          user: true,
-          offer: true,
-        },
-        lock: { mode: 'pessimistic_write' },
+        relations: { user: true, offer: true },
       });
 
-      if (!reservation) {
+      if (!initialReservation) {
         throw new NotFoundException(
           'Réservation introuvable',
         );
@@ -298,11 +301,29 @@ export class ReservationsService {
 
       if (
         user.role !== UserRole.ADMIN &&
-        reservation.user.id !== user.id
+        initialReservation.user.id !== user.id
       ) {
         throw new ForbiddenException(
           'Cette réservation ne vous appartient pas',
         );
+      }
+
+      // Use the same offer-then-reservation lock order as stock edits,
+      // reservation creation, and merchant status changes.
+      const offer = await offersRepository.findOne({
+        where: { id: initialReservation.offer.id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!offer) {
+        throw new NotFoundException('Offre introuvable');
+      }
+
+      const reservation = await repository.findOne({
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!reservation) {
+        throw new NotFoundException('Réservation introuvable');
       }
 
       if (
@@ -314,19 +335,11 @@ export class ReservationsService {
         );
       }
 
-      const offer = await offersRepository.findOne({
-        where: { id: reservation.offer.id },
-        lock: { mode: 'pessimistic_write' },
-      });
-
-      if (offer) {
+      if (this.canRestoreOfferStock(offer)) {
         offer.quantityAvailable += reservation.quantity;
-        if (
-              offer.status === OfferStatus.SOLD_OUT &&
-              offer.pickupEnd > new Date()
-            ) {
-              offer.status = OfferStatus.ACTIVE;
-            }
+        if (offer.status === OfferStatus.SOLD_OUT) {
+          offer.status = OfferStatus.ACTIVE;
+        }
         await offersRepository.save(offer);
       }
 
@@ -354,6 +367,14 @@ export class ReservationsService {
         'Vous ne pouvez pas accéder à cette réservation',
       );
     }
+  }
+
+  private canRestoreOfferStock(offer: Offer): boolean {
+    return (
+      (offer.status === OfferStatus.ACTIVE ||
+        offer.status === OfferStatus.SOLD_OUT) &&
+      offer.pickupEnd > new Date()
+    );
   }
 
   // 7. Préparer la réponse sans exposer le mot de passe

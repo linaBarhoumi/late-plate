@@ -1,9 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
-  IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength,
+  IsEmail, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength,
 } from 'class-validator';
-import { UserRole } from '../../users/user-role.enum';
 
 export class RegisterDto {
   @ApiProperty({ example: 'sara@example.com' })
@@ -28,12 +27,4 @@ export class RegisterDto {
   @IsOptional()
   @IsString()
   phone?: string;
-
-  @ApiPropertyOptional({
-    enum: [UserRole.CLIENT, UserRole.MERCHANT, UserRole.COURIER],
-    default: UserRole.CLIENT,
-  })
-  @IsOptional()
-  @IsIn([UserRole.CLIENT, UserRole.MERCHANT, UserRole.COURIER])
-  role?: UserRole;
 }

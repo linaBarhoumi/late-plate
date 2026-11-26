@@ -38,7 +38,7 @@ export class AuthService {
         passwordHash,
         fullName: dto.fullName,
         phone: dto.phone ?? null,
-        role: dto.role ?? UserRole.CLIENT,
+        role: UserRole.CLIENT,
       }),
     );
 

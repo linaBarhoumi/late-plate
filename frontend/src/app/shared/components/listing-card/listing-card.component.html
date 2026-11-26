@@ -4,6 +4,7 @@
     @if (!listing().imageUrl) { <span class="listing-card__fallback" aria-hidden="true">✳</span> }
     @if (discountPercent() > 0) { <span class="listing-card__discount">{{ discountPercent() }}% less</span> }
     @if (listing().type === 'surprise_basket') { <span class="listing-card__type">Surprise basket</span> }
+    @if (availabilityLabel()) { <span class="listing-card__availability">{{ availabilityLabel() }}</span> }
   </div>
   <div class="listing-card__body">
     <div class="listing-card__shop"><span class="listing-card__shop-icon">{{ shopInitial() }}</span><span>{{ listing().shopName || 'Local favourite' }}</span></div>

@@ -1,3 +1,5 @@
+import { OfferStatus } from '../offers/offer-status.enum';
+
 export interface Listing {
   id: string;
   title: string;
@@ -12,4 +14,6 @@ export interface Listing {
   type: string;
   quantityAvailable: number;
     distanceKm: number | null;
+  status: OfferStatus;
+  isAvailable: boolean;
 }

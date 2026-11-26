@@ -36,6 +36,7 @@ export class FavoritesService {
   }
 
   async findAll(user: User): Promise<Listing[]> {
+    const now = new Date();
     const favorites = await this.favoritesRepository.find({
       where: { user: { id: user.id } },
       relations: { offer: { shop: true } },
@@ -43,7 +44,7 @@ export class FavoritesService {
     });
 
     return favorites.map((favorite) =>
-      this.listingsService.toListing(favorite.offer, null),
+      this.listingsService.toListing(favorite.offer, null, now),
     );
   }
 

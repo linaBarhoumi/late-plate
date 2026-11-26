@@ -15,9 +15,45 @@
         <h1>{{ item.title }}</h1>
         <p class="description">{{ item.description }}</p>
         <div class="price"><strong>{{ item.price | currency: 'TND' : 'symbol' : '1.0-2' }}</strong>@if (item.originalPrice > item.price) { <s>{{ item.originalPrice | currency: 'TND' : 'symbol' : '1.0-2' }}</s> }</div>
-        <dl><div><dt>Pickup window</dt><dd>{{ item.pickupTime }}</dd></div><div><dt>Pickup location</dt><dd>{{ item.shop.name }}, {{ item.shop.address }}</dd></div><div><dt>Availability</dt><dd>{{ item.quantityAvailable }} {{ item.quantityAvailable === 1 ? 'offer' : 'offers' }} left</dd></div>@if(item.diet) { <div><dt>Dietary</dt><dd>{{ item.diet }}</dd></div> }</dl>
+        <dl><div><dt>Pickup window</dt><dd>{{ item.pickupTime }}</dd></div><div><dt>Pickup location</dt><dd>{{ item.shop.name }}, {{ item.shop.address }}</dd></div><div><dt>Availability</dt><dd>{{ availabilityLabel() }}@if (item.isAvailable) { · {{ item.quantityAvailable }} {{ item.quantityAvailable === 1 ? 'offer' : 'offers' }} left }</dd></div>@if(item.diet) { <div><dt>Dietary</dt><dd>{{ item.diet }}</dd></div> }</dl>
         @if (item.shop.description) { <section class="about-shop"><h2>About this shop</h2><p>{{ item.shop.description }}</p></section> }
-        <p class="reservation-note">Reservations will be available once booking is connected.</p>
+        <section class="booking-panel" aria-labelledby="booking-title">
+          <div class="booking-heading">
+            <div><p class="booking-kicker">SAVE THIS OFFER</p><h2 id="booking-title">Ready for pickup?</h2></div>
+            <span class="booking-status" [class.unavailable]="!item.isAvailable">{{ availabilityLabel() }}</span>
+          </div>
+          @if (reservationSuccess(); as reservation) {
+            <div class="booking-success" role="status">
+              <span class="success-mark" aria-hidden="true">✓</span>
+              <div><strong>Reservation confirmed</strong><p>Reference {{ reservation.id | slice:0:8 }} · {{ reservation.quantity }} {{ reservation.quantity === 1 ? 'item' : 'items' }}</p></div>
+              <a routerLink="/reservations">My reservations <span aria-hidden="true">↗</span></a>
+            </div>
+          }
+          @if (bookingError(); as message) { <p class="booking-error" role="alert">{{ message }}</p> }
+          @if (item.isAvailable && item.quantityAvailable > 0) {
+            <div class="booking-controls">
+              <label for="reservation-quantity">Quantity</label>
+              <input id="reservation-quantity" type="number" inputmode="numeric" min="1" step="1" [max]="item.quantityAvailable" [value]="quantity()" [disabled]="reserving() || confirmingReservation()" (input)="setQuantity($event, item.quantityAvailable)" aria-describedby="stock-hint">
+              <span id="stock-hint">{{ item.quantityAvailable }} available</span>
+            </div>
+          }
+          @if (!item.isAvailable || item.quantityAvailable <= 0) {
+            <button class="reserve-button" type="button" disabled>{{ availabilityLabel() }}</button>
+            <p class="booking-hint">This offer can no longer be reserved.</p>
+          } @else if (!auth.user()) {
+            <a class="reserve-button" routerLink="/login">Log in to reserve</a>
+            <p class="booking-hint">Sign in with a client account to secure this offer.</p>
+          } @else if (isClient()) {
+            <button class="reserve-button" type="button" [disabled]="!canReserve()" (click)="reserve()">
+              @if (reserving()) { Reserving… }
+              @else if (confirmingReservation()) { Waiting for confirmation… }
+              @else { Reserve {{ quantity() > 0 ? quantity() : '' }} {{ quantity() === 1 ? 'item' : 'items' }} }
+            </button>
+            @if (!hasValidQuantity(item.quantityAvailable)) { <p class="booking-hint">Choose a whole quantity within the available stock.</p> }
+          } @else {
+            <p class="booking-hint role-hint">Reservations are available to client accounts.</p>
+          }
+        </section>
       </div>
     </article>
   }

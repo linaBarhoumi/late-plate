@@ -1,4 +1,9 @@
-import { Controller, Get, ParseFloatPipe, Query } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Query,
+} from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { ListingDto } from './listing.dto';
 import { Listing } from './listing.interface';
@@ -15,9 +20,55 @@ export class ListingsController {
   @ApiQuery({ name: 'lng', required: false, description: 'Longitude du client', example: 10.1815 })
   @ApiOkResponse({ type: [ListingDto] })
   async findAll(
-    @Query('lat', new ParseFloatPipe({ optional: true })) lat?: number,
-    @Query('lng', new ParseFloatPipe({ optional: true })) lng?: number,
+    @Query('lat') rawLat?: unknown,
+    @Query('lng') rawLng?: unknown,
   ): Promise<Listing[]> {
+    const [lat, lng] = this.parseCoordinates(rawLat, rawLng);
     return this.listingsService.findAll(lat, lng);
+  }
+
+  private parseCoordinates(
+    rawLat?: unknown,
+    rawLng?: unknown,
+  ): [number | undefined, number | undefined] {
+    if (rawLat === undefined && rawLng === undefined) {
+      return [undefined, undefined];
+    }
+
+    if (rawLat === undefined || rawLng === undefined) {
+      throw new BadRequestException('lat and lng must be provided together');
+    }
+
+    const lat = this.parseCoordinate(rawLat, 'lat', -90, 90);
+    const lng = this.parseCoordinate(rawLng, 'lng', -180, 180);
+    return [lat, lng];
+  }
+
+  private parseCoordinate(
+    rawValue: unknown,
+    name: 'lat' | 'lng',
+    min: number,
+    max: number,
+  ): number {
+    if (typeof rawValue !== 'string') {
+      throw new BadRequestException(`${name} must be a finite number`);
+    }
+
+    const value = rawValue.trim();
+    const decimalNumber = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+
+    if (!value || !decimalNumber.test(value)) {
+      throw new BadRequestException(`${name} must be a finite number`);
+    }
+
+    const coordinate = Number(value);
+    if (!Number.isFinite(coordinate)) {
+      throw new BadRequestException(`${name} must be a finite number`);
+    }
+    if (coordinate < min || coordinate > max) {
+      throw new BadRequestException(`${name} must be between ${min} and ${max}`);
+    }
+
+    return coordinate;
   }
 }

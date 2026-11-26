@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
-import { LessThan, Repository } from 'typeorm';
+import { In, LessThan, Repository } from 'typeorm';
 import { Offer } from './offer.entity';
 import { OfferStatus } from './offer-status.enum';
 
@@ -14,11 +14,15 @@ export class OffersExpiryService {
     private readonly offersRepository: Repository<Offer>,
   ) {}
 
-  // Toutes les minutes : les offres actives dont le créneau est fini passent à "expired"
+  // Every minute: ended active or sold-out offers become expired.
   @Cron(CronExpression.EVERY_MINUTE)
   async expireOffers(): Promise<void> {
+    const now = new Date();
     const result = await this.offersRepository.update(
-      { status: OfferStatus.ACTIVE, pickupEnd: LessThan(new Date()) },
+      {
+        status: In([OfferStatus.ACTIVE, OfferStatus.SOLD_OUT]),
+        pickupEnd: LessThan(now),
+      },
       { status: OfferStatus.EXPIRED },
     );
 

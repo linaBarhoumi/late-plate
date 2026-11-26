@@ -14,7 +14,6 @@ export interface RegisterRequest {
   password: string;
   fullName: string;
   phone?: string;
-  role?: UserRole;
 }
 
 export interface LoginRequest {

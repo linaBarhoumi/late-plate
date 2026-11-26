@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Listing } from './listing.interface';
+import { OfferStatus } from '../offers/offer-status.enum';
 
 export class ListingDto implements Listing {
   @ApiProperty({ example: '62ff2ccd-2db9-4f53-939d-6455e61adcfc' })
@@ -43,4 +44,10 @@ export class ListingDto implements Listing {
     type: Number,
   })
   distanceKm: number | null;
+
+  @ApiProperty({ enum: OfferStatus })
+  status: OfferStatus;
+
+  @ApiProperty({ description: 'Whether the offer can currently be reserved' })
+  isAvailable: boolean;
 }

@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { MoreThan, Repository } from 'typeorm';
 import { Offer } from '../offers/offer.entity';
 import { OfferStatus } from '../offers/offer-status.enum';
+import { resolveOfferAvailability } from '../offers/offer-availability';
 import { Listing } from './listing.interface';
 import { formatPickup } from '../common/pickup-format';
 
@@ -16,20 +17,24 @@ export class ListingsService {
   ) {}
 
   async findAll(lat?: number, lng?: number): Promise<Listing[]> {
+    const now = new Date();
     const offers = await this.offersRepository.find({
       where: {
         status: OfferStatus.ACTIVE,
         quantityAvailable: MoreThan(0),
-        pickupEnd: MoreThan(new Date()),
+        pickupEnd: MoreThan(now),
       },
       relations: { shop: true },
       order: { createdAt: 'DESC' },
     });
 
-    const distances = await this.getDistances(offers, lat, lng);
+    const availableOffers = offers.filter(
+      (offer) => resolveOfferAvailability(offer, now).isAvailable,
+    );
+    const distances = await this.getDistances(availableOffers, lat, lng);
 
-    const listings = offers.map((offer) =>
-      this.toListing(offer, distances.get(offer.shop.id) ?? null),
+    const listings = availableOffers.map((offer) =>
+      this.toListing(offer, distances.get(offer.shop.id) ?? null, now),
     );
 
     if (distances.size > 0) {
@@ -65,7 +70,12 @@ export class ListingsService {
     return result;
   }
 
-   toListing(offer: Offer, distanceKm: number | null): Listing {
+  toListing(
+    offer: Offer,
+    distanceKm: number | null,
+    now: Date = new Date(),
+  ): Listing {
+    const availability = resolveOfferAvailability(offer, now);
     return {
       id: offer.id,
       title: offer.title,
@@ -80,6 +90,8 @@ export class ListingsService {
       type: offer.type,
       quantityAvailable: offer.quantityAvailable,
       distanceKm,
+      status: availability.status,
+      isAvailable: availability.isAvailable,
     };
   }
   

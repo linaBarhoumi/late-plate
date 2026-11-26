@@ -12,6 +12,7 @@ export interface OfferDetail {
   diet: string | null;
   imageUrl: string | null;
   status: string;
+  isAvailable: boolean;
   createdAt: string;
   shop: {
     id: string;

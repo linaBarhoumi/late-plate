@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 
 import { formatPickup } from '../common/pickup-format';
 
@@ -22,6 +22,7 @@ import { User } from '../users/user.entity';
 import { CreateOfferDto } from './create-offer.dto';
 import { UpdateOfferDto } from './update-offer.dto';
 import { OfferStatus } from './offer-status.enum';
+import { resolveOfferAvailability } from './offer-availability';
 import { Reservation } from '../reservations/reservation.entity';
 import { ReservationStatus } from '../reservations/reservation-status.enum';
 
@@ -36,6 +37,8 @@ export class OffersService {
     private readonly shopsRepository: Repository<Shop>,
     @InjectRepository(Reservation)
     private readonly reservationsRepository: Repository<Reservation>,
+
+    private readonly dataSource: DataSource,
   ) {}
 
   // 1. Créer une offre
@@ -61,17 +64,8 @@ export class OffersService {
 
     const start = new Date(dto.pickupStart);
     const end = new Date(dto.pickupEnd);
+    this.validatePickupWindow(start, end);
 
-    if (end <= start) {
-      throw new BadRequestException(
-        'La fin du retrait doit être après le début',
-      );
-    }
-    if (end <= new Date()) {
-      throw new BadRequestException(
-        'Le créneau de retrait doit se terminer dans le futur',
-      );
-    }
 
     if (dto.discountedPrice > dto.originalPrice) {
       throw new BadRequestException(
@@ -120,6 +114,7 @@ export class OffersService {
 
     const lat = rows[0]?.lat ?? null;
     const lng = rows[0]?.lng ?? null;
+    const availability = resolveOfferAvailability(offer);
 
     return {
       id: offer.id,
@@ -137,7 +132,8 @@ export class OffersService {
       pickupEnd: offer.pickupEnd.toISOString(),
       diet: offer.diet,
       imageUrl: offer.imageUrl,
-      status: offer.status,
+      status: availability.status,
+      isAvailable: availability.isAvailable,
       createdAt: offer.createdAt.toISOString(),
       shop: {
         id: offer.shop.id,
@@ -158,116 +154,127 @@ export class OffersService {
     dto: UpdateOfferDto,
     user: User,
   ): Promise<OfferDetailDto> {
-    const offer = await this.offersRepository.findOne({
-      where: { id },
-      relations: { shop: { owner: true } },
+    await this.dataSource.transaction(async (manager) => {
+      const offersRepository = manager.getRepository(Offer);
+      const reservationsRepository = manager.getRepository(Reservation);
+
+      // All stock mutations lock the offer first, serializing edits with
+      // reservation creation and cancellation/restoration.
+      const offerWithOwner = await offersRepository.findOne({
+        where: { id },
+        relations: { shop: { owner: true } },
+      });
+
+      if (!offerWithOwner) {
+        throw new NotFoundException(`Offre ${id} introuvable`);
+      }
+
+      if (
+        user.role !== UserRole.ADMIN &&
+        offerWithOwner.shop.owner.id !== user.id
+      ) {
+        throw new ForbiddenException(
+          'Vous ne pouvez pas modifier cette offre',
+        );
+      }
+
+      const offer = await offersRepository.findOne({
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!offer) {
+        throw new NotFoundException(`Offre ${id} introuvable`);
+      }
+
+      const start = dto.pickupStart
+        ? new Date(dto.pickupStart)
+        : offer.pickupStart;
+      const end = dto.pickupEnd
+        ? new Date(dto.pickupEnd)
+        : offer.pickupEnd;
+      this.validatePickupWindow(start, end);
+
+      if (dto.pickupEnd !== undefined && end <= new Date()) {
+        throw new BadRequestException(
+          'Le créneau de retrait doit se terminer dans le futur',
+        );
+      }
+
+      const discountedPrice =
+        dto.discountedPrice ?? Number(offer.discountedPrice);
+      const originalPrice =
+        dto.originalPrice ?? Number(offer.originalPrice);
+
+      if (discountedPrice > originalPrice) {
+        throw new BadRequestException(
+          'Le prix anti-gaspi ne peut pas dépasser le prix normal',
+        );
+      }
+
+      if (dto.quantityAvailable !== undefined) {
+        const reservationAggregate = await reservationsRepository
+          .createQueryBuilder('reservation')
+          .select(
+            'COALESCE(SUM(reservation.quantity), 0)',
+            'reservedQuantity',
+          )
+          .where('reservation.offer_id = :id', { id })
+          .andWhere('reservation.status <> :cancelled', {
+            cancelled: ReservationStatus.CANCELLED,
+          })
+          .getRawOne<{ reservedQuantity: string }>();
+
+        const committedQuantity = Number(
+          reservationAggregate?.reservedQuantity ?? 0,
+        );
+        if (dto.quantityAvailable < committedQuantity) {
+          throw new ConflictException(
+            `La quantité totale ne peut pas être inférieure aux ${committedQuantity} unités déjà réservées ou vendues`,
+          );
+        }
+
+        // PATCH quantityAvailable means desired total capacity. The persisted
+        // and returned field remains the number of units currently available.
+        offer.quantityAvailable = dto.quantityAvailable - committedQuantity;
+      }
+
+      if (dto.title !== undefined) offer.title = dto.title;
+      if (dto.description !== undefined) offer.description = dto.description;
+      if (dto.discountedPrice !== undefined) {
+        offer.discountedPrice = dto.discountedPrice.toFixed(3);
+      }
+      if (dto.originalPrice !== undefined) {
+        offer.originalPrice = dto.originalPrice.toFixed(3);
+      }
+      if (dto.pickupStart !== undefined) offer.pickupStart = start;
+      if (dto.pickupEnd !== undefined) offer.pickupEnd = end;
+      if (dto.diet !== undefined) offer.diet = dto.diet;
+      if (dto.imageUrl !== undefined) offer.imageUrl = dto.imageUrl;
+      if (dto.type !== undefined) offer.type = dto.type;
+
+      const stockCapacityChanged = dto.quantityAvailable !== undefined;
+      const pickupWindowChanged =
+        dto.pickupStart !== undefined || dto.pickupEnd !== undefined;
+
+      if (
+        offer.quantityAvailable === 0 &&
+        offer.status === OfferStatus.ACTIVE
+      ) {
+        offer.status = OfferStatus.SOLD_OUT;
+      } else if (
+        offer.quantityAvailable > 0 &&
+        ((offer.status === OfferStatus.SOLD_OUT && stockCapacityChanged) ||
+          (offer.status === OfferStatus.EXPIRED && pickupWindowChanged)) &&
+        offer.pickupEnd > new Date()
+      ) {
+        offer.status = OfferStatus.ACTIVE;
+      }
+
+      await offersRepository.save(offer);
     });
 
-    if (!offer) {
-      throw new NotFoundException(`Offre ${id} introuvable`);
-    }
-
-    // Vérifier que le marchand est propriétaire du commerce
-    if (
-      user.role !== UserRole.ADMIN &&
-      offer.shop.owner.id !== user.id
-    ) {
-      throw new ForbiddenException(
-        'Vous ne pouvez pas modifier cette offre',
-      );
-    }
-
-    // Vérifier les dates, même si une seule date est modifiée
-    const start = dto.pickupStart
-      ? new Date(dto.pickupStart)
-      : offer.pickupStart;
-
-    const end = dto.pickupEnd
-      ? new Date(dto.pickupEnd)
-      : offer.pickupEnd;
-
-    if (end <= start) {
-      throw new BadRequestException(
-        'La fin du retrait doit être après le début',
-      );
-    }
-        if (dto.pickupEnd !== undefined && end <= new Date()) {
-      throw new BadRequestException(
-        'Le créneau de retrait doit se terminer dans le futur',
-      );
-    }
-
-    // Vérifier les prix avec les nouvelles valeurs ou les valeurs existantes
-    const discountedPrice =
-      dto.discountedPrice ?? Number(offer.discountedPrice);
-
-    const originalPrice =
-      dto.originalPrice ?? Number(offer.originalPrice);
-
-    if (discountedPrice > originalPrice) {
-      throw new BadRequestException(
-        'Le prix anti-gaspi ne peut pas dépasser le prix normal',
-      );
-    }
-
-    // Appliquer uniquement les champs envoyés
-    if (dto.title !== undefined) {
-      offer.title = dto.title;
-    }
-
-    if (dto.description !== undefined) {
-      offer.description = dto.description;
-    }
-
-    if (dto.discountedPrice !== undefined) {
-      offer.discountedPrice = dto.discountedPrice.toFixed(3);
-    }
-
-    if (dto.originalPrice !== undefined) {
-      offer.originalPrice = dto.originalPrice.toFixed(3);
-    }
-
-    if (dto.quantityAvailable !== undefined) {
-      offer.quantityAvailable = dto.quantityAvailable;
-    }
-
-    if (dto.pickupStart !== undefined) {
-      offer.pickupStart = start;
-    }
-
-    if (dto.pickupEnd !== undefined) {
-      offer.pickupEnd = end;
-    }
-
-    if (dto.diet !== undefined) {
-      offer.diet = dto.diet;
-    }
-
-    if (dto.imageUrl !== undefined) {
-      offer.imageUrl = dto.imageUrl;
-    }
-
-    if (dto.type !== undefined) {
-      offer.type = dto.type;
-    }
-    if (
-      offer.status === OfferStatus.EXPIRED &&
-      offer.pickupEnd > new Date() &&
-      offer.quantityAvailable > 0
-    ) {
-      offer.status = OfferStatus.ACTIVE;
-    }
-    if (
-      offer.status === OfferStatus.SOLD_OUT &&
-      offer.quantityAvailable > 0 &&
-      offer.pickupEnd > new Date()
-    ) {
-      offer.status = OfferStatus.ACTIVE;
-    }
-
-    await this.offersRepository.save(offer);
-
-    return this.findOne(offer.id);
+    return this.findOne(id);
   }
 
   // 4. Supprimer une offre
@@ -311,30 +318,33 @@ export class OffersService {
       const offersRepo = manager.getRepository(Offer);
       const reservationsRepo = manager.getRepository(Reservation);
 
-      const offer = await offersRepo.findOne({
+      const offerWithOwner = await offersRepo.findOne({
         where: { id },
         relations: { shop: { owner: true } },
       });
 
+      if (!offerWithOwner) {
+        throw new NotFoundException(`Offre ${id} introuvable`);
+      }
+
+      const offer = await offersRepo.findOne({
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
       if (!offer) {
         throw new NotFoundException(`Offre ${id} introuvable`);
       }
 
       if (
         user.role !== UserRole.ADMIN &&
-        offer.shop.owner.id !== user.id
+        offerWithOwner.shop.owner.id !== user.id
       ) {
         throw new ForbiddenException(
           'Vous ne pouvez pas annuler cette offre',
         );
       }
 
-      if (offer.status !== OfferStatus.ACTIVE) {
-        throw new BadRequestException(
-          'Seule une offre active peut être annulée',
-        );
-      }
-            if (
+      if (
         offer.status !== OfferStatus.ACTIVE &&
         offer.status !== OfferStatus.SOLD_OUT
       ) {
@@ -363,5 +373,23 @@ export class OffersService {
     });
 
     return this.findOne(id);
+  }
+
+  private validatePickupWindow(start: Date, end: Date): void {
+    const now = new Date();
+    if (
+      !Number.isFinite(start.getTime()) ||
+      start <= now
+    ) {
+      throw new BadRequestException('Le début du retrait doit être dans le futur');
+    }
+    if (!Number.isFinite(end.getTime()) || end <= now) {
+      throw new BadRequestException('La fin du retrait doit être dans le futur');
+    }
+    if (end <= start) {
+      throw new BadRequestException(
+        'La fin du retrait doit être après le début',
+      );
+    }
   }
 }

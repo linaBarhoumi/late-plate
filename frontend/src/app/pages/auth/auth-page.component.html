@@ -9,7 +9,6 @@
         <label>Full name<input name="name" type="text" autocomplete="name" required minlength="2" [ngModel]="name()" (ngModelChange)="name.set($event)" #nameControl="ngModel" /></label>
         @if (nameControl.invalid && nameControl.touched) { <small class="field-error">Please enter your name.</small> }
         <label>Phone number (optional)<input name="phone" type="tel" autocomplete="tel" [ngModel]="phone()" (ngModelChange)="phone.set($event)" /></label>
-        <label>Account type<select name="role" [ngModel]="role()" (ngModelChange)="role.set($event)"><option value="client">Client</option><option value="merchant">Merchant</option><option value="courier">Courier</option></select></label>
       }
       <label>Email address<input name="email" type="email" autocomplete="email" required [ngModel]="email()" (ngModelChange)="email.set($event)" #emailControl="ngModel" /></label>
       @if (emailControl.invalid && emailControl.touched) { <small class="field-error">Enter a valid email address.</small> }

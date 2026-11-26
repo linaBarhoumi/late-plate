@@ -12,6 +12,7 @@ import { AuthModule } from './auth/auth.module';
 import { ReservationsModule } from './reservations/reservations.module';
 import { FavoritesModule } from './favorites/favorites.module';
 import { ScheduleModule } from '@nestjs/schedule';
+import { createDatabaseConnectionOptions } from './database/database.config';
 
 @Module({
   imports: [
@@ -22,15 +23,9 @@ import { ScheduleModule } from '@nestjs/schedule';
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.get<string>('DB_HOST', 'localhost'),
-        port: Number(config.get<string>('DB_PORT', '5432')),
-        username: config.get<string>('DB_USER'),
-        password: config.get<string>('DB_PASSWORD'),
-        database: config.get<string>('DB_NAME'),
-        ssl: {
-          rejectUnauthorized: false,
-        },
+        ...createDatabaseConnectionOptions(
+          (name) => config.get<string>(name) ?? process.env[name],
+        ),
         autoLoadEntities: true,
         synchronize: false,
       }),

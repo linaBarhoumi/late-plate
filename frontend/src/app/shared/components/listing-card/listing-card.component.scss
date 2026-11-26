@@ -9,6 +9,7 @@
 .listing-card__discount,.listing-card__type { position:absolute; top:13px; padding:.45rem .7rem; border-radius:999px; font-size:.72rem; font-weight:750; }
 .listing-card__discount { left:13px; background:#c9ef72; color:#193c29; }
 .listing-card__type { right:13px; background:#fffefaeb; color:#355443; }
+.listing-card__availability { position:absolute; bottom:13px; left:13px; padding:.45rem .7rem; border-radius:999px; background:#fffefaed; color:#8b4339; font-size:.72rem; font-weight:750; }
 .listing-card__body { padding:1.15rem 1.2rem 1.25rem; }
 .listing-card__shop { display:flex; align-items:center; gap:.55rem; color:#68766b; font-size:.78rem; font-weight:600; }
 .listing-card__shop-icon { display:grid; place-items:center; width:1.7rem; height:1.7rem; border-radius:50%; background:#edf2e4; color:#32563d; font-size:.8rem; }

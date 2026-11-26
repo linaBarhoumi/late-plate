@@ -1,0 +1,78 @@
+<main class="reservations-page" aria-labelledby="reservations-title">
+  <header class="page-heading">
+    <p class="eyebrow">YOUR LATE PLATE JOURNEY</p>
+    <h1 id="reservations-title">My <em>Reservations</em></h1>
+    <p>Keep track of the good food you’ve saved and manage upcoming pickups.</p>
+  </header>
+
+  @if (isLoading()) {
+    <div class="loading-state" role="status"><span class="loader" aria-hidden="true"></span>Loading your reservations…</div>
+  } @else if (loadError(); as message) {
+    <section class="message-state" role="alert">
+      <span class="state-icon" aria-hidden="true">!</span>
+      <p class="eyebrow">TEMPORARILY UNAVAILABLE</p>
+      <h2>Your reservations could not load.</h2>
+      <p>{{ message }}</p>
+      <button class="primary-button" type="button" (click)="loadReservations()">Try again</button>
+    </section>
+  } @else if (reservations().length) {
+    <nav class="filter-tabs" aria-label="Filter reservations">
+      @for (tab of tabs; track tab.key) {
+        <button type="button" [class.selected]="filter() === tab.key" [attr.aria-pressed]="filter() === tab.key" (click)="setFilter(tab.key)">
+          {{ tab.label }} <span>{{ countFor($any(tab.key)) }}</span>
+        </button>
+      }
+    </nav>
+
+    @if (filteredReservations().length) {
+      <section class="reservation-list" aria-label="Reservations">
+        @for (reservation of filteredReservations(); track reservation.id) {
+          <article class="reservation-card">
+            <div class="offer-mark" aria-hidden="true"><span>LP</span><i></i></div>
+            <div class="reservation-content">
+              <div class="card-topline">
+                <span class="reservation-reference">REF {{ reservation.id | slice:0:8 }}</span>
+                <span class="status-badge" [class]="'status-badge status-' + reservation.status.toLowerCase()">{{ statusLabel(reservation.status) }}</span>
+              </div>
+              <div class="offer-heading">
+                <div>
+                  <h2>{{ reservation.offer.title }}</h2>
+                  <p class="shop-name"><span aria-hidden="true">⌖</span> {{ reservation.offer.shop.name }}</p>
+                </div>
+                <p class="price">{{ reservation.totalPrice | number:'1.2-2' }} <small>total</small></p>
+              </div>
+              <div class="details-row">
+                <div><span class="detail-label">PICKUP WINDOW</span><strong>{{ reservation.offer.pickupStart | date:'EEE, d MMM' }}</strong><span>{{ reservation.offer.pickupStart | date:'shortTime' }} – {{ reservation.offer.pickupEnd | date:'shortTime' }}</span></div>
+                <div><span class="detail-label">QUANTITY</span><strong>{{ reservation.quantity }} {{ reservation.quantity === 1 ? 'item' : 'items' }}</strong><span>{{ reservation.unitPrice | number:'1.2-2' }} each</span></div>
+                <div><span class="detail-label">RESERVED ON</span><strong>{{ reservation.createdAt | date:'d MMM yyyy' }}</strong><span>{{ reservation.createdAt | date:'shortTime' }}</span></div>
+              </div>
+              <div class="card-footer">
+                <a [routerLink]="['/offers', reservation.offer.id]">View offer <span aria-hidden="true">↗</span></a>
+                @if (isCancelable(reservation.status)) {
+                  <button class="cancel-button" type="button" [disabled]="cancellingIds().has(reservation.id)" (click)="confirmCancellation(reservation)">
+                    {{ cancellingIds().has(reservation.id) ? 'Cancelling…' : 'Cancel reservation' }}
+                  </button>
+                }
+              </div>
+            </div>
+          </article>
+        }
+      </section>
+    } @else {
+      <section class="message-state filtered-empty">
+        <span class="state-icon" aria-hidden="true">✦</span>
+        <h2>No {{ filter() }} reservations</h2>
+        <p>Try another filter to see the rest of your reservation history.</p>
+        <button class="text-button" type="button" (click)="filter.set('all')">Show all reservations</button>
+      </section>
+    }
+  } @else {
+    <section class="message-state">
+      <span class="state-icon" aria-hidden="true">✦</span>
+      <p class="eyebrow">A GOOD PLACE TO START</p>
+      <h2>Your saved pickups will appear here.</h2>
+      <p>Explore local offers and reserve something delicious before it goes.</p>
+      <a class="primary-button" routerLink="/explore">Explore offers <span aria-hidden="true">↗</span></a>
+    </section>
+  }
+</main>

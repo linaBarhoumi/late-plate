@@ -1,27 +1,72 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, SlicePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AlertController, ToastController } from '@ionic/angular';
+import { finalize } from 'rxjs';
+import { AuthService } from '../../core/services/auth.service';
 import { ListingService } from '../../core/services/listing.service';
+import { ReservationsService } from '../../core/services/reservations.service';
 import { OfferDetail } from '../../models/offer-detail.model';
+import { Reservation } from '../../models/reservation.model';
 
 @Component({
   selector: 'app-offer-detail',
   standalone: true,
-  imports: [CurrencyPipe, RouterLink],
+  imports: [CurrencyPipe, RouterLink, SlicePipe],
   templateUrl: './offer-detail.component.html',
   styleUrl: './offer-detail.component.scss',
 })
 export class OfferDetailComponent implements OnInit {
   private readonly listingService = inject(ListingService);
   private readonly route = inject(ActivatedRoute);
+  private readonly reservationsService = inject(ReservationsService);
+  private readonly alertController = inject(AlertController);
+  private readonly toastController = inject(ToastController);
+  readonly auth = inject(AuthService);
   readonly offer = signal<OfferDetail | null>(null);
   readonly loading = signal(true);
   readonly error = signal(false);
+  readonly quantity = signal(1);
+  readonly reserving = signal(false);
+  readonly confirmingReservation = signal(false);
+  readonly reservationSuccess = signal<Reservation | null>(null);
+  readonly bookingError = signal<string | null>(null);
   readonly discount = computed(() => {
     const offer = this.offer();
     return offer && offer.originalPrice > 0
       ? Math.round((1 - offer.price / offer.originalPrice) * 100)
       : 0;
+  });
+  readonly availabilityLabel = computed(() => {
+    const offer = this.offer();
+    if (!offer) return '';
+    switch (offer.status) {
+      case 'sold_out':
+        return 'Sold out';
+      case 'expired':
+        return 'Expired';
+      case 'cancelled':
+        return 'Cancelled';
+    }
+    if (offer.quantityAvailable <= 0) return 'Sold out';
+    return offer.isAvailable ? 'Available to reserve' : 'Unavailable';
+  });
+
+  readonly isClient = computed(() => this.auth.user()?.role === 'client');
+  readonly canReserve = computed(() => {
+    const offer = this.offer();
+    const quantity = this.quantity();
+    return Boolean(
+      offer?.isAvailable &&
+      offer.quantityAvailable > 0 &&
+      this.isClient() &&
+      Number.isInteger(quantity) &&
+      quantity > 0 &&
+      quantity <= offer.quantityAvailable &&
+      !this.reserving() &&
+      !this.confirmingReservation(),
+    );
   });
 
   ngOnInit(): void {
@@ -40,6 +85,7 @@ export class OfferDetailComponent implements OnInit {
     this.listingService.getOffer(id).subscribe({
       next: (offer) => {
         this.offer.set(offer);
+        this.quantity.set(offer.quantityAvailable > 0 ? 1 : 0);
         this.loading.set(false);
       },
       error: () => {
@@ -48,5 +94,86 @@ export class OfferDetailComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  setQuantity(event: Event, available: number): void {
+    const input = event.target as HTMLInputElement;
+    const requestedQuantity = input.value === '' ? 0 : input.valueAsNumber;
+    const nextQuantity = Number.isFinite(requestedQuantity)
+      ? Math.min(requestedQuantity, available)
+      : 0;
+    this.quantity.set(nextQuantity);
+    this.bookingError.set(null);
+    this.reservationSuccess.set(null);
+    if (requestedQuantity > available) input.value = String(available);
+  }
+
+  hasValidQuantity(available: number): boolean {
+    const quantity = this.quantity();
+    return Number.isInteger(quantity) && quantity > 0 && quantity <= available;
+  }
+
+  async reserve(): Promise<void> {
+    const offer = this.offer();
+    if (!offer || !this.canReserve()) return;
+
+    this.bookingError.set(null);
+    this.confirmingReservation.set(true);
+    let confirmed = false;
+    try {
+      const alert = await this.alertController.create({
+        header: 'Confirm your reservation',
+        message: `Reserve ${this.quantity()} ${this.quantity() === 1 ? 'item' : 'items'} from ${offer.title}? Pickup: ${offer.pickupTime}.`,
+        buttons: [
+          { text: 'Go back', role: 'cancel' },
+          { text: 'Confirm reservation', role: 'confirm' },
+        ],
+      });
+      await alert.present();
+      const result = await alert.onDidDismiss();
+      confirmed = result.role === 'confirm';
+    } finally {
+      this.confirmingReservation.set(false);
+    }
+    if (confirmed) this.submitReservation(offer);
+  }
+
+  private submitReservation(offer: OfferDetail): void {
+    if (!this.canReserve()) return;
+    this.reserving.set(true);
+    this.reservationsService
+      .create({ offerId: offer.id, quantity: this.quantity() })
+      .pipe(finalize(() => this.reserving.set(false)))
+      .subscribe({
+        next: (reservation) => {
+          this.reservationSuccess.set(reservation);
+          void this.showToast(`Reservation confirmed · ${reservation.id.slice(0, 8)}`, 'success');
+          this.load();
+        },
+        error: (error: unknown) => {
+          this.bookingError.set(this.reservationErrorMessage(error));
+          void this.showToast(this.bookingError()!, 'danger');
+          // A concurrent reservation may have changed stock since this offer was loaded.
+          this.load();
+        },
+      });
+  }
+
+  private reservationErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      const message = error.error?.message;
+      if (Array.isArray(message) && message.length) return message.join(' ');
+      if (typeof message === 'string' && message.trim()) return message;
+      if (error.status === 401) return 'Please sign in again to reserve this offer.';
+      if (error.status === 403) return 'Only client accounts can reserve offers.';
+      if (error.status === 404) return 'This offer is no longer available.';
+      if (error.status === 0) return 'We could not reach the server. Check your connection and try again.';
+    }
+    return 'We could not complete this reservation. Please try again.';
+  }
+
+  private async showToast(message: string, color: 'success' | 'danger'): Promise<void> {
+    const toast = await this.toastController.create({ message, color, duration: 3200, position: 'top' });
+    await toast.present();
   }
 }

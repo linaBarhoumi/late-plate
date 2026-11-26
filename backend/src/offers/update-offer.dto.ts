@@ -37,7 +37,10 @@ export class UpdateOfferDto extends PartialType(
   @IsPositive()
   originalPrice?: number;
 
-  @ApiPropertyOptional({ description: 'Quantité disponible' })
+  @ApiPropertyOptional({
+    description:
+      'Capacité totale cible; la réponse conserve la quantité restante après réservations',
+  })
   @IsOptional()
   @IsInt()
   @IsPositive()

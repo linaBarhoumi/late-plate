@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { OfferStatus } from './offer-status.enum';
 
 export class ShopSummaryDto {
   @ApiProperty({ example: '1b6c2f0e-...' })
@@ -63,8 +64,14 @@ export class OfferDetailDto {
   @ApiProperty({ nullable: true, type: String })
   imageUrl: string | null;
 
-  @ApiProperty({ example: 'active', enum: ['active', 'sold_out', 'expired', 'cancelled'] })
-  status: string;
+  @ApiProperty({ enum: OfferStatus, example: OfferStatus.ACTIVE })
+  status: OfferStatus;
+
+  @ApiProperty({
+    description: 'Whether the offer can currently be reserved',
+    example: true,
+  })
+  isAvailable: boolean;
 
   @ApiProperty({ description: 'ISO 8601', example: '2026-11-23T08:00:00.000Z' })
   createdAt: string;
