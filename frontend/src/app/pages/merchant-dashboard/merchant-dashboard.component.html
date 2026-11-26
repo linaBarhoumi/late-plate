@@ -1,0 +1,47 @@
+<section class="dashboard">
+  <div class="dashboard-inner">
+    @if (loading()) {
+      <div class="state-card" role="status"><span class="spinner"></span><p>Loading your merchant dashboard…</p></div>
+    } @else if (error()) {
+      <div class="state-card error-state" role="alert"><h1>We couldn’t load your dashboard</h1><p>Please check your connection and try again.</p><button type="button" class="button button-primary" (click)="load()">Try again</button></div>
+    } @else {
+      <header class="welcome">
+        <div><p class="eyebrow">MERCHANT WORKSPACE</p><h1>Welcome{{ shop() ? ', ' + shop()!.name : '' }}</h1><p>Keep track of your shop’s reservations and daily activity.</p></div>
+        <a class="button button-primary" routerLink="/merchant/offers" aria-label="Create offer">＋ Create offer</a>
+      </header>
+
+      @if (!shop()) {
+        <section class="notice-card" aria-label="Shop setup needed"><div class="notice-icon">⌂</div><div><h2>Your shop isn’t linked yet</h2><p>There are no shops associated with this merchant account. Shop setup is not available in this dashboard yet.</p></div><a class="button button-secondary" routerLink="/merchant/shop">Shop details</a></section>
+      }
+
+      <section class="stats" aria-label="Merchant overview">
+        <article class="stat-card"><span class="stat-icon green">↗</span><div><p>Incoming reservations</p><strong>{{ incomingCount() }}</strong><small>Pending or confirmed</small></div></article>
+        <article class="stat-card"><span class="stat-icon peach">✓</span><div><p>Completed reservations</p><strong>{{ completedCount() }}</strong><small>All time</small></div></article>
+        <article class="stat-card unavailable"><span class="stat-icon neutral">◷</span><div><p>Active offers & stock</p><strong>Unavailable</strong><small>Merchant offer listing API is not exposed</small></div></article>
+      </section>
+
+      <div class="content-grid">
+        <section class="panel activity-panel">
+          <div class="panel-heading"><div><p class="eyebrow">YOUR LATEST ORDERS</p><h2>Recent reservations</h2></div><a routerLink="/merchant/reservations">View all <span aria-hidden="true">→</span></a></div>
+          @if (recentReservations().length) {
+            <div class="activity-list">
+              @for (reservation of recentReservations(); track reservation.id) {
+                <article class="activity-item"><div class="activity-mark">{{ reservation.client.fullName.slice(0, 1) || 'C' }}</div><div class="activity-copy"><strong>{{ reservation.client.fullName }}</strong><p>{{ reservation.quantity }} reserved · {{ reservation.offer.title }}</p><small>{{ reservation.createdAt | date:'medium' }}</small></div><span class="status" [class.pending]="reservation.status === 'PENDING'" [class.confirmed]="reservation.status === 'CONFIRMED'" [class.completed]="reservation.status === 'COMPLETED'" [class.cancelled]="reservation.status === 'CANCELLED'">{{ reservation.status | lowercase }}</span></article>
+              }
+            </div>
+          } @else {
+            <div class="empty-activity"><span>✦</span><h3>No reservations yet</h3><p>New customer reservations for your shop will appear here.</p></div>
+          }
+        </section>
+
+        <aside class="panel shop-panel"><p class="eyebrow">YOUR BUSINESS</p><h2>{{ shop() ? shop()!.name : 'Shop profile' }}</h2>
+          @if (shop()) { <p class="shop-address">{{ shop()!.address }}</p><p class="shop-category">{{ shop()!.category || 'Category not set' }}</p> }
+          @else { <p class="shop-address">Set up a shop to start managing your Late Plate presence.</p> }
+          <a class="text-action" routerLink="/merchant/shop">Manage shop <span aria-hidden="true">→</span></a>
+          <div class="quick-actions"><p class="eyebrow">QUICK ACTIONS</p><a routerLink="/merchant/offers">Manage offers <span>→</span></a><a routerLink="/merchant/reservations">Incoming reservations <span>→</span></a></div>
+        </aside>
+      </div>
+      <p class="data-note">Reservation totals and activity are loaded from your authenticated merchant account.</p>
+    }
+  </div>
+</section>

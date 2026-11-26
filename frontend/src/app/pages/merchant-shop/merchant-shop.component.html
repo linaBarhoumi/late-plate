@@ -1,0 +1,64 @@
+<section class="shop-page">
+  <div class="shop-page-inner">
+    <header class="page-heading">
+      <div><p class="eyebrow">MERCHANT WORKSPACE</p><h1>My Shop</h1><p>Keep your shop details accurate for customers discovering your offers.</p></div>
+      @if (!loading() && !loadError()) { <button type="button" class="button primary-button" (click)="startCreate()">＋ Add shop</button> }
+    </header>
+
+    @if (successMessage()) { <p class="feedback success" role="status">{{ successMessage() }}</p> }
+
+    @if (loading()) {
+      <div class="state-card" role="status"><span class="spinner"></span><p>Loading your shop details…</p></div>
+    } @else if (loadError()) {
+      <div class="state-card" role="alert"><h2>We couldn’t load your shops</h2><p>Check your connection and try again.</p><button type="button" class="button primary-button" (click)="load()">Try again</button></div>
+    } @else if (shops().length === 0) {
+      <section class="empty-card">
+        <span class="empty-icon" aria-hidden="true">⌂</span>
+        <p class="eyebrow">YOUR BUSINESS</p>
+        <h2>No shop is linked to your account yet</h2>
+        <p>Add your shop details to set up your merchant presence on Late Plate.</p>
+        <button type="button" class="button primary-button" (click)="startCreate()">Create your shop</button>
+      </section>
+    } @else {
+      <div class="shop-list">
+        @for (shop of shops(); track shop.id) {
+          <article class="shop-card">
+            <div class="shop-card-heading">
+              <div class="shop-avatar" aria-hidden="true">{{ shop.name.slice(0, 1).toUpperCase() }}</div>
+              <div class="shop-title"><h2>{{ shop.name }}</h2><span class="category">{{ shop.category || 'Category not set' }}</span></div>
+              <button type="button" class="button secondary-button" (click)="startEdit(shop)">Edit details</button>
+            </div>
+            @if (shop.description) { <p class="description">{{ shop.description }}</p> }
+            <dl class="shop-details">
+              <div><dt>Address</dt><dd>{{ shop.address }}</dd></div>
+              <div><dt>Location coordinates</dt><dd>@if (shop.latitude !== null && shop.longitude !== null) { {{ shop.latitude }}, {{ shop.longitude }} } @else { Not provided }</dd></div>
+              <div><dt>Shop image</dt><dd>@if (shop.imageUrl) { <a [href]="shop.imageUrl" target="_blank" rel="noopener noreferrer">View shop image</a> } @else { Not provided }</dd></div>
+              <div><dt>Added</dt><dd>{{ shop.createdAt | date:'mediumDate' }}</dd></div>
+            </dl>
+          </article>
+        }
+      </div>
+    }
+
+    @if (formVisible()) {
+      <section class="form-card" aria-labelledby="shop-form-title">
+        <div class="form-heading"><div><p class="eyebrow">SHOP DETAILS</p><h2 id="shop-form-title">{{ creating() ? 'Create a shop' : 'Edit shop details' }}</h2></div><button type="button" class="close-button" aria-label="Close form" [disabled]="saving()" (click)="closeForm()">×</button></div>
+        <p class="form-intro">Fields and limits match the shop API. Latitude and longitude must be entered together.</p>
+        @if (formError()) { <p class="feedback error" role="alert">{{ formError() }}</p> }
+        <form #shopForm="ngForm" (ngSubmit)="save(shopForm)" novalidate>
+          <div class="field-grid">
+            <label class="field"><span>Shop name <b>*</b></span><input name="name" [(ngModel)]="formValue.name" required minlength="2" maxlength="100" autocomplete="organization" /><small>2–100 characters</small></label>
+            <label class="field"><span>Category</span><input name="category" [(ngModel)]="formValue.category" maxlength="50" placeholder="e.g. Bakery" /><small>Up to 50 characters</small></label>
+            <label class="field full-width"><span>Address <b>*</b></span><input name="address" [(ngModel)]="formValue.address" required minlength="5" maxlength="255" autocomplete="street-address" /><small>5–255 characters</small></label>
+            <label class="field"><span>Latitude{{ creating() ? ' *' : '' }}</span><input name="latitude" type="number" inputmode="decimal" min="-90" max="90" step="any" [required]="creating()" [(ngModel)]="formValue.latitude" /><small>Between -90 and 90</small></label>
+            <label class="field"><span>Longitude{{ creating() ? ' *' : '' }}</span><input name="longitude" type="number" inputmode="decimal" min="-180" max="180" step="any" [required]="creating()" [(ngModel)]="formValue.longitude" /><small>Between -180 and 180</small></label>
+            <label class="field full-width"><span>Description</span><textarea name="description" [(ngModel)]="formValue.description" maxlength="500" rows="3"></textarea><small>Up to 500 characters</small></label>
+            <label class="field full-width"><span>Shop image URL</span><input name="imageUrl" type="url" [(ngModel)]="formValue.imageUrl" placeholder="https://…" /><small>Use a valid URL. Leave blank if no image is set.</small></label>
+          </div>
+          @if (!creating()) { <p class="coordinate-note">Leave both coordinate fields blank to keep the current location. The API does not support clearing a saved location.</p> }
+          <div class="form-actions"><button type="button" class="button secondary-button" [disabled]="saving()" (click)="closeForm()">Cancel</button><button type="submit" class="button primary-button" [disabled]="saving()">{{ saving() ? 'Saving…' : creating() ? 'Create shop' : 'Save changes' }}</button></div>
+        </form>
+      </section>
+    }
+  </div>
+</section>

@@ -6,10 +6,15 @@ import { OfferDetailComponent } from './pages/offer-detail/offer-detail.componen
 import { AuthPageComponent } from './pages/auth/auth-page.component';
 import { HowItWorksComponent } from './pages/how-it-works/how-it-works.component';
 import { AboutComponent } from './pages/about/about.component';
-import { authGuard } from './core/auth.guard';
+import { authGuard, roleGuard } from './core/auth.guard';
 import { ProfileComponent } from './pages/profile/profile.component';
 import { FavoritesComponent } from './pages/favorites/favorites.component';
 import { ReservationsComponent } from './pages/reservations/reservations.component';
+import { MerchantLayoutComponent } from './layouts/merchant-layout/merchant-layout.component';
+import { MerchantDashboardComponent } from './pages/merchant-dashboard/merchant-dashboard.component';
+import { MerchantPlaceholderComponent } from './pages/merchant-placeholder/merchant-placeholder.component';
+import { MerchantShopComponent } from './pages/merchant-shop/merchant-shop.component';
+import { MerchantOffersComponent } from './pages/merchant-offers/merchant-offers.component';
 
 export const routes: Routes = [
   {
@@ -66,6 +71,18 @@ export const routes: Routes = [
     component: WebLayoutComponent,
     canActivate: [authGuard],
     children: [{ path: '', component: ReservationsComponent }],
+  },
+  {
+    path: 'merchant',
+    component: MerchantLayoutComponent,
+    canActivate: [roleGuard(['merchant'])],
+    children: [
+      { path: 'dashboard', component: MerchantDashboardComponent },
+      { path: 'shop', component: MerchantShopComponent },
+      { path: 'offers', component: MerchantOffersComponent },
+      { path: 'reservations', component: MerchantPlaceholderComponent, data: { title: 'Incoming Reservations', description: 'Reservation review and status management are not available in the frontend yet.' } },
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+    ],
   },
   {
     path: 'tabs',

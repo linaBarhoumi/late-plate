@@ -1,8 +1,13 @@
 <header class="navbar">
-  <a class="navbar-logo" routerLink="/home" aria-label="Late Plate home" (click)="closeMenu()"><span class="brand-mark">L</span><span>late plate</span></a>
+  <a class="navbar-logo" [routerLink]="auth.user()?.role === 'merchant' ? '/merchant/dashboard' : '/home'" aria-label="Late Plate home" (click)="closeMenu()"><span class="brand-mark">L</span><span>late plate</span></a>
   <nav class="navbar-links" [class.is-open]="menuOpen()" aria-label="Main navigation">
-    <a routerLink="/home" fragment="top" (click)="closeMenu()">Home</a><a routerLink="/explore" (click)="closeMenu()">Explore</a><a routerLink="/how-it-works" (click)="closeMenu()">How it works</a><a routerLink="/about" (click)="closeMenu()">About</a>
-    @if (auth.user()) { <a routerLink="/profile" (click)="closeMenu()">Profile</a><a routerLink="/favorites" (click)="closeMenu()">Favorites</a><a routerLink="/reservations" (click)="closeMenu()">Reservations</a> }
+    @if (auth.user()?.role === 'merchant') {
+      <a routerLink="/merchant/dashboard" (click)="closeMenu()">Dashboard</a><a routerLink="/merchant/shop" (click)="closeMenu()">My Shop</a><a routerLink="/merchant/offers" (click)="closeMenu()">My Offers</a><a routerLink="/merchant/reservations" (click)="closeMenu()">Incoming Reservations</a><a routerLink="/profile" (click)="closeMenu()">Profile</a>
+    } @else if (auth.user()) {
+      <a routerLink="/home" fragment="top" (click)="closeMenu()">Home</a><a routerLink="/explore" (click)="closeMenu()">Explore</a><a routerLink="/favorites" (click)="closeMenu()">Favorites</a><a routerLink="/reservations" (click)="closeMenu()">My Reservations</a><a routerLink="/profile" (click)="closeMenu()">Profile</a>
+    } @else {
+      <a routerLink="/home" fragment="top" (click)="closeMenu()">Home</a><a routerLink="/explore" (click)="closeMenu()">Explore</a><a routerLink="/how-it-works" (click)="closeMenu()">How it works</a><a routerLink="/about" (click)="closeMenu()">About</a>
+    }
   </nav>
   <div class="navbar-actions">
     @if (auth.user(); as user) {
