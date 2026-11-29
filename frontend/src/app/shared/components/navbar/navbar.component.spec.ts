@@ -2,13 +2,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
+import { UserRole } from '../../../core/models/auth.model';
 
 import { NavbarComponent } from './navbar.component';
 
 describe('NavbarComponent', () => {
   let component: NavbarComponent;
   let fixture: ComponentFixture<NavbarComponent>;
-  const user = signal<{ fullName: string; role: 'client' | 'merchant' } | null>(null);
+  const user = signal<{ fullName: string; role: UserRole } | null>(null);
 
   beforeEach(() => {
     user.set(null);
@@ -37,6 +38,16 @@ describe('NavbarComponent', () => {
     const links = Array.from(fixture.nativeElement.querySelectorAll('nav a') as NodeListOf<HTMLAnchorElement>).map((link) => link.textContent?.trim());
     expect(links).toEqual(['Dashboard', 'My Shop', 'My Offers', 'Incoming Reservations', 'Profile']);
     expect(fixture.nativeElement.querySelector('a[routerlink="/favorites"]')).toBeNull();
+  });
+
+  it.each(['admin', 'courier'] as const)('shows general account navigation for %s without client reservations or merchant workspace links', (role) => {
+    user.set({ fullName: 'Account User', role });
+    fixture.detectChanges();
+    const links = Array.from(fixture.nativeElement.querySelectorAll('nav a') as NodeListOf<HTMLAnchorElement>).map((link) => link.textContent?.trim());
+    expect(links).toContain('Profile');
+    expect(links).toContain('Favorites');
+    expect(links).not.toContain('My Reservations');
+    expect(links).not.toContain('Dashboard');
   });
 
   it('switches to public navigation after logout clears the user', () => {

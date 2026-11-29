@@ -36,7 +36,7 @@ export class ExploreComponent implements OnInit {
         .join(' ')
         .toLocaleLowerCase();
       const matchesSearch = !query || text.includes(query);
-      const matchesCategory = category === 'all' || this.matchesCategory(listing, category, text);
+      const matchesCategory = category === 'all' || this.matchesCategory(listing, category);
       return matchesSearch && matchesCategory;
     });
   });
@@ -64,13 +64,15 @@ export class ExploreComponent implements OnInit {
     });
   }
 
-  private matchesCategory(listing: Listing, category: string, text: string): boolean {
+  private matchesCategory(listing: Listing, category: string): boolean {
     if (category === 'surprise_basket') return listing.type === 'surprise_basket';
     const words: Record<string, string[]> = {
-      bakeries: ['bakery', 'baker', 'bread', 'pastry', 'patisserie', 'boulangerie', 'viennoiserie'],
-      restaurants: ['restaurant', 'cafe', 'café', 'brasserie', 'diner', 'kitchen', 'meal', 'menu'],
-      groceries: ['grocery', 'grocer', 'market', 'produce', 'fruit', 'vegetable', 'supermarket'],
+      bakeries: ['bakery', 'bakeries', 'boulangerie', 'pastry', 'patisserie', 'viennoiserie'],
+      restaurants: ['restaurant', 'restaurants', 'cafe', 'brasserie', 'diner', 'kitchen'],
+      groceries: ['grocery', 'groceries', 'grocer', 'market', 'produce', 'supermarket'],
     };
-    return words[category]?.some((word) => text.includes(word)) ?? false;
+    const shopCategory = listing.shopCategory?.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+    const categoryWords = shopCategory?.split(/[^a-z0-9]+/).filter(Boolean) ?? [];
+    return words[category]?.some((word) => categoryWords.includes(word)) ?? false;
   }
 }

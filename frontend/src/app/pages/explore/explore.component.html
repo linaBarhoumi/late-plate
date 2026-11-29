@@ -5,7 +5,7 @@
     @if (query()) { <button class="clear-button" type="button" (click)="query.set('')">Clear search</button> }
     <label class="category-field"><span>Category</span><select aria-label="Filter by category" [ngModel]="category()" (ngModelChange)="category.set($event)">@for (item of categories; track item.value) { <option [value]="item.value">{{ item.label }}</option> }</select></label>
   </section>
-  <p class="filter-note">Shop categories are matched from the listing text because the current listings API does not return a shop category. Surprise baskets use the listing type.</p>
+  <p class="filter-note">Shop filters use the category returned with each listing. Surprise baskets use the offer type.</p>
   @if (loading()) {
     <p class="message" role="status">Loading available offers…</p>
   } @else if (error()) {

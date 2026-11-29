@@ -15,6 +15,8 @@ import { MerchantDashboardComponent } from './pages/merchant-dashboard/merchant-
 import { MerchantPlaceholderComponent } from './pages/merchant-placeholder/merchant-placeholder.component';
 import { MerchantShopComponent } from './pages/merchant-shop/merchant-shop.component';
 import { MerchantOffersComponent } from './pages/merchant-offers/merchant-offers.component';
+import { MerchantReservationsComponent } from './pages/merchant-reservations/merchant-reservations.component';
+import { NotFoundComponent } from './pages/not-found/not-found.component';
 
 export const routes: Routes = [
   {
@@ -69,7 +71,7 @@ export const routes: Routes = [
   {
     path: 'reservations',
     component: WebLayoutComponent,
-    canActivate: [authGuard],
+    canActivate: [roleGuard(['client'])],
     children: [{ path: '', component: ReservationsComponent }],
   },
   {
@@ -80,7 +82,7 @@ export const routes: Routes = [
       { path: 'dashboard', component: MerchantDashboardComponent },
       { path: 'shop', component: MerchantShopComponent },
       { path: 'offers', component: MerchantOffersComponent },
-      { path: 'reservations', component: MerchantPlaceholderComponent, data: { title: 'Incoming Reservations', description: 'Reservation review and status management are not available in the frontend yet.' } },
+      { path: 'reservations', component: MerchantReservationsComponent },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
     ],
   },
@@ -93,5 +95,9 @@ export const routes: Routes = [
     path: '',
     redirectTo: '/home',
     pathMatch: 'full',
+  },
+  {
+    path: '**',
+    component: NotFoundComponent,
   },
 ];

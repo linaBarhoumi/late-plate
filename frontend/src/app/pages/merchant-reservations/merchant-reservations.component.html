@@ -1,0 +1,51 @@
+<section class="reservations-page">
+  <div class="reservations-inner">
+    <header class="page-heading">
+      <div><p class="eyebrow">MERCHANT WORKSPACE</p><h1>Incoming Reservations</h1><p>Review reservations made for offers at your shops.</p></div>
+      <button type="button" class="button secondary-button" (click)="load()" [disabled]="loading() || !!busyId()">Refresh</button>
+    </header>
+
+    @if (notice()) { <p class="feedback success" role="status">{{ notice() }}</p> }
+    @if (actionError()) { <p class="feedback error" role="alert">{{ actionError() }}</p> }
+
+    @if (loading()) {
+      <div class="state-card" role="status"><span class="spinner"></span><p>Loading your reservations…</p></div>
+    } @else if (loadError()) {
+      <div class="state-card" role="alert"><h2>We couldn’t load reservations</h2><p>{{ loadError() }}</p><button class="button primary-button" type="button" (click)="load()">Try again</button></div>
+    } @else {
+      <section class="list-section" aria-label="Reservations">
+        <div class="filter-row" role="group" aria-label="Filter reservations by status">
+          @for (item of filters; track item.value) {
+            <button type="button" class="filter-chip" [class.selected]="filter() === item.value" [attr.aria-pressed]="filter() === item.value" (click)="filter.set(item.value)">{{ item.label }}@if (item.value !== 'ALL') { <span>{{ countFor(item.value) }}</span> }</button>
+          }
+        </div>
+
+        @if (visibleReservations().length) {
+          <div class="reservation-list">
+            @for (reservation of visibleReservations(); track reservation.id) {
+              <article class="reservation-card">
+                <div class="card-top"><div><p class="eyebrow">RESERVATION {{ shortId(reservation.id) }}</p><h2>{{ reservation.offer.title }}</h2><p class="shop-name">{{ reservation.offer.shop.name }}</p></div><span class="status-badge" [class]="'status-badge ' + reservation.status.toLowerCase()">{{ label(reservation.status) }}</span></div>
+                <div class="details-grid">
+                  <div class="detail"><span>Customer</span><strong>{{ reservation.client.fullName }}</strong></div>
+                  <div class="detail"><span>Quantity</span><strong>{{ reservation.quantity }}</strong></div>
+                  <div class="detail"><span>Total price</span><strong>{{ reservation.totalPrice | number:'1.2-3' }} TND</strong></div>
+                  <div class="detail"><span>Reserved</span><strong>{{ reservation.createdAt | date:'medium' }}</strong></div>
+                  <div class="detail pickup"><span>Pickup window</span><strong>{{ reservation.offer.pickupStart | date:'MMM d, y, HH:mm' }} – {{ reservation.offer.pickupEnd | date:'HH:mm' }}</strong></div>
+                </div>
+                @if (availableActions(reservation).length) {
+                  <div class="card-actions">
+                    @for (action of availableActions(reservation); track action.status) {
+                      <button type="button" class="button" [class.primary-button]="action.status !== 'CANCELLED'" [class.cancel-button]="action.status === 'CANCELLED'" [disabled]="!!busyId()" (click)="requestStatusChange(reservation, action.status)">{{ busyId() === reservation.id ? 'Updating…' : action.label }}</button>
+                    }
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        } @else {
+          <section class="empty-card"><span class="empty-icon" aria-hidden="true">✦</span><p class="eyebrow">{{ filter() === 'ALL' ? 'YOUR SHOP ACTIVITY' : label(filter()) + ' RESERVATIONS' }}</p><h2>{{ filter() === 'ALL' ? 'No reservations yet' : 'No ' + label(filter()).toLowerCase() + ' reservations' }}</h2><p>{{ filter() === 'ALL' ? 'New customer reservations for your shops will appear here.' : 'There are no reservations with this status right now.' }}</p>@if (filter() !== 'ALL') { <button type="button" class="button secondary-button" (click)="filter.set('ALL')">View all reservations</button> }</section>
+        }
+      </section>
+    }
+  </div>
+</section>

@@ -11,14 +11,23 @@ export class FavoritesService {
   private readonly apiUrl = `${environment.apiUrl.replace(/\/$/, '')}/favorites`;
 
   private readonly favoritesSignal = signal<Listing[]>([]);
+  private cacheVersion = 0;
   readonly favorites = this.favoritesSignal.asReadonly();
+
+  clearCache(): void {
+    this.cacheVersion += 1;
+    this.favoritesSignal.set([]);
+  }
 
   loadFavorites(): Observable<Listing[]> {
     // Favorites are scoped to the token sent with this request. Clear any prior
     // account's cached data while the current account's list is being fetched.
+    const version = ++this.cacheVersion;
     this.favoritesSignal.set([]);
     return this.http.get<Listing[]>(this.apiUrl).pipe(
-      tap((listings) => this.favoritesSignal.set(listings)),
+      tap((listings) => {
+        if (version === this.cacheVersion) this.favoritesSignal.set(listings);
+      }),
     );
   }
 
@@ -27,11 +36,12 @@ export class FavoritesService {
   }
 
   add(listing: Listing): Observable<{ offerId: string }> {
+    const version = this.cacheVersion;
     return this.http.post<{ offerId: string }>(this.apiUrl, {
       offerId: listing.id,
     }).pipe(
       tap(() => {
-        if (!this.isFavorite(listing.id)) {
+        if (version === this.cacheVersion && !this.isFavorite(listing.id)) {
           this.favoritesSignal.update((listings) => [...listings, listing]);
         }
       }),
@@ -39,11 +49,14 @@ export class FavoritesService {
   }
 
   remove(listingId: string): Observable<void> {
+    const version = this.cacheVersion;
     return this.http.delete<void>(`${this.apiUrl}/${listingId}`).pipe(
       tap(() => {
-        this.favoritesSignal.update((listings) =>
-          listings.filter((listing) => listing.id !== listingId),
-        );
+        if (version === this.cacheVersion) {
+          this.favoritesSignal.update((listings) =>
+            listings.filter((listing) => listing.id !== listingId),
+          );
+        }
       }),
     );
   }

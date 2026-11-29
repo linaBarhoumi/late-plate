@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthUser, LoginRequest, LoginResponse, RegisterRequest } from '../models/auth.model';
+import { FavoritesService } from './favorites.service';
 
 const TOKEN_KEY = 'late-plate.access-token';
 
@@ -11,7 +12,9 @@ const TOKEN_KEY = 'late-plate.access-token';
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly favorites = inject(FavoritesService);
   private readonly apiUrl = `${environment.apiUrl.replace(/\/$/, '')}/auth`;
+  private readonly usersApiUrl = `${environment.apiUrl.replace(/\/$/, '')}/users`;
   private readonly currentUserSignal = signal<AuthUser | null>(null);
   private restoreRequest?: Observable<AuthUser | null>;
   readonly user = this.currentUserSignal.asReadonly();
@@ -28,8 +31,8 @@ export class AuthService {
   login(request: LoginRequest): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${this.apiUrl}/login`, request).pipe(
       tap(({ accessToken, user }) => {
+        this.syncUser(user);
         localStorage.setItem(TOKEN_KEY, accessToken);
-        this.currentUserSignal.set(user);
       }),
     );
   }
@@ -38,7 +41,7 @@ export class AuthService {
     if (!this.readToken()) return of(null);
     if (!this.restoreRequest) {
       this.restoreRequest = this.http.get<AuthUser>(`${this.apiUrl}/me`).pipe(
-        tap((user) => this.currentUserSignal.set(user)),
+        tap((user) => this.syncUser(user)),
         catchError(() => {
           this.clearSession();
           return of(null);
@@ -50,6 +53,16 @@ export class AuthService {
     return this.restoreRequest;
   }
 
+  updateProfile(request: UpdateProfileRequest): Observable<AuthUser> {
+    return this.http.patch<AuthUser>(`${this.usersApiUrl}/me`, request).pipe(
+      tap((user) => this.currentUserSignal.set(user)),
+    );
+  }
+
+  changePassword(request: ChangePasswordRequest): Observable<void> {
+    return this.http.patch<void>(`${this.usersApiUrl}/me/password`, request);
+  }
+
   logout(redirect = true): void {
     this.clearSession();
     if (redirect) void this.router.navigate(['/login']);
@@ -58,9 +71,25 @@ export class AuthService {
   clearSession(): void {
     localStorage.removeItem(TOKEN_KEY);
     this.currentUserSignal.set(null);
+    this.favorites.clearCache();
+  }
+
+  private syncUser(user: AuthUser): void {
+    if (this.currentUserSignal()?.id !== user.id) this.favorites.clearCache();
+    this.currentUserSignal.set(user);
   }
 
   private readToken(): string | null {
     return typeof localStorage === 'undefined' ? null : localStorage.getItem(TOKEN_KEY);
   }
+}
+
+export interface UpdateProfileRequest {
+  fullName?: string;
+  phone?: string | null;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
 }

@@ -39,6 +39,10 @@ export class MerchantService {
     // The backend scopes this endpoint to the authenticated merchant's shop owner.
     return this.http.get<Reservation[]>(`${this.apiUrl}/reservations`);
   }
+
+  updateReservationStatus(reservationId: string, status: Reservation['status']): Observable<Reservation> {
+    return this.http.patch<Reservation>(`${this.apiUrl}/reservations/${encodeURIComponent(reservationId)}/status`, { status });
+  }
 }
 
 export interface CreateShopRequest {

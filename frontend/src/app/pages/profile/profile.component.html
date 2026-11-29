@@ -1,47 +1,46 @@
 <main class="profile-page" aria-labelledby="profile-title">
-  <section class="profile-card">
+  <div class="profile-inner">
     @if (loading()) {
-      <div class="profile-loading" role="status" aria-live="polite">
-        <span class="loading-avatar" aria-hidden="true"></span>
-        <span>Loading your profile…</span>
-      </div>
+      <section class="state-card" role="status"><span class="spinner" aria-hidden="true"></span><p>Loading your profile…</p></section>
+    } @else if (loadError()) {
+      <section class="state-card" role="alert"><h1 id="profile-title">Profile unavailable</h1><p>{{ loadError() }}</p><button class="button primary-button" type="button" (click)="load()">Try again</button></section>
     } @else if (user(); as profile) {
-      <header class="profile-header">
-        <div class="avatar" aria-label="Profile avatar placeholder">{{ initials() }}</div>
-        <div class="profile-heading">
-          <p class="eyebrow">YOUR LATE PLATE ACCOUNT</p>
-          <h1 id="profile-title">{{ displayName() }}</h1>
-          <p class="role-badge">{{ profile.role ? (profile.role | titlecase) : 'Role not available' }}</p>
-        </div>
-      </header>
+      <header class="page-heading"><div><p class="eyebrow">YOUR LATE PLATE ACCOUNT</p><h1 id="profile-title">Profile &amp; security</h1><p>Keep your personal details up to date and protect your account.</p></div></header>
 
-      <div class="profile-details" aria-label="Profile details">
-        <div class="detail-row">
-          <span class="detail-label">Full name</span>
-          <span class="detail-value">{{ profile.fullName?.trim() || 'Name not available' }}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Email address</span>
-          <span class="detail-value">{{ profile.email?.trim() || 'Email not available' }}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Phone number</span>
-          <span class="detail-value">{{ profile.phone?.trim() || 'Not provided' }}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Account type</span>
-          <span class="detail-value">{{ profile.role ? (profile.role | titlecase) : 'Role not available' }}</span>
-        </div>
-      </div>
+      <section class="profile-section" aria-labelledby="personal-title">
+        <div class="section-heading"><div><p class="eyebrow">PERSONAL INFORMATION</p><h2 id="personal-title">Your profile</h2></div>@if (!editing()) { <button class="button secondary-button" type="button" (click)="startEdit()">Edit details</button> }</div>
+        @if (profileSuccess()) { <p class="feedback success" role="status">{{ profileSuccess() }}</p> }
+        @if (profileError()) { <p class="feedback error" role="alert">{{ profileError() }}</p> }
 
+        @if (editing()) {
+          <form class="profile-form" (ngSubmit)="saveProfile()" #profileForm="ngForm" novalidate>
+            <label class="field"><span>Full name</span><input name="fullName" type="text" autocomplete="name" required minlength="2" maxlength="100" [ngModel]="fullName()" (ngModelChange)="fullName.set($event)" /></label>
+            <label class="field"><span>Phone number</span><input name="phone" type="tel" autocomplete="tel" placeholder="+216 22 123 456" [ngModel]="phone()" (ngModelChange)="phone.set($event)" /><small>Leave blank to clear your saved phone number.</small></label>
+            <div class="readonly-grid"><div class="readonly-item"><span>Email address</span><strong>{{ profile.email || 'Email not available' }}</strong><small>Email cannot be changed here.</small></div><div class="readonly-item"><span>Account role</span><strong>{{ profile.role | titlecase }}</strong><small>Role cannot be changed here.</small></div></div>
+            <div class="form-actions"><button class="button secondary-button" type="button" [disabled]="savingProfile()" (click)="cancelEdit()">Cancel</button><button class="button primary-button" type="submit" [disabled]="savingProfile() || profileForm.invalid">{{ savingProfile() ? 'Saving…' : 'Save changes' }}</button></div>
+          </form>
+        } @else {
+          <dl class="profile-details">
+            <div><dt>Full name</dt><dd>{{ profile.fullName || 'Name not available' }}</dd></div>
+            <div><dt>Email address</dt><dd>{{ profile.email || 'Email not available' }}</dd></div>
+            <div><dt>Phone number</dt><dd>{{ profile.phone || 'Not provided' }}</dd></div>
+            <div><dt>Account role</dt><dd><span class="role-badge">{{ profile.role | titlecase }}</span></dd></div>
+          </dl>
+        }
+      </section>
+
+      <section class="profile-section security-section" aria-labelledby="password-title">
+        <div class="section-heading"><div><p class="eyebrow">ACCOUNT SECURITY</p><h2 id="password-title">Change password</h2><p class="section-description">Choose a new password between 8 and 72 characters.</p></div></div>
+        @if (passwordSuccess()) { <p class="feedback success" role="status">{{ passwordSuccess() }}</p> }
+        @if (passwordError()) { <p class="feedback error" role="alert">{{ passwordError() }}</p> }
+        <form class="profile-form password-form" (ngSubmit)="savePassword()" #passwordForm="ngForm" novalidate>
+          <label class="field"><span>Current password</span><input name="currentPassword" type="password" autocomplete="current-password" required [ngModel]="currentPassword()" (ngModelChange)="currentPassword.set($event)" /></label>
+          <label class="field"><span>New password</span><input name="newPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="72" [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)" /><small>8–72 characters; must differ from your current password.</small></label>
+          <label class="field"><span>Confirm new password</span><input name="confirmPassword" type="password" autocomplete="new-password" required [ngModel]="confirmPassword()" (ngModelChange)="confirmPassword.set($event)" /></label>
+          <div class="form-actions"><button class="button primary-button" type="submit" [disabled]="changingPassword() || passwordForm.invalid">{{ changingPassword() ? 'Changing password…' : 'Change password' }}</button></div>
+        </form>
+      </section>
       <button class="logout-button" type="button" (click)="logout()">Log out</button>
-    } @else {
-      <div class="profile-empty" role="status">
-        <div class="avatar avatar--empty" aria-hidden="true">?</div>
-        <h1 id="profile-title">Profile unavailable</h1>
-        <p>We couldn’t load your account details. Please sign in again.</p>
-        <button class="logout-button" type="button" (click)="logout()">Return to log in</button>
-      </div>
     }
-  </section>
+  </div>
 </main>

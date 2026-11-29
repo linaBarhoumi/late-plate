@@ -92,4 +92,12 @@ describe('FavoritesService', () => {
 
     expect(service.isFavorite(offerId)).toBe(false);
   });
+
+  it('clears the cache and ignores an outstanding response after an account change', () => {
+    service.loadFavorites().subscribe();
+    const request = httpTesting.expectOne(`${environment.apiUrl}/favorites`);
+    service.clearCache();
+    request.flush([listing]);
+    expect(service.favorites()).toEqual([]);
+  });
 });

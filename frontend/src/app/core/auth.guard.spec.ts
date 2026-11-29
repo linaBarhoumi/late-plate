@@ -3,7 +3,7 @@ import { provideRouter, Router, UrlTree } from '@angular/router';
 import { firstValueFrom, Observable, of } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { AuthService } from './services/auth.service';
-import { roleGuard } from './auth.guard';
+import { authGuard, roleGuard } from './auth.guard';
 import { routes } from '../app.routes';
 
 describe('roleGuard', () => {
@@ -31,5 +31,28 @@ describe('roleGuard', () => {
     const result = TestBed.runInInjectionContext(() => roleGuard(['merchant'])({} as never, {} as never));
     const redirect = await firstValueFrom(result as Observable<boolean | UrlTree>) as UrlTree;
     expect(TestBed.inject(Router).serializeUrl(redirect)).toBe('/login');
+  });
+
+  it('allows both clients and merchants to access the shared Profile route', async () => {
+    const profileRoute = routes.find((route) => route.path === 'profile');
+    expect(profileRoute?.canActivate).toContain(authGuard);
+    for (const role of ['client', 'merchant', 'admin', 'courier'] as const) {
+      TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: { restoreSession: () => of({ id: `${role}-1`, role }) } }] });
+      const result = TestBed.runInInjectionContext(() => authGuard({} as never, {} as never));
+      expect(await firstValueFrom(result as Observable<boolean | UrlTree>)).toBe(true);
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('keeps My Reservations client-only and redirects unsupported roles home', async () => {
+    const reservationRoute = routes.find((route) => route.path === 'reservations');
+    expect(reservationRoute?.canActivate).toBeDefined();
+    for (const role of ['merchant', 'admin', 'courier'] as const) {
+      TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: { restoreSession: () => of({ id: `${role}-1`, role }) } }] });
+      const result = TestBed.runInInjectionContext(() => roleGuard(['client'])({} as never, {} as never));
+      const redirect = await firstValueFrom(result as Observable<boolean | UrlTree>) as UrlTree;
+      expect(TestBed.inject(Router).serializeUrl(redirect)).toBe('/home');
+      TestBed.resetTestingModule();
+    }
   });
 });

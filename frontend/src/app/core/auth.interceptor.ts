@@ -17,7 +17,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 
   return next(authorizedRequest).pipe(
     catchError((error: unknown) => {
-      if (isApiRequest && error instanceof HttpErrorResponse && error.status === 401 && token) {
+      if (isApiRequest && error instanceof HttpErrorResponse && error.status === 401 && token && auth.token === token) {
         auth.clearSession();
         if (!router.url.startsWith('/login')) void router.navigate(['/login']);
       }
