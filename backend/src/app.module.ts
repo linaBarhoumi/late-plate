@@ -13,7 +13,7 @@ import { ReservationsModule } from './reservations/reservations.module';
 import { FavoritesModule } from './favorites/favorites.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { createDatabaseConnectionOptions } from './database/database.config';
-
+import { MerchantModule } from './merchant/merchant.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -38,6 +38,7 @@ import { createDatabaseConnectionOptions } from './database/database.config';
     ReservationsModule,
     FavoritesModule,
     ScheduleModule.forRoot(),
+        MerchantModule,
   ],
   controllers: [AppController],
   providers: [AppService],
