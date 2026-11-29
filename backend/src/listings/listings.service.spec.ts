@@ -1,0 +1,110 @@
+import { Repository } from 'typeorm';
+import { Offer } from '../offers/offer.entity';
+import { OfferStatus } from '../offers/offer-status.enum';
+import { OfferType } from '../offers/offer-type.enum';
+import { ListingSort } from './listing-filters.dto';
+import { ListingsService } from './listings.service';
+
+const now = new Date();
+
+describe('ListingsService sorting', () => {
+  const offers = [
+    makeOffer('newest', '2', new Date(now.getTime() - 1_000)),
+    makeOffer('middle', '1', new Date(now.getTime() - 2_000)),
+    makeOffer('oldest', '2', new Date(now.getTime() - 3_000)),
+  ];
+  let service: ListingsService;
+  let queryBuilder: Record<string, jest.Mock>;
+  let repository: { createQueryBuilder: jest.Mock; query: jest.Mock };
+
+  beforeEach(() => {
+    queryBuilder = {
+      innerJoinAndSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      getMany: jest.fn().mockResolvedValue(offers),
+    };
+    repository = {
+      createQueryBuilder: jest.fn().mockReturnValue(queryBuilder),
+      query: jest.fn().mockResolvedValue([
+        { id: 'shop-newest', km: '5' },
+        { id: 'shop-middle', km: '1' },
+        { id: 'shop-oldest', km: '2' },
+      ]),
+    };
+    service = new ListingsService(repository as unknown as Repository<Offer>);
+  });
+
+  it('sorts by discounted price ascending, then by creation date descending', async () => {
+    const result = await service.findAll(undefined, undefined, {
+      sort: ListingSort.PRICE_ASC,
+    });
+
+    expect(result.map((listing) => listing.id)).toEqual([
+      'middle',
+      'newest',
+      'oldest',
+    ]);
+  });
+
+  it('sorts by discounted price descending, then by creation date descending', async () => {
+    const result = await service.findAll(undefined, undefined, {
+      sort: ListingSort.PRICE_DESC,
+    });
+
+    expect(result.map((listing) => listing.id)).toEqual([
+      'newest',
+      'oldest',
+      'middle',
+    ]);
+  });
+
+  it('keeps the existing creation-date order when sort is omitted and no location is given', async () => {
+    const result = await service.findAll();
+
+    expect(result.map((listing) => listing.id)).toEqual([
+      'newest',
+      'middle',
+      'oldest',
+    ]);
+  });
+
+  it('uses distance to break equal-price ties when coordinates are given', async () => {
+    const result = await service.findAll(36.8, 10.1, {
+      sort: ListingSort.PRICE_ASC,
+    });
+
+    expect(result.map((listing) => listing.id)).toEqual([
+      'middle',
+      'oldest',
+      'newest',
+    ]);
+  });
+});
+
+function makeOffer(id: string, discountedPrice: string, createdAt: Date): Offer {
+  const pickupStart = new Date(now.getTime() - 60_000);
+  return {
+    id,
+    shop: {
+      id: `shop-${id}`,
+      name: `Shop ${id}`,
+      address: 'Tunis',
+      imageUrl: null,
+      category: 'bakery',
+    } as Offer['shop'],
+    type: OfferType.PRODUCT,
+    title: `Offer ${id}`,
+    description: null,
+    discountedPrice,
+    originalPrice: '5',
+    quantityAvailable: 1,
+    pickupStart,
+    pickupEnd: new Date(now.getTime() + 60_000),
+    diet: null,
+    imageUrl: null,
+    status: OfferStatus.ACTIVE,
+    createdAt,
+  };
+}

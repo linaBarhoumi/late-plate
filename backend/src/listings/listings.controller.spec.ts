@@ -14,15 +14,15 @@ describe('ListingsController coordinates', () => {
   it('accepts valid coordinates and passes numeric values to the service', async () => {
     await controller.findAll('36.8065', '10.1815');
 
-    expect(listingsService.findAll).toHaveBeenCalledWith(36.8065, 10.1815);
+    expect(listingsService.findAll).toHaveBeenCalledWith(36.8065, 10.1815, {});
   });
 
   it('accepts coordinate range boundaries', async () => {
     await controller.findAll('-90', '-180');
     await controller.findAll('90', '180');
 
-    expect(listingsService.findAll).toHaveBeenNthCalledWith(1, -90, -180);
-    expect(listingsService.findAll).toHaveBeenNthCalledWith(2, 90, 180);
+    expect(listingsService.findAll).toHaveBeenNthCalledWith(1, -90, -180, {});
+    expect(listingsService.findAll).toHaveBeenNthCalledWith(2, 90, 180, {});
   });
 
   it.each(['-90.0001', '90.0001'])(
@@ -82,6 +82,6 @@ describe('ListingsController coordinates', () => {
   it('passes undefined coordinates when neither is supplied', async () => {
     await controller.findAll();
 
-    expect(listingsService.findAll).toHaveBeenCalledWith(undefined, undefined);
+    expect(listingsService.findAll).toHaveBeenCalledWith(undefined, undefined, {});
   });
 });

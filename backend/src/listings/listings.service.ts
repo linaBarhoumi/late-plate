@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { MoreThan, Repository } from 'typeorm';
+import { Brackets, Repository } from 'typeorm';
 import { Offer } from '../offers/offer.entity';
 import { OfferStatus } from '../offers/offer-status.enum';
 import { resolveOfferAvailability } from '../offers/offer-availability';
 import { Listing } from './listing.interface';
 import { formatPickup } from '../common/pickup-format';
+import { ListingFiltersDto, ListingSort } from './listing-filters.dto';
 
 @Injectable()
 export class ListingsService {
@@ -14,32 +15,102 @@ export class ListingsService {
     private readonly offersRepository: Repository<Offer>,
   ) {}
 
-  async findAll(lat?: number, lng?: number): Promise<Listing[]> {
+  async findAll(
+    lat?: number,
+    lng?: number,
+    filters: ListingFiltersDto = {},
+  ): Promise<Listing[]> {
     const now = new Date();
-    const offers = await this.offersRepository.find({
-      where: {
-        status: OfferStatus.ACTIVE,
-        quantityAvailable: MoreThan(0),
-        pickupEnd: MoreThan(now),
-      },
-      relations: { shop: true },
-      order: { createdAt: 'DESC' },
-    });
+
+    const query = this.offersRepository
+      .createQueryBuilder('offer')
+      .innerJoinAndSelect('offer.shop', 'shop')
+      .where('offer.status = :status', { status: OfferStatus.ACTIVE })
+      .andWhere('offer.quantityAvailable > 0')
+      .andWhere('offer.pickupEnd > :now', { now })
+      .orderBy('offer.createdAt', 'DESC');
+
+    if (filters.category) {
+      query.andWhere('LOWER(shop.category) = LOWER(:category)', {
+        category: filters.category,
+      });
+    }
+
+    if (filters.diet) {
+      query.andWhere('LOWER(offer.diet) = LOWER(:diet)', {
+        diet: filters.diet,
+      });
+    }
+
+    if (filters.type) {
+      query.andWhere('offer.type = :type', { type: filters.type });
+    }
+
+    if (filters.maxPrice !== undefined) {
+      query.andWhere('offer.discountedPrice <= :maxPrice', {
+        maxPrice: filters.maxPrice,
+      });
+    }
+
+    if (filters.search) {
+      // On neutralise les caractères spéciaux de LIKE (% et _)
+      const term = `%${filters.search.replace(/[\\%_]/g, '\\$&')}%`;
+      query.andWhere(
+        new Brackets((qb) => {
+          qb.where('offer.title ILIKE :term')
+            .orWhere('offer.description ILIKE :term')
+            .orWhere('shop.name ILIKE :term');
+        }),
+        { term },
+      );
+    }
+
+    const offers = await query.getMany();
 
     const availableOffers = offers.filter(
       (offer) => resolveOfferAvailability(offer, now).isAvailable,
     );
+
     const distances = await this.getDistances(availableOffers, lat, lng);
 
     const listings = availableOffers.map((offer) =>
       this.toListing(offer, distances.get(offer.shop.id) ?? null, now),
     );
 
-    if (distances.size > 0) {
+    // Si la position est connue : les plus proches d'abord, sans distance à la fin
+    if (lat !== undefined && lng !== undefined) {
       listings.sort(
-        (a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity),
+        (a, b) =>
+          (a.distanceKm ?? Number.POSITIVE_INFINITY) -
+          (b.distanceKm ?? Number.POSITIVE_INFINITY),
       );
     }
+
+    if (filters.sort) {
+      const createdAtByOfferId = new Map(
+        availableOffers.map((offer) => [offer.id, offer.createdAt]),
+      );
+      const priceDirection =
+        filters.sort === ListingSort.PRICE_ASC ? 1 : -1;
+
+      listings.sort((a, b) => {
+        const priceDifference = (a.price - b.price) * priceDirection;
+        if (priceDifference !== 0) return priceDifference;
+
+        if (lat !== undefined && lng !== undefined) {
+          const distanceDifference =
+            (a.distanceKm ?? Number.POSITIVE_INFINITY) -
+            (b.distanceKm ?? Number.POSITIVE_INFINITY);
+          if (distanceDifference !== 0) return distanceDifference;
+        }
+
+        return (
+          createdAtByOfferId.get(b.id)!.getTime() -
+          createdAtByOfferId.get(a.id)!.getTime()
+        );
+      });
+    }
+
     return listings;
   }
 
