@@ -7,8 +7,6 @@ import { resolveOfferAvailability } from '../offers/offer-availability';
 import { Listing } from './listing.interface';
 import { formatPickup } from '../common/pickup-format';
 
-
-
 @Injectable()
 export class ListingsService {
   constructor(
@@ -86,6 +84,7 @@ export class ListingsService {
       location: `${offer.shop.name}, ${offer.shop.address}`,
       shopName: offer.shop.name,
       shopLogoUrl: offer.shop.imageUrl,
+      shopCategory: offer.shop.category,
       imageUrl: offer.imageUrl,
       type: offer.type,
       quantityAvailable: offer.quantityAvailable,
@@ -94,7 +93,4 @@ export class ListingsService {
       isAvailable: availability.isAvailable,
     };
   }
-  
-
-  
 }

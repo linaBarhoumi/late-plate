@@ -10,6 +10,7 @@ export interface Listing {
   location: string;
   shopName: string;
   shopLogoUrl: string | null;
+  shopCategory: string | null;
   imageUrl: string | null;
   type: string;
   quantityAvailable: number;

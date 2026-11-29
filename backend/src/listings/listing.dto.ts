@@ -28,6 +28,13 @@ export class ListingDto implements Listing {
 
   @ApiProperty({ description: 'Logo du commerce', nullable: true, type: String })
   shopLogoUrl: string | null;
+    @ApiProperty({
+    description: 'Catégorie du commerce (bakery, restaurant, supermarket...)',
+    example: 'bakery',
+    nullable: true,
+    type: String,
+  })
+  shopCategory: string | null;
 
   @ApiProperty({ description: 'Photo de l’offre', nullable: true, type: String })
   imageUrl: string | null;
