@@ -15,7 +15,7 @@ import { formatPickup } from '../common/pickup-format';
 import { OfferDetailDto } from './offer-detail.dto';
 import { Offer } from './offer.entity';
 import { Shop } from '../shops/shop.entity';
-
+import { MerchantOfferDto } from './merchant-offer.dto';
 import { UserRole } from '../users/user-role.enum';
 import { User } from '../users/user.entity';
 
@@ -146,6 +146,46 @@ export class OffersService {
         longitude: lng === null ? null : Number(lng),
       },
     };
+  }
+    // 2 bis. Offres de tous les commerces du marchand connecté
+  async findMine(
+    user: User,
+    status?: OfferStatus,
+  ): Promise<MerchantOfferDto[]> {
+    const offers = await this.offersRepository
+      .createQueryBuilder('offer')
+      .innerJoinAndSelect('offer.shop', 'shop')
+      .innerJoin('shop.owner', 'owner')
+      .where('owner.id = :userId', { userId: user.id })
+      .orderBy('offer.createdAt', 'DESC')
+      .getMany();
+
+    const now = new Date();
+
+    const result = offers.map((offer): MerchantOfferDto => {
+      const availability = resolveOfferAvailability(offer, now);
+      return {
+        id: offer.id,
+        type: offer.type,
+        title: offer.title,
+        description: offer.description ?? '',
+        price: Number(offer.discountedPrice),
+        originalPrice: Number(offer.originalPrice),
+        quantityAvailable: offer.quantityAvailable,
+        pickupTime: formatPickup(offer.pickupStart, offer.pickupEnd),
+        pickupStart: offer.pickupStart.toISOString(),
+        pickupEnd: offer.pickupEnd.toISOString(),
+        diet: offer.diet,
+        imageUrl: offer.imageUrl,
+        status: availability.status,
+        isAvailable: availability.isAvailable,
+        createdAt: offer.createdAt.toISOString(),
+        shopId: offer.shop.id,
+        shopName: offer.shop.name,
+      };
+    });
+
+    return status ? result.filter((o) => o.status === status) : result;
   }
 
   // 3. Modifier une offre

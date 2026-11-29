@@ -7,12 +7,13 @@ import {
   Delete,
   Param,
   ParseUUIDPipe,
+  ParseEnumPipe,
+  Query,
   Body,
   UseGuards,
   HttpCode,
   HttpStatus,
-} from '@nestjs/common';
-
+}from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -24,8 +25,10 @@ import {
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
   ApiParam,
+  ApiQuery,
   ApiNoContentResponse,
 } from '@nestjs/swagger';
+
 
 import { OfferDetailDto } from './offer-detail.dto';
 import { OffersService } from './offers.service';
@@ -39,13 +42,33 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 
 import { UserRole } from '../users/user-role.enum';
 import { User } from '../users/user.entity';
-
+import { MerchantOfferDto } from './merchant-offer.dto';
+import { OfferStatus } from './offer-status.enum';
 @ApiTags('Offers')
 @Controller('offers')
 export class OffersController {
   constructor(
     private readonly offersService: OffersService,
   ) {}
+    // 0. GET : Offres de mes commerces (marchand connecté)
+  @Get('mine')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.MERCHANT, UserRole.ADMIN)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Toutes les offres de mes commerces (tous statuts)',
+  })
+  @ApiQuery({ name: 'status', required: false, enum: OfferStatus })
+  @ApiOkResponse({ type: MerchantOfferDto, isArray: true })
+  @ApiUnauthorizedResponse({ description: 'Token manquant ou invalide' })
+  @ApiForbiddenResponse({ description: 'Rôle non autorisé' })
+  async findMine(
+    @CurrentUser() user: User,
+    @Query('status', new ParseEnumPipe(OfferStatus, { optional: true }))
+    status?: OfferStatus,
+  ): Promise<MerchantOfferDto[]> {
+    return this.offersService.findMine(user, status);
+  }
 
   // 1. GET : Récupérer les détails d'une offre
   @Get(':id')
