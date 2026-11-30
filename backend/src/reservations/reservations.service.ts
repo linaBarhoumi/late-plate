@@ -28,6 +28,10 @@ import { PaymentMethod } from '../payments/payment-method.enum';
 import { PaymentStatus } from '../payments/payment-status.enum';
 import { FulfillmentType } from './fulfillment-type.enum';
 import { getDeliveryFee } from './delivery-fee';
+import {
+  assertCanCancelDelivery,
+  cancelDeliveryAndPayment,
+} from './reservation-cancellation';
 @Injectable()
 export class ReservationsService {
   constructor(
@@ -304,6 +308,19 @@ export class ReservationsService {
             'Transition de statut non autorisée',
           );
         }
+                // Une livraison est terminée par le livreur, pas par le marchand
+        if (
+          dto.status === ReservationStatus.COMPLETED &&
+          reservation.fulfillmentType === FulfillmentType.DELIVERY
+        ) {
+          throw new BadRequestException(
+            'Une réservation en livraison est terminée par le livreur',
+          );
+        }
+
+        if (dto.status === ReservationStatus.CANCELLED) {
+          await assertCanCancelDelivery(manager, reservation.id);
+        }
 
         // Restituer le stock si la réservation est annulée
         if (dto.status === ReservationStatus.CANCELLED) {
@@ -319,6 +336,9 @@ export class ReservationsService {
         reservation.status = dto.status;
 
         const saved = await repository.save(reservation);
+                if (dto.status === ReservationStatus.CANCELLED) {
+          await cancelDeliveryAndPayment(manager, [saved.id]);
+        }
 
         return saved.id;
       },
@@ -400,8 +420,10 @@ export class ReservationsService {
 
       // Conserver la réservation dans l'historique
       reservation.status = ReservationStatus.CANCELLED;
+            await assertCanCancelDelivery(manager, reservation.id);
 
       await repository.save(reservation);
+            await cancelDeliveryAndPayment(manager, [reservation.id]);
     });
   }
 
