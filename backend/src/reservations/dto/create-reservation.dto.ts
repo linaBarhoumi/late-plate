@@ -1,10 +1,18 @@
-
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
-  IsUUID,
+  IsEnum,
   IsInt,
+  IsNotEmpty,
+  IsOptional,
   IsPositive,
+  IsString,
+  IsUUID,
+  MaxLength,
+  ValidateIf,
 } from 'class-validator';
+import { PaymentMethod } from '../../payments/payment-method.enum';
+import { FulfillmentType } from '../fulfillment-type.enum';
 
 export class CreateReservationDto {
   @ApiProperty({
@@ -21,4 +29,38 @@ export class CreateReservationDto {
   @IsInt()
   @IsPositive()
   quantity: number;
+
+  @ApiPropertyOptional({
+    enum: FulfillmentType,
+    default: FulfillmentType.PICKUP,
+    description: 'Retrait en magasin (défaut) ou livraison',
+  })
+  @IsOptional()
+  @IsEnum(FulfillmentType)
+  fulfillmentType?: FulfillmentType;
+
+  @ApiPropertyOptional({
+    description: 'Obligatoire si fulfillmentType = delivery',
+    example: '12 rue de la Liberté, Nabeul',
+  })
+  @ValidateIf(
+    (o: CreateReservationDto) =>
+      o.fulfillmentType === FulfillmentType.DELIVERY,
+  )
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  deliveryAddress?: string;
+
+  @ApiPropertyOptional({
+    enum: PaymentMethod,
+    default: PaymentMethod.CASH,
+    description: 'Carte (en ligne) ou espèces (à la réception)',
+  })
+  @IsOptional()
+  @IsEnum(PaymentMethod)
+  paymentMethod?: PaymentMethod;
 }
