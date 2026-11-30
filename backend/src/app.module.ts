@@ -14,6 +14,9 @@ import { FavoritesModule } from './favorites/favorites.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { createDatabaseConnectionOptions } from './database/database.config';
 import { MerchantModule } from './merchant/merchant.module';
+import { DeliveriesModule } from './deliveries/deliveries.module';
+
+
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -39,6 +42,7 @@ import { MerchantModule } from './merchant/merchant.module';
     FavoritesModule,
     ScheduleModule.forRoot(),
         MerchantModule,
+        DeliveriesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
