@@ -12,7 +12,7 @@ import {
 import { User } from '../users/user.entity';
 import { Offer } from '../offers/offer.entity';
 import { ReservationStatus } from './reservation-status.enum';
-
+import { FulfillmentType } from './fulfillment-type.enum';
 @Entity('reservations')
 export class Reservation {
   @PrimaryGeneratedColumn('uuid')
@@ -56,6 +56,14 @@ export class Reservation {
     default: ReservationStatus.PENDING,
   })
   status: ReservationStatus;
+    // Retrait en magasin (défaut) ou livraison
+  @Column({
+    name: 'fulfillment_type',
+    type: 'enum',
+    enum: FulfillmentType,
+    default: FulfillmentType.PICKUP,
+  })
+  fulfillmentType: FulfillmentType;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
