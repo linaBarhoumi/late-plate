@@ -1,4 +1,3 @@
-
 import {
   Injectable,
   NotFoundException,
@@ -8,7 +7,7 @@ import {
 } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 
 import { formatPickup } from '../common/pickup-format';
 
@@ -26,6 +25,8 @@ import { resolveOfferAvailability } from './offer-availability';
 import { Reservation } from '../reservations/reservation.entity';
 import { ReservationStatus } from '../reservations/reservation-status.enum';
 
+import { DeliveryStatus } from '../deliveries/delivery-status.enum';
+import { cancelDeliveryAndPayment } from '../reservations/reservation-cancellation';
 
 @Injectable()
 export class OffersService {
@@ -65,7 +66,6 @@ export class OffersService {
     const start = new Date(dto.pickupStart);
     const end = new Date(dto.pickupEnd);
     this.validatePickupWindow(start, end);
-
 
     if (dto.discountedPrice > dto.originalPrice) {
       throw new BadRequestException(
@@ -147,7 +147,8 @@ export class OffersService {
       },
     };
   }
-    // 2 bis. Offres de tous les commerces du marchand connecté
+
+  // 2 bis. Offres de tous les commerces du marchand connecté
   async findMine(
     user: User,
     status?: OfferStatus,
@@ -340,7 +341,8 @@ export class OffersService {
         'Vous ne pouvez pas supprimer cette offre',
       );
     }
-        const reservationsCount = await this.reservationsRepository.count({
+
+    const reservationsCount = await this.reservationsRepository.count({
       where: { offer: { id } },
     });
 
@@ -352,7 +354,8 @@ export class OffersService {
 
     await this.offersRepository.remove(offer);
   }
-    // 5. Annuler une offre (par son commerçant ou un admin)
+
+  // 5. Annuler une offre (par son commerçant ou un admin)
   async cancel(id: string, user: User): Promise<OfferDetailDto> {
     await this.offersRepository.manager.transaction(async (manager) => {
       const offersRepo = manager.getRepository(Offer);
@@ -397,19 +400,34 @@ export class OffersService {
       offer.status = OfferStatus.CANCELLED;
       await offersRepo.save(offer);
 
-      // 2) Les réservations en cours sur cette offre sont annulées aussi
-      await reservationsRepo
-        .createQueryBuilder()
-        .update(Reservation)
-        .set({ status: ReservationStatus.CANCELLED })
-        .where('offer_id = :id', { id })
-        .andWhere('status IN (:...statuses)', {
+      // 2) Les réservations en cours sont annulées, sauf celles dont le
+      //    livreur a déjà le panier : elles vont jusqu'au bout.
+      const toCancel = await reservationsRepo
+        .createQueryBuilder('reservation')
+        .select('reservation.id', 'id')
+        .where('reservation.offer_id = :id', { id })
+        .andWhere('reservation.status IN (:...statuses)', {
           statuses: [
             ReservationStatus.PENDING,
             ReservationStatus.CONFIRMED,
           ],
         })
-        .execute();
+        .andWhere(
+          'reservation.id NOT IN (SELECT reservation_id FROM deliveries WHERE status = :inTransit)',
+          { inTransit: DeliveryStatus.PICKED_UP },
+        )
+        .getRawMany<{ id: string }>();
+
+      const reservationIds = toCancel.map((row) => row.id);
+
+      if (reservationIds.length > 0) {
+        await reservationsRepo.update(
+          { id: In(reservationIds) },
+          { status: ReservationStatus.CANCELLED },
+        );
+        // 3) Leurs livraisons et leurs paiements sont clos aussi
+        await cancelDeliveryAndPayment(manager, reservationIds);
+      }
     });
 
     return this.findOne(id);
