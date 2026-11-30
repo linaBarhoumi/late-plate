@@ -21,7 +21,13 @@ import { UserRole } from '../users/user-role.enum';
 
 import { CreateReservationDto } from './dto/create-reservation.dto';
 import { UpdateReservationStatusDto } from './dto/update-reservation-status.dto';
-
+import { Delivery } from '../deliveries/delivery.entity';
+import { DeliveryStatus } from '../deliveries/delivery-status.enum';
+import { Payment } from '../payments/payment.entity';
+import { PaymentMethod } from '../payments/payment-method.enum';
+import { PaymentStatus } from '../payments/payment-status.enum';
+import { FulfillmentType } from './fulfillment-type.enum';
+import { getDeliveryFee } from './delivery-fee';
 @Injectable()
 export class ReservationsService {
   constructor(
@@ -31,7 +37,7 @@ export class ReservationsService {
     private readonly dataSource: DataSource,
   ) {}
 
-  // 1. Créer une réservation
+    // 1. Créer une réservation
   async create(dto: CreateReservationDto, user: User) {
     if (user.role !== UserRole.CLIENT) {
       throw new ForbiddenException(
@@ -39,11 +45,24 @@ export class ReservationsService {
       );
     }
 
-    const reservationId = await this.dataSource.transaction(
+    const fulfillmentType = dto.fulfillmentType ?? FulfillmentType.PICKUP;
+    const paymentMethod = dto.paymentMethod ?? PaymentMethod.CASH;
+    const isDelivery = fulfillmentType === FulfillmentType.DELIVERY;
+    const deliveryAddress = dto.deliveryAddress?.trim();
+
+    if (isDelivery && !deliveryAddress) {
+      throw new BadRequestException(
+        'Une adresse de livraison est obligatoire',
+      );
+    }
+
+    const checkout = await this.dataSource.transaction(
       async (manager) => {
         const offersRepository = manager.getRepository(Offer);
         const reservationsRepository =
           manager.getRepository(Reservation);
+        const deliveriesRepository = manager.getRepository(Delivery);
+        const paymentsRepository = manager.getRepository(Payment);
 
         // Verrouiller l'offre pendant la réservation
         const offer = await offersRepository.findOne({
@@ -80,6 +99,8 @@ export class ReservationsService {
 
         const unitPrice = Number(offer.discountedPrice);
         const totalPrice = unitPrice * dto.quantity;
+        const deliveryFee = isDelivery ? getDeliveryFee() : 0;
+        const amountToPay = totalPrice + deliveryFee;
 
         const reservation = reservationsRepository.create({
           user: { id: user.id },
@@ -88,6 +109,7 @@ export class ReservationsService {
           unitPrice: unitPrice.toFixed(3),
           totalPrice: totalPrice.toFixed(3),
           status: ReservationStatus.PENDING,
+          fulfillmentType,
         });
 
         // Diminuer le stock
@@ -101,12 +123,45 @@ export class ReservationsService {
         const savedReservation =
           await reservationsRepository.save(reservation);
 
-        return savedReservation.id;
+        // Livraison demandée : une ligne en attente d'un livreur
+        if (isDelivery) {
+          await deliveriesRepository.save(
+            deliveriesRepository.create({
+              reservation: { id: savedReservation.id },
+              deliveryAddress: deliveryAddress ?? '',
+              deliveryFee: deliveryFee.toFixed(3),
+              status: DeliveryStatus.REQUESTED,
+            }),
+          );
+        }
+
+        // Paiement en attente (carte : Konnect plus tard ; espèces : à la remise)
+        await paymentsRepository.save(
+          paymentsRepository.create({
+            reservation: { id: savedReservation.id },
+            method: paymentMethod,
+            amount: amountToPay.toFixed(3),
+            status: PaymentStatus.PENDING,
+          }),
+        );
+
+        return {
+          reservationId: savedReservation.id,
+          deliveryFee,
+          amountToPay: Number(amountToPay.toFixed(3)),
+        };
       },
     );
 
     // Relire après la fin de la transaction
-    return this.findOne(reservationId, user);
+    const reservation = await this.findOne(checkout.reservationId, user);
+
+    return {
+      ...reservation,
+      paymentMethod,
+      deliveryFee: checkout.deliveryFee,
+      amountToPay: checkout.amountToPay,
+    };
   }
 
   // 2. Consulter les réservations accessibles à l'utilisateur
@@ -385,6 +440,7 @@ export class ReservationsService {
       unitPrice: Number(reservation.unitPrice),
       totalPrice: Number(reservation.totalPrice),
       status: reservation.status,
+            fulfillmentType: reservation.fulfillmentType,
       createdAt: reservation.createdAt,
 
       client: {
