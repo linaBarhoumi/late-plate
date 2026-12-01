@@ -11,19 +11,21 @@ import { NavbarComponent } from '../../shared/components/navbar/navbar.component
       <app-navbar />
       <main class="merchant-main"><router-outlet /></main>
       <footer class="merchant-footer">
-        <a routerLink="/merchant/dashboard">Late Plate Merchant</a>
-        <span>Helping good food find a home.</span>
+        <a class="workspace-brand" routerLink="/merchant/dashboard"><span aria-hidden="true">L</span> Late Plate <small>Merchant workspace</small></a>
+        <span>Making more of the good food you make.</span>
       </footer>
     </div>
   `,
   styles: [`
     /* Ionic's root app owns the viewport and locks document scrolling. Keep the
        merchant shell as the single scroll container, matching the web layout. */
-    .merchant-shell { height:100vh; height:100dvh; min-height:0; display:flex; flex-direction:column; overflow-x:hidden; overflow-y:auto; overscroll-behavior-y:contain; background:#f7f8f3; color:#173d2c; }
-    .merchant-main { flex:1 0 auto; }
-    .merchant-footer { display:flex; justify-content:space-between; gap:1rem; padding:1.3rem max(6vw, calc((100vw - 1200px)/2)); color:#dce8df; background:#123d2c; font-size:.88rem; }
-    .merchant-footer a { color:inherit; font-weight:700; text-decoration:none; }
-    @media(max-width:600px) { .merchant-footer { flex-direction:column; padding:1.2rem 6vw; } }
+    .merchant-shell { height:100vh; height:100dvh; min-height:0; display:flex; flex-direction:column; overflow-x:hidden; overflow-y:auto; overscroll-behavior-y:contain; background:var(--lp-ivory,#faf8f2); color:var(--lp-ink,#25352c); }
+    .merchant-main { flex:1 0 auto; width:100%; }
+    .merchant-footer { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.25rem var(--lp-page-gutter,5vw); border-top:1px solid rgb(255 255 255 / 12%); color:#d9e3db; background:var(--lp-forest,#183d2e); font-size:.84rem; }
+    .workspace-brand { display:flex; align-items:center; gap:.65rem; color:#fffdf8; font-weight:750; text-decoration:none; }
+    .workspace-brand > span { display:grid; place-items:center; width:2rem; height:2rem; border-radius:.65rem; background:var(--lp-pale-sage,#e7eee1); color:var(--lp-forest,#183d2e); font:700 1.1rem Georgia,serif; }
+    .workspace-brand small { margin-left:.15rem; color:#c5d2c8; font-size:.75rem; font-weight:450; }
+    @media(max-width:600px) { .merchant-footer { align-items:flex-start; flex-direction:column; padding:1.1rem 1.25rem; } .workspace-brand { flex-wrap:wrap; } }
   `],
 })
 export class MerchantLayoutComponent {}

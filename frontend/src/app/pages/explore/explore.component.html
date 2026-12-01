@@ -1,33 +1,65 @@
-<main class="explore-page">
-  <header class="explore-heading"><p class="eyebrow">GOOD THINGS NEAR YOU</p><h1>Find your next <em>good find.</em></h1><p>Search lovely local food and save it from going to waste.</p></header>
+<main class="explore-page" aria-labelledby="explore-title">
+  <header class="explore-hero">
+    <div class="explore-heading">
+      <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 5c-8 .3-14 3.2-14 9.7 0 3 2 5 4.8 5C16 19.7 19 13.6 19 5Z"/><path d="M4 21c2.3-5.4 6-9.1 11.3-12"/></svg></span> THE GOOD FOOD MARKETPLACE</p>
+      <h1 id="explore-title">Find your next<br><em>good thing.</em></h1>
+      <p class="explore-intro">Discover lovely local food at a little less. Search nearby offers and save something delicious for later.</p>
+      <div class="market-status" aria-live="polite"><span class="status-dot" aria-hidden="true"></span>@if (loading()) { <span>Finding fresh offers</span> } @else { <strong>{{ listings().length }}</strong><span>{{ listings().length === 1 ? 'offer' : 'offers' }} to discover</span> }</div>
+    </div>
+    <div class="heading-art" aria-hidden="true"><span class="heading-art-image"></span></div>
+  </header>
 
-  <section class="filter-panel" aria-label="Search and filter offers">
-    <label class="search-field"><span aria-hidden="true">⌕</span><span class="sr-only">Search offers</span><input type="search" [ngModel]="query()" (ngModelChange)="onSearchChange($event)" placeholder="Search offers, descriptions or shops" /></label>
-    <div class="filter-grid">
-      <label class="filter-field"><span>Shop category</span><select aria-label="Filter by shop category" [ngModel]="category()" (ngModelChange)="category.set($event); onFiltersChange()">@for (item of categories; track item.value) { <option [value]="item.value">{{ item.label }}</option> }</select></label>
-      <label class="filter-field"><span>Dietary preference</span><select aria-label="Filter by dietary preference" [ngModel]="diet()" (ngModelChange)="diet.set($event); onFiltersChange()">@for (item of diets; track item.value) { <option [value]="item.value">{{ item.label }}</option> }</select></label>
-      <label class="filter-field"><span>Offer type</span><select aria-label="Filter by offer type" [ngModel]="offerType()" (ngModelChange)="offerType.set($event); onFiltersChange()"><option value="">All offer types</option><option value="surprise_basket">Surprise Basket</option><option value="product">Product</option></select></label>
-      <label class="filter-field"><span>Maximum price (TND)</span><input type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="Any price" aria-label="Maximum price in TND" [ngModel]="maxPrice()" (ngModelChange)="maxPrice.set($event); onFiltersChange()" /></label>
-      <label class="filter-field"><span>Trier par</span><select aria-label="Trier par" [ngModel]="sort()" (ngModelChange)="sort.set($event); onFiltersChange()"><option value="">Plus proches</option><option value="price_asc">Prix croissant</option><option value="price_desc">Prix décroissant</option></select></label>
+  <section class="discovery-tools" aria-label="Search and filter food offers">
+    <label class="search-field">
+      <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></span>
+      <span class="sr-only">Search offers, descriptions or shops</span>
+      <input type="search" [ngModel]="query()" (ngModelChange)="onSearchChange($event)" placeholder="Search food, shops or something you love" autocomplete="off" />
+      @if (query()) { <button class="search-clear" type="button" aria-label="Clear search" (click)="onSearchChange('')"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button> }
+      <span class="search-shortcut" aria-hidden="true">SEARCH</span>
+    </label>
+
+    <div class="filter-heading">
+      <div class="filter-heading-copy"><span class="filter-heading-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M7 12h10m-7 5h4"/><circle cx="8" cy="7" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="11" cy="17" r="1.5"/></svg></span><span><strong>Make it yours</strong><small>Refine your good find</small></span></div>
+      <button class="filter-toggle" type="button" [attr.aria-expanded]="filtersExpanded()" aria-controls="explore-filters" (click)="filtersExpanded.update((open) => !open)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M5.5 10h9M8 15h4"/></svg><span>Filters</span>@if (activeFilterCount()) { <span class="filter-toggle-count">{{ activeFilterCount() }}</span> }<svg class="toggle-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7 5 5 5-5"/></svg></button>
     </div>
-    <div class="filter-actions">
-      <button class="location-button" type="button" (click)="enableLocation()" [disabled]="locating() || !!location()">{{ locating() ? 'Getting location…' : location() ? 'Location enabled' : 'Autour de moi' }}</button>
-      @if (location()) { <button class="text-button" type="button" (click)="disableLocation()">Turn location off</button> }
-      @if (activeFilterCount() || query() || sort()) { <button class="text-button" type="button" (click)="resetFilters()">Clear all filters</button> }
-      @if (activeFilterCount()) { <span class="active-count">{{ activeFilterCount() }} active {{ activeFilterCount() === 1 ? 'filter' : 'filters' }}</span> }
+
+    <div class="filter-grid" id="explore-filters" [class.is-expanded]="filtersExpanded()">
+      <label class="filter-field"><span>Category</span><select aria-label="Filter by shop category" [ngModel]="category()" (ngModelChange)="category.set($event); onFiltersChange()">@for (item of categories; track item.value) { <option [value]="item.value">{{ item.label }}</option> }</select></label>
+      <label class="filter-field"><span>Dietary</span><select aria-label="Filter by dietary preference" [ngModel]="diet()" (ngModelChange)="diet.set($event); onFiltersChange()">@for (item of diets; track item.value) { <option [value]="item.value">{{ item.label }}</option> }</select></label>
+      <label class="filter-field"><span>Offer type</span><select aria-label="Filter by offer type" [ngModel]="offerType()" (ngModelChange)="offerType.set($event); onFiltersChange()"><option value="">All offer types</option><option value="surprise_basket">Surprise basket</option><option value="product">Product</option></select></label>
+      <label class="filter-field"><span>Maximum price <small>TND</small></span><span class="price-input-wrap"><input type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="Any price" aria-label="Maximum price in TND" [attr.aria-invalid]="!!priceError()" [ngModel]="maxPrice()" (ngModelChange)="maxPrice.set($event); onFiltersChange()" /></span></label>
+      <label class="filter-field"><span>Sort by</span><select aria-label="Sort offers" [ngModel]="sort()" (ngModelChange)="sort.set($event); onFiltersChange()"><option value="">Recommended</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option></select></label>
+      <button class="location-button" type="button" (click)="enableLocation()" [disabled]="locating() || !!location()" [attr.aria-pressed]="!!location()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/></svg><span>{{ locating() ? 'Finding you…' : location() ? 'Location on' : 'Near me' }}</span></button>
     </div>
-    @if (priceError()) { <p class="inline-error" role="alert">{{ priceError() }}</p> }
+
+    @if (priceError()) { <p class="inline-error" role="alert"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 6v5m0 3h.01"/></svg>{{ priceError() }}</p> }
     @if (locationMessage()) { <p class="location-message" role="status">{{ locationMessage() }}</p> }
+
+    @if (activeFilters().length) {
+      <div class="active-filters" aria-label="Active filters">
+        <span class="active-label">YOUR FILTERS</span>
+        @for (filter of activeFilters(); track filter.key) { <button class="filter-chip" type="button" (click)="removeFilter(filter.key)" [attr.aria-label]="'Remove ' + filter.label + ' filter'"><span>{{ filter.label }}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg></button> }
+        <button class="clear-filters" type="button" (click)="resetFilters()">Clear all</button>
+      </div>
+    }
   </section>
 
-  @if (loading()) {
-    <p class="message" role="status">Loading available offers…</p>
-  } @else if (error()) {
-    <div class="message" role="alert"><h2>Offers didn’t load.</h2><p>{{ error() }}</p><button type="button" (click)="load()">Try again</button></div>
-  } @else if (listings().length === 0) {
-    <div class="message"><h2>{{ activeFilterCount() || query() ? 'No matching offers' : 'No offers available right now' }}</h2><p>{{ activeFilterCount() || query() ? 'Try adjusting your search or filters.' : 'Check back soon for fresh finds near you.' }}</p>@if (activeFilterCount() || query()) { <button type="button" (click)="resetFilters()">Clear filters</button> }</div>
-  } @else {
-    <p class="result-count">{{ listings().length }} {{ listings().length === 1 ? 'offer' : 'offers' }} to rescue</p>
-    <div class="offers-grid">@for (listing of listings(); track listing.id) { <app-listing-card [listing]="listing" /> }</div>
-  }
+  <section class="results-section" aria-labelledby="results-title">
+    <div class="results-heading">
+      <div><p class="eyebrow">A FRESH LOOK AROUND</p><h2 id="results-title">Offers for <em>you.</em></h2></div>
+      @if (!loading() && !error()) { <p class="result-count" aria-live="polite"><strong>{{ listings().length }}</strong> {{ listings().length === 1 ? 'good find' : 'good finds' }}</p> }
+      @else if (loading()) { <p class="result-count" role="status">Finding good things…</p> }
+    </div>
+
+    @if (loading()) {
+      <div class="offers-grid" aria-label="Loading available offers">@for (item of [1, 2, 3, 4]; track item) { <div class="offer-skeleton" aria-hidden="true"><span class="skeleton-photo"></span><span class="skeleton-line skeleton-line--short"></span><span class="skeleton-line skeleton-line--title"></span><span class="skeleton-line"></span><span class="skeleton-line skeleton-line--price"></span><span class="skeleton-line skeleton-line--meta"></span></div> }</div>
+      <p class="sr-only" role="status">Loading available offers…</p>
+    } @else if (error()) {
+      <div class="state-card state-card--error" role="alert"><span class="state-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5m0 3h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.8 3h14.8a2 2 0 0 0 1.8-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/></svg></span><p class="eyebrow">A SMALL PAUSE</p><h3>We couldn’t bring the offers through.</h3><p>{{ error() }}</p><button class="retry-button" type="button" (click)="load()"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 7V3m0 0h-4m4 0-3 3a6 6 0 1 0 1.8 6"/></svg>Try again</button></div>
+    } @else if (!listings().length) {
+      <div class="state-card state-card--empty"><span class="state-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M24.8 5.5C15.3 5.9 8 9.2 8 17.2c0 3.8 2.6 6.4 6.2 6.4 7.6 0 10.8-7.8 10.6-18.1Z"/><path d="M7 27c2.8-7.1 7.4-11.8 14.1-15.2"/></svg></span><p class="eyebrow">{{ activeFilterCount() ? 'A LITTLE TOO SPECIFIC?' : 'FRESH FINDS ARRIVE IN THEIR OWN TIME' }}</p><h3>{{ activeFilterCount() ? 'No offers match those filters.' : 'No offers available right now.' }}</h3><p>{{ activeFilterCount() ? 'Try removing a filter or widening your search to see more nearby food.' : 'There aren’t any offers available at the moment. Check back soon to see what local shops have ready.' }}</p>@if (activeFilterCount()) { <button class="retry-button" type="button" (click)="resetFilters()">Clear all filters <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-5-6 6 6-6 6"/></svg></button> }</div>
+    } @else {
+      <div class="offers-grid">@for (listing of listings(); track listing.id) { <app-listing-card [listing]="listing" /> }</div>
+    }
+  </section>
 </main>

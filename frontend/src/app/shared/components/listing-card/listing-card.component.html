@@ -1,22 +1,29 @@
 <article class="listing-card">
-<a class="listing-card__link" [routerLink]="['/offers', listing().id]" [attr.aria-label]="'View offer: ' + listing().title">
-  <div class="listing-card__image" [class.has-image]="!!listing().imageUrl" [style.background-image]="listing().imageUrl ? 'url(' + listing().imageUrl + ')' : null" role="img" [attr.aria-label]="listing().imageUrl ? listing().title : 'Food offer from ' + (listing().shopName || 'a local shop')">
-    @if (!listing().imageUrl) { <span class="listing-card__fallback" aria-hidden="true">✳</span> }
-    @if (discountPercent() > 0) { <span class="listing-card__discount">{{ discountPercent() }}% less</span> }
-    @if (listing().type === 'surprise_basket') { <span class="listing-card__type">Surprise basket</span> }
-    @if (availabilityLabel()) { <span class="listing-card__availability">{{ availabilityLabel() }}</span> }
-  </div>
-  <div class="listing-card__body">
-    <div class="listing-card__shop"><span class="listing-card__shop-icon">{{ shopInitial() }}</span><span>{{ listing().shopName || 'Local favourite' }}</span>@if (shopCategoryLabel()) { <span class="listing-card__category">{{ shopCategoryLabel() }}</span> }</div>
-    <h3>{{ listing().title }}</h3>
-    <p class="listing-card__description">{{ listing().description }}</p>
-    <div class="listing-card__price-row"><span class="listing-card__price">{{ listing().price | currency: 'TND' : 'symbol' : '1.0-2' }}</span>@if (listing().originalPrice > listing().price) { <s>{{ listing().originalPrice | currency: 'TND' : 'symbol' : '1.0-2' }}</s> }</div>
-    <div class="listing-card__details"><span><b aria-hidden="true">◷</b> {{ listing().pickupTime || 'Pickup time to be confirmed' }}</span><span><b aria-hidden="true">⌖</b> {{ listing().location || 'Location to be confirmed' }}</span></div>
-    @if (listing().quantityAvailable !== null && listing().quantityAvailable !== undefined) { <p class="listing-card__quantity">{{ listing().quantityAvailable }} {{ listing().quantityAvailable === 1 ? 'left' : 'left' }} to rescue</p> }
-  </div>
-</a>
-<button class="favorite-button" type="button" [class.is-favorite]="isFavorite()" [class.is-loading]="favoriteLoading()" [disabled]="favoriteLoading()" [attr.aria-busy]="favoriteLoading()" [attr.aria-pressed]="isFavorite()" [attr.aria-label]="isFavorite() ? 'Remove ' + listing().title + ' from favorites' : 'Save ' + listing().title + ' to favorites'" (click)="toggleFavorite($event)">
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></svg>
-</button>
-@if (favoriteError()) { <span class="favorite-error" role="status">Could not update favorite. Try again.</span> }
+  <a class="listing-card__link" [routerLink]="['/offers', listing().id]" [attr.aria-label]="'View offer: ' + listing().title">
+    <div class="listing-card__image" [class.has-image]="!!listing().imageUrl" [style.background-image]="listing().imageUrl ? 'url(' + listing().imageUrl + ')' : null" role="img" [attr.aria-label]="listing().imageUrl ? listing().title : 'Food offer from ' + (listing().shopName || 'a local shop')">
+      @if (!listing().imageUrl) {
+        <span class="listing-card__fallback" aria-hidden="true">
+          <svg viewBox="0 0 32 32" focusable="false"><path d="M24.8 5.5C15.3 5.9 8 9.2 8 17.2c0 3.8 2.6 6.4 6.2 6.4 7.6 0 10.8-7.8 10.6-18.1Z"/><path d="M7 27c2.8-7.1 7.4-11.8 14.1-15.2"/></svg>
+        </span>
+      }
+      @if (discountPercent() > 0) { <span class="listing-card__discount">{{ discountPercent() }}% less</span> }
+      @if (listing().type === 'surprise_basket') { <span class="listing-card__type">Surprise basket</span> }
+      @if (availabilityLabel()) { <span class="listing-card__availability">{{ availabilityLabel() }}</span> }
+    </div>
+    <div class="listing-card__body">
+      <div class="listing-card__shop"><span class="listing-card__shop-icon">{{ shopInitial() }}</span><span>{{ listing().shopName || 'Local favourite' }}</span>@if (shopCategoryLabel()) { <span class="listing-card__category">{{ shopCategoryLabel() }}</span> }</div>
+      <h3>{{ listing().title }}</h3>
+      <p class="listing-card__description">{{ listing().description }}</p>
+      <div class="listing-card__price-row"><span class="listing-card__price">{{ listing().price | currency: 'TND' : 'symbol' : '1.0-2' }}</span>@if (listing().originalPrice > listing().price) { <s>{{ listing().originalPrice | currency: 'TND' : 'symbol' : '1.0-2' }}</s> }</div>
+      <div class="listing-card__details">
+        <span><b aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></b>{{ listing().pickupTime || 'Pickup time to be confirmed' }}</span>
+        <span><b aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/></svg></b>{{ listing().location || 'Location to be confirmed' }}</span>
+      </div>
+      @if (listing().quantityAvailable !== null && listing().quantityAvailable !== undefined) { <p class="listing-card__quantity">{{ listing().quantityAvailable }} {{ listing().quantityAvailable === 1 ? 'left' : 'left' }} to rescue</p> }
+    </div>
+  </a>
+  <button class="favorite-button" type="button" [class.is-favorite]="isFavorite()" [class.is-loading]="favoriteLoading()" [disabled]="favoriteLoading()" [attr.aria-busy]="favoriteLoading()" [attr.aria-pressed]="isFavorite()" [attr.aria-label]="isFavorite() ? 'Remove ' + listing().title + ' from favorites' : 'Save ' + listing().title + ' to favorites'" (click)="toggleFavorite($event)">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></svg>
+  </button>
+  @if (favoriteError()) { <span class="favorite-error" role="status">Could not update favorite. Try again.</span> }
 </article>

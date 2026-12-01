@@ -1,85 +1,118 @@
-<main class="detail-page">
-  <a class="back-link" routerLink="/explore">← Back to Explore</a>
+<main class="detail-page" aria-labelledby="offer-title">
+  <a class="back-link" routerLink="/explore"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H4m6 6-6-6 6-6"/></svg>Back to Explore</a>
+
   @if (loading()) {
-    <div class="detail-state" role="status">Loading this food offer…</div>
+    <div class="detail-loading" role="status" aria-label="Loading this food offer">
+      <span class="loading-photo"></span>
+      <span class="loading-copy"><i></i><b></b><i></i><i></i></span>
+      <span class="sr-only">Loading this food offer…</span>
+    </div>
   } @else if (error()) {
-    <div class="detail-state" role="alert"><h1>We couldn’t load that offer.</h1><p>It may have expired, or we may be having trouble connecting.</p><button type="button" (click)="load()">Try again</button></div>
+    <section class="lp-state detail-state" role="alert" aria-labelledby="offer-error-title">
+      <span class="state-icon state-icon--error" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5m0 3h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.8 3h14.8a2 2 0 0 0 1.8-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/></svg></span>
+      <p class="eyebrow">A SMALL PAUSE</p>
+      <h1 id="offer-error-title">We couldn’t load that offer.</h1>
+      <p>It may have expired, or we may be having trouble connecting.</p>
+      <button class="lp-button" type="button" (click)="load()">Try again</button>
+    </section>
   } @else if (offer(); as item) {
-    <article class="detail-card">
-      <div class="detail-image" [class.has-image]="!!item.imageUrl" [style.background-image]="item.imageUrl ? 'url(' + item.imageUrl + ')' : null" role="img" [attr.aria-label]="item.imageUrl ? item.title : 'Food offer from ' + item.shop.name">
-        @if (!item.imageUrl) { <span aria-hidden="true">✳</span> }
-        @if (discount() > 0) { <b class="discount">{{ discount() }}% off</b> }
-      </div>
-      <div class="detail-copy">
-        <p class="shop-label">{{ item.shop.name }}@if(item.shop.category) { · {{ item.shop.category }} }</p>
-        <h1>{{ item.title }}</h1>
-        <p class="description">{{ item.description }}</p>
-        <div class="price"><strong>{{ item.price | currency: 'TND' : 'symbol' : '1.0-2' }}</strong>@if (item.originalPrice > item.price) { <s>{{ item.originalPrice | currency: 'TND' : 'symbol' : '1.0-2' }}</s> }</div>
-        <dl><div><dt>Pickup window</dt><dd>{{ item.pickupTime }}</dd></div><div><dt>Pickup location</dt><dd>{{ item.shop.name }}, {{ item.shop.address }}</dd></div><div><dt>Availability</dt><dd>{{ availabilityLabel() }}@if (item.isAvailable) { · {{ item.quantityAvailable }} {{ item.quantityAvailable === 1 ? 'offer' : 'offers' }} left }</dd></div>@if(item.diet) { <div><dt>Dietary</dt><dd>{{ item.diet }}</dd></div> }</dl>
-        @if (item.shop.description) { <section class="about-shop"><h2>About this shop</h2><p>{{ item.shop.description }}</p></section> }
-        <section class="booking-panel" aria-labelledby="booking-title">
-          <div class="booking-heading">
-            <div><p class="booking-kicker">SAVE THIS OFFER</p><h2 id="booking-title">Reserve this offer</h2></div>
-            <span class="booking-status" [class.unavailable]="!item.isAvailable">{{ availabilityLabel() }}</span>
+    <article class="offer-layout">
+      <section class="offer-story" aria-label="Offer details">
+        <figure class="offer-photo">
+          <div class="offer-photo-surface" [class.has-image]="!!(item.imageUrl || item.shop.imageUrl)" [style.background-image]="(item.imageUrl || item.shop.imageUrl) ? 'url(' + (item.imageUrl || item.shop.imageUrl) + ')' : null" role="img" [attr.aria-label]="item.imageUrl ? item.title : item.shop.imageUrl ? item.shop.name + ' shop' : 'Food offer from ' + item.shop.name">
+            @if (!item.imageUrl && !item.shop.imageUrl) { <span class="photo-fallback" aria-hidden="true"><svg viewBox="0 0 48 48" width="96" height="96" fill="none" stroke="#8fa284" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity=".75"><path d="M37 8C21 9 9 15 9 28c0 6 4 10 10 10C32 38 37 26 37 8Z"/><path d="M6 42c5-11 12-18 23-25"/></svg></span> }
+            @if (discount() > 0) { <span class="saving-badge">Save {{ discount() }}%</span> }
+            @if (item.type === 'surprise_basket') { <span class="offer-type-badge">Surprise basket</span> }
           </div>
-          @if (reservationSuccess(); as reservation) {
-            <div class="booking-success" role="status">
-              <span class="success-mark" aria-hidden="true">✓</span>
-              <div><strong>Reservation confirmed</strong><p>Reference {{ reservation.id | slice:0:8 }} · {{ reservation.quantity }} {{ reservation.quantity === 1 ? 'item' : 'items' }}</p></div>
-              <a routerLink="/reservations">My reservations <span aria-hidden="true">↗</span></a>
-            </div>
-          }
-          @if (bookingError(); as message) { <p class="booking-error" role="alert">{{ message }}</p> }
-          @if (item.isAvailable && item.quantityAvailable > 0) {
-            <div class="booking-controls">
-              <label for="reservation-quantity">Quantity</label>
-              <input id="reservation-quantity" type="number" inputmode="numeric" min="1" step="1" [max]="item.quantityAvailable" [value]="quantity()" [disabled]="reserving() || confirmingReservation()" (input)="setQuantity($event, item.quantityAvailable)" aria-describedby="stock-hint">
-              <span id="stock-hint">{{ item.quantityAvailable }} available</span>
-            </div>
-          }
-          <fieldset class="choice-group" [disabled]="reserving() || confirmingReservation()">
-            <legend>Fulfillment</legend>
-            <label><input type="radio" name="fulfillment" value="pickup" [checked]="fulfillmentType() === 'pickup'" (change)="setFulfillmentType('pickup')"> Pickup</label>
-            <label><input type="radio" name="fulfillment" value="delivery" [checked]="fulfillmentType() === 'delivery'" (change)="setFulfillmentType('delivery')"> Delivery</label>
-          </fieldset>
-          @if (fulfillmentType() === 'delivery') {
-            <label class="field-label" for="delivery-address">Delivery address</label>
-            <textarea id="delivery-address" rows="2" maxlength="255" [value]="deliveryAddress()" [disabled]="reserving() || confirmingReservation()" (input)="setDeliveryAddress($any($event.target).value)" aria-describedby="address-hint"></textarea>
-            <p id="address-hint" class="booking-hint">{{ deliveryAddress().length }}/255 characters. Delivery fee is calculated by the server.</p>
-            @if (deliveryAddressError(); as addressError) { <p class="booking-error" role="alert">{{ addressError }}</p> }
-          }
-          <fieldset class="choice-group" [disabled]="reserving() || confirmingReservation()">
-            <legend>Payment method</legend>
-            <label><input type="radio" name="payment" value="cash" [checked]="paymentMethod() === 'cash'" (change)="setPaymentMethod('cash')"> Cash</label>
-            <label><input type="radio" name="payment" value="card" disabled [checked]="paymentMethod() === 'card'" (change)="setPaymentMethod('card')"> Card (coming later)</label>
-          </fieldset>
-          <p class="booking-hint">Online card payment is not available yet. Cash is currently the available payment method; online payment will be available later.</p>
-          <div class="order-summary" aria-label="Order summary">
-            <p><span>Offer price × quantity</span><strong>{{ (reservationSuccess()?.unitPrice ?? item.price) | currency: 'TND' : 'symbol' : '1.0-3' }} × {{ reservationSuccess()?.quantity ?? quantity() }}</strong></p>
-            <p><span>Basket total</span><strong>{{ (reservationSuccess()?.totalPrice ?? basketTotal()) | currency: 'TND' : 'symbol' : '1.0-3' }}</strong></p>
-            @if ((reservationSuccess()?.fulfillmentType ?? fulfillmentType()) === 'delivery') {
-              <p><span>Delivery fee</span><strong>@if (reservationSuccess(); as completed) { {{ (completed.delivery?.fee ?? completed.deliveryFee) | currency: 'TND' : 'symbol' : '1.0-3' }} } @else { Calculated at booking }</strong></p>
-            }
-            <p class="summary-total"><span>Total amount to pay</span><strong>@if (reservationSuccess(); as completed) { {{ (completed.payment?.amount ?? completed.amountToPay) | currency: 'TND' : 'symbol' : '1.0-3' }} } @else if (fulfillmentType() === 'pickup') { {{ basketTotal() | currency: 'TND' : 'symbol' : '1.0-3' }} } @else { Confirmed by server at booking }</strong></p>
+        </figure>
+
+        <div class="offer-heading">
+          <div class="shop-line"><span class="shop-avatar" aria-hidden="true">{{ item.shop.name.slice(0, 1).toUpperCase() }}</span><span class="shop-name">{{ item.shop.name }}</span>@if (item.shop.category) { <span class="shop-category">{{ item.shop.category }}</span> }</div>
+          <h1 id="offer-title">{{ item.title }}</h1>
+          <p class="offer-description">{{ item.description }}</p>
+          <div class="offer-price"><strong>{{ item.price | currency: 'TND' : 'symbol' : '1.0-2' }}</strong>@if (item.originalPrice > item.price) { <s>{{ item.originalPrice | currency: 'TND' : 'symbol' : '1.0-2' }}</s><span class="saving-copy">{{ discount() }}% less</span> }</div>
+        </div>
+
+        <dl class="offer-facts" aria-label="Offer information">
+          <div class="offer-fact"><dt><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>Pickup window</dt><dd>{{ item.pickupTime }}</dd></div>
+          <div class="offer-fact"><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/></svg>Pickup location</dt><dd>{{ item.shop.name }}<span>{{ item.shop.address }}</span></dd></div>
+          <div class="offer-fact"><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5c-8 .3-14 3.2-14 9.7 0 3 2 5 4.8 5C16 19.7 19 13.6 19 5Z"/><path d="M4 21c2.3-5.4 6-9.1 11.3-12"/></svg>Availability</dt><dd>{{ availabilityLabel() }}@if (item.isAvailable && item.quantityAvailable > 0) { <span>{{ item.quantityAvailable }} {{ item.quantityAvailable === 1 ? 'offer' : 'offers' }} left</span> }</dd></div>
+          @if (item.diet) { <div class="offer-fact"><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c8 0 14-6 16-16C10 6 4 12 4 20Z"/><path d="M4 20c3-4 6-7 11-10"/></svg>Dietary</dt><dd>{{ item.diet }}</dd></div> }
+        </dl>
+
+        @if (item.shop.description) {
+          <section class="about-shop" aria-labelledby="shop-story-title"><p class="eyebrow">A LOCAL PLACE TO LOVE</p><h2 id="shop-story-title">About {{ item.shop.name }}</h2><p>{{ item.shop.description }}</p></section>
+        }
+      </section>
+
+      <aside class="booking-panel" aria-labelledby="booking-title">
+        <div class="booking-heading">
+          <div><p class="booking-kicker">MAKE IT YOURS</p><h2 id="booking-title">Reserve this offer</h2></div>
+          <span class="booking-status" [class.unavailable]="!item.isAvailable || item.quantityAvailable <= 0"><span aria-hidden="true"></span>{{ availabilityLabel() }}</span>
+        </div>
+
+        @if (reservationSuccess(); as reservation) {
+          <div class="booking-success" role="status">
+            <span class="success-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-8"/></svg></span>
+            <div><strong>Reservation confirmed</strong><p>Reference {{ reservation.id | slice:0:8 }} · {{ reservation.quantity }} {{ reservation.quantity === 1 ? 'item' : 'items' }}</p></div>
+            <a routerLink="/reservations">My reservations <span aria-hidden="true">↗</span></a>
           </div>
-          @if (!item.isAvailable || item.quantityAvailable <= 0) {
-            <button class="reserve-button" type="button" disabled>{{ availabilityLabel() }}</button>
-            <p class="booking-hint">This offer can no longer be reserved.</p>
-          } @else if (!auth.user()) {
-            <a class="reserve-button" routerLink="/login">Log in to reserve</a>
-            <p class="booking-hint">Sign in with a client account to secure this offer.</p>
-          } @else if (isClient()) {
-            <button class="reserve-button" type="button" [disabled]="!canReserve()" (click)="reserve()">
-              @if (reserving()) { Reserving… }
-              @else if (confirmingReservation()) { Waiting for confirmation… }
-              @else { Reserve {{ quantity() > 0 ? quantity() : '' }} {{ quantity() === 1 ? 'item' : 'items' }} }
-            </button>
-            @if (!hasValidQuantity(item.quantityAvailable)) { <p class="booking-hint">Choose a whole quantity within the available stock.</p> }
-          } @else {
-            <p class="booking-hint role-hint">Reservations are available to client accounts.</p>
+        }
+        @if (bookingError(); as message) { <p class="booking-error" role="alert">{{ message }}</p> }
+
+        @if (item.isAvailable && item.quantityAvailable > 0) {
+          <div class="booking-controls">
+            <label for="reservation-quantity">Quantity</label>
+            <div class="quantity-field"><input id="reservation-quantity" type="number" inputmode="numeric" min="1" step="1" [max]="item.quantityAvailable" [value]="quantity()" [disabled]="reserving() || confirmingReservation()" (input)="setQuantity($event, item.quantityAvailable)" aria-describedby="stock-hint"><span id="stock-hint">{{ item.quantityAvailable }} available</span></div>
+          </div>
+        }
+
+        <fieldset class="choice-group" [disabled]="reserving() || confirmingReservation()">
+          <legend>Fulfillment</legend>
+          <label><input type="radio" name="fulfillment" value="pickup" [checked]="fulfillmentType() === 'pickup'" (change)="setFulfillmentType('pickup')"><span class="choice-indicator" aria-hidden="true"></span>Pickup</label>
+          <label><input type="radio" name="fulfillment" value="delivery" [checked]="fulfillmentType() === 'delivery'" (change)="setFulfillmentType('delivery')"><span class="choice-indicator" aria-hidden="true"></span>Delivery</label>
+        </fieldset>
+
+        @if (fulfillmentType() === 'delivery') {
+          <label class="field-label" for="delivery-address">Delivery address</label>
+          <textarea id="delivery-address" rows="2" maxlength="255" [value]="deliveryAddress()" [disabled]="reserving() || confirmingReservation()" (input)="setDeliveryAddress($any($event.target).value)" aria-describedby="address-hint"></textarea>
+          <p id="address-hint" class="booking-hint">{{ deliveryAddress().length }}/255 characters. Delivery fee is calculated by the server.</p>
+          @if (deliveryAddressError(); as addressError) { <p class="booking-error" role="alert">{{ addressError }}</p> }
+        }
+
+        <fieldset class="choice-group payment-group" [disabled]="reserving() || confirmingReservation()">
+          <legend>Payment method</legend>
+          <label><input type="radio" name="payment" value="cash" [checked]="paymentMethod() === 'cash'" (change)="setPaymentMethod('cash')"><span class="choice-indicator" aria-hidden="true"></span>Cash</label>
+          <label class="choice-disabled"><input type="radio" name="payment" value="card" disabled [checked]="paymentMethod() === 'card'" (change)="setPaymentMethod('card')"><span class="choice-indicator" aria-hidden="true"></span>Card <small>Coming later</small></label>
+        </fieldset>
+        <p class="booking-hint payment-hint">Online card payment is not available yet. Cash is currently the available payment method; online payment will be available later.</p>
+
+        <div class="order-summary" aria-label="Order summary">
+          <p><span>Offer price × quantity</span><strong>{{ (reservationSuccess()?.unitPrice ?? item.price) | currency: 'TND' : 'symbol' : '1.0-3' }} × {{ reservationSuccess()?.quantity ?? quantity() }}</strong></p>
+          <p><span>Basket total</span><strong>{{ (reservationSuccess()?.totalPrice ?? basketTotal()) | currency: 'TND' : 'symbol' : '1.0-3' }}</strong></p>
+          @if ((reservationSuccess()?.fulfillmentType ?? fulfillmentType()) === 'delivery') {
+            <p><span>Delivery fee</span><strong>@if (reservationSuccess(); as completed) { {{ (completed.delivery?.fee ?? completed.deliveryFee) | currency: 'TND' : 'symbol' : '1.0-3' }} } @else { Calculated at booking }</strong></p>
           }
-        </section>
-      </div>
+          <p class="summary-total"><span>Total amount to pay</span><strong>@if (reservationSuccess(); as completed) { {{ (completed.payment?.amount ?? completed.amountToPay) | currency: 'TND' : 'symbol' : '1.0-3' }} } @else if (fulfillmentType() === 'pickup') { {{ basketTotal() | currency: 'TND' : 'symbol' : '1.0-3' }} } @else { Confirmed by server at booking }</strong></p>
+        </div>
+
+        @if (!item.isAvailable || item.quantityAvailable <= 0) {
+          <button class="reserve-button" type="button" disabled>{{ availabilityLabel() }}</button>
+          <p class="booking-hint">This offer can no longer be reserved.</p>
+        } @else if (!auth.user()) {
+          <a class="reserve-button" routerLink="/login">Log in to reserve</a>
+          <p class="booking-hint">Sign in with a client account to secure this offer.</p>
+        } @else if (isClient()) {
+          <button class="reserve-button" type="button" [disabled]="!canReserve()" (click)="reserve()">
+            @if (reserving()) { Reserving… }
+            @else if (confirmingReservation()) { Waiting for confirmation… }
+            @else { Reserve {{ quantity() > 0 ? quantity() : '' }} {{ quantity() === 1 ? 'item' : 'items' }} }
+          </button>
+          @if (!hasValidQuantity(item.quantityAvailable)) { <p class="booking-hint">Choose a whole quantity within the available stock.</p> }
+        } @else {
+          <p class="booking-hint role-hint">Reservations are available to client accounts.</p>
+        }
+      </aside>
     </article>
   }
 </main>

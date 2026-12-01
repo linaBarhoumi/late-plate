@@ -1,5 +1,5 @@
 
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Listing } from '../../models/listing.model';
 import { ListingCardComponent } from '../../shared/components/listing-card/listing-card.component';
 import { ListingService } from '../../core/services/listing.service';
@@ -10,12 +10,12 @@ import { RouterLink } from '@angular/router';
   standalone: true,
   imports: [ListingCardComponent, RouterLink],
   templateUrl: './home.component.html',
-  styleUrls: ['./home.component.scss'],
 })
 export class HomeComponent implements OnInit {
   private readonly listingService = inject(ListingService);
 
   listings = signal<Listing[]>([]);
+  featuredListings = computed(() => this.listings().slice(0, 3));
   isLoading = signal(true);
   errorMessage = signal<string | null>(null);
 

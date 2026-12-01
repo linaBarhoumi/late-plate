@@ -5,6 +5,9 @@ import { ListingQuery, ListingService, ListingSort, ListingType } from '../../co
 import { Listing } from '../../models/listing.model';
 import { ListingCardComponent } from '../../shared/components/listing-card/listing-card.component';
 
+type ExploreFilterKey = 'query' | 'category' | 'diet' | 'offerType' | 'maxPrice' | 'sort' | 'location';
+interface ActiveExploreFilter { key: ExploreFilterKey; label: string; }
+
 @Component({
   selector: 'app-explore',
   standalone: true,
@@ -32,7 +35,7 @@ export class ExploreComponent implements OnInit, OnDestroy {
   readonly location = signal<{ lat: number; lng: number } | null>(null);
   readonly locationMessage = signal('');
   readonly locating = signal(false);
-  readonly activeFilterCount = computed(() => [this.category(), this.diet(), this.offerType(), this.maxPrice().trim(), this.location()].filter(Boolean).length);
+  readonly filtersExpanded = signal(false);
 
   readonly categories = [
     { value: '', label: 'All categories' },
@@ -47,6 +50,21 @@ export class ExploreComponent implements OnInit, OnDestroy {
     { value: 'vegan', label: 'Vegan' },
     { value: 'halal', label: 'Halal' },
   ];
+
+  readonly activeFilters = computed<ActiveExploreFilter[]>(() => {
+    const active: ActiveExploreFilter[] = [];
+    if (this.query().trim()) active.push({ key: 'query', label: `“${this.query().trim()}”` });
+    const category = this.categories.find((item) => item.value === this.category());
+    if (category?.value) active.push({ key: 'category', label: category.label });
+    const diet = this.diets.find((item) => item.value === this.diet());
+    if (diet?.value) active.push({ key: 'diet', label: diet.label });
+    if (this.offerType()) active.push({ key: 'offerType', label: this.offerType() === 'surprise_basket' ? 'Surprise basket' : 'Product' });
+    if (this.maxPrice().trim()) active.push({ key: 'maxPrice', label: `Up to ${this.maxPrice().trim()} TND` });
+    if (this.sort()) active.push({ key: 'sort', label: this.sort() === 'price_asc' ? 'Price: low to high' : 'Price: high to low' });
+    if (this.location()) active.push({ key: 'location', label: 'Near me' });
+    return active;
+  });
+  readonly activeFilterCount = computed(() => this.activeFilters().length);
 
   ngOnInit(): void {
     const category = this.route.snapshot.queryParamMap.get('category') ?? '';
@@ -136,7 +154,25 @@ export class ExploreComponent implements OnInit, OnDestroy {
     this.priceError.set('');
     this.location.set(null);
     this.locationMessage.set('');
+    this.filtersExpanded.set(false);
     this.load();
+  }
+
+  removeFilter(key: ExploreFilterKey): void {
+    if (key === 'query') {
+      this.onSearchChange('');
+      return;
+    }
+    if (key === 'category') this.category.set('');
+    if (key === 'diet') this.diet.set('');
+    if (key === 'offerType') this.offerType.set('');
+    if (key === 'maxPrice') this.maxPrice.set('');
+    if (key === 'sort') this.sort.set('');
+    if (key === 'location') {
+      this.disableLocation();
+      return;
+    }
+    this.onFiltersChange();
   }
 
   enableLocation(): void {

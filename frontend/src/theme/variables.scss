@@ -1,2 +1,67 @@
-// For information on how to create your own theme, please refer to:
-// https://ionicframework.com/docs/theming/
+// Late Plate light-first brand tokens and Ionic color map.
+:root {
+  --lp-forest: #183d2e;
+  --lp-deep-forest: #24553f;
+  --lp-sage: #78936f;
+  --lp-pale-sage: #e7eee1;
+  --lp-ivory: #faf8f2;
+  --lp-porcelain: #fffdf8;
+  --lp-oat: #e8e3d7;
+  --lp-coral: #d97855;
+  --lp-peach: #f8e8df;
+  --lp-ink: #25352c;
+  --lp-muted: #6f786f;
+  --lp-success: #3f7650;
+  --lp-warning: #8b5c1e;
+  --lp-danger: #a4463d;
+  --lp-font-sans: 'DM Sans', 'Avenir Next', Avenir, 'Segoe UI', sans-serif;
+  --lp-font-display: 'DM Serif Display', Georgia, 'Times New Roman', serif;
+
+  --lp-space-1: 0.25rem;
+  --lp-space-2: 0.5rem;
+  --lp-space-3: 0.75rem;
+  --lp-space-4: 1rem;
+  --lp-space-5: 1.5rem;
+  --lp-space-6: 2rem;
+  --lp-space-7: 3rem;
+  --lp-content-width: 1280px;
+  --lp-page-gutter: clamp(1.25rem, 5vw, 5rem);
+  --lp-radius-sm: 0.625rem;
+  --lp-radius-md: 1rem;
+  --lp-radius-lg: 1.5rem;
+  --lp-radius-pill: 999px;
+  --lp-shadow-card: 0 10px 34px rgb(37 53 44 / 6%);
+  --lp-shadow-popover: 0 18px 54px rgb(37 53 44 / 12%);
+  --lp-transition: 180ms ease;
+
+  --ion-color-primary: var(--lp-forest);
+  --ion-color-primary-rgb: 24, 61, 46;
+  --ion-color-primary-contrast: #fffdf8;
+  --ion-color-primary-contrast-rgb: 255, 253, 248;
+  --ion-color-primary-shade: #153629;
+  --ion-color-primary-tint: #2f4f40;
+  --ion-color-secondary: var(--lp-sage);
+  --ion-color-secondary-rgb: 120, 147, 111;
+  --ion-color-secondary-contrast: #183d2e;
+  --ion-color-secondary-contrast-rgb: 24, 61, 46;
+  --ion-color-secondary-shade: #6a8162;
+  --ion-color-secondary-tint: #86a07d;
+  --ion-color-tertiary: var(--lp-coral);
+  --ion-color-tertiary-rgb: 217, 120, 85;
+  --ion-color-tertiary-contrast: #25352c;
+  --ion-color-tertiary-contrast-rgb: 37, 53, 44;
+  --ion-color-tertiary-shade: #bf694b;
+  --ion-color-tertiary-tint: #dd8668;
+  --ion-color-success: var(--lp-success);
+  --ion-color-warning: #a96826;
+  --ion-color-danger: var(--lp-danger);
+  --ion-background-color: var(--lp-ivory);
+  --ion-background-color-rgb: 250, 248, 242;
+  --ion-text-color: var(--lp-ink);
+  --ion-text-color-rgb: 37, 53, 44;
+  --ion-card-background: var(--lp-porcelain);
+  --ion-toolbar-background: var(--lp-porcelain);
+  --ion-item-background: var(--lp-porcelain);
+  --ion-border-color: var(--lp-oat);
+  --ion-font-family: var(--lp-font-sans);
+}

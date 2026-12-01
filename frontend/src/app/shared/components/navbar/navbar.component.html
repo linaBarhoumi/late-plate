@@ -1,25 +1,50 @@
-<header class="navbar">
-  <a class="navbar-logo" [routerLink]="auth.user()?.role === 'merchant' ? '/merchant/dashboard' : auth.user()?.role === 'courier' ? '/courier/available' : '/home'" aria-label="Late Plate home" (click)="closeMenu()"><span class="brand-mark">L</span><span>late plate</span></a>
-  <nav class="navbar-links" [class.is-open]="menuOpen()" aria-label="Main navigation">
+<header class="navbar" [class.navbar--workspace]="auth.user()?.role === 'merchant' || auth.user()?.role === 'courier'">
+  <a class="navbar-logo" [routerLink]="auth.user()?.role === 'merchant' ? '/merchant/dashboard' : auth.user()?.role === 'courier' ? '/courier/available' : '/home'" aria-label="Late Plate home" (click)="closeMenu()">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M24.8 5.5C15.3 5.9 8 9.2 8 17.2c0 3.8 2.6 6.4 6.2 6.4 7.6 0 10.8-7.8 10.6-18.1Z"/><path d="M7 27c2.8-7.1 7.4-11.8 14.1-15.2"/></svg></span>
+    <span class="brand-name">late plate</span>
+  </a>
+
+  <nav class="navbar-links" [class.is-open]="menuOpen()" [class.navbar-links--merchant]="auth.user()?.role === 'merchant'" [class.navbar-links--courier]="auth.user()?.role === 'courier'" aria-label="Main navigation" id="primary-navigation">
     @if (auth.user()?.role === 'merchant') {
-      <a routerLink="/merchant/dashboard" (click)="closeMenu()">Dashboard</a><a routerLink="/merchant/shop" (click)="closeMenu()">My Shop</a><a routerLink="/merchant/offers" (click)="closeMenu()">My Offers</a><a routerLink="/merchant/reservations" (click)="closeMenu()">Incoming Reservations</a><a routerLink="/profile" (click)="closeMenu()">Profile</a>
+      <a routerLink="/merchant/dashboard" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">Dashboard</a>
+      <a routerLink="/merchant/shop" routerLinkActive="is-active" (click)="closeMenu()">My Shop</a>
+      <a routerLink="/merchant/offers" routerLinkActive="is-active" (click)="closeMenu()">My Offers</a>
+      <a routerLink="/merchant/reservations" routerLinkActive="is-active" (click)="closeMenu()">Incoming Reservations</a>
+      <a routerLink="/profile" routerLinkActive="is-active" (click)="closeMenu()">Profile</a>
     } @else if (auth.user()?.role === 'client') {
-      <a routerLink="/home" fragment="top" (click)="closeMenu()">Home</a><a routerLink="/explore" (click)="closeMenu()">Explore</a><a routerLink="/favorites" (click)="closeMenu()">Favorites</a><a routerLink="/reservations" (click)="closeMenu()">My Reservations</a><a routerLink="/profile" (click)="closeMenu()">Profile</a>
+      <a routerLink="/home" fragment="top" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">Home</a>
+      <a routerLink="/explore" routerLinkActive="is-active" (click)="closeMenu()">Explore</a>
+      <a routerLink="/favorites" routerLinkActive="is-active" (click)="closeMenu()">Favorites</a>
+      <a routerLink="/reservations" routerLinkActive="is-active" (click)="closeMenu()">My Reservations</a>
+      <a routerLink="/profile" routerLinkActive="is-active" (click)="closeMenu()">Profile</a>
     } @else if (auth.user()?.role === 'courier') {
-      <a routerLink="/courier/available" (click)="closeMenu()">Available Deliveries</a><a routerLink="/courier/mine" (click)="closeMenu()">My Deliveries</a><a routerLink="/profile" (click)="closeMenu()">Profile</a>
+      <a routerLink="/courier/available" routerLinkActive="is-active" (click)="closeMenu()">Available Deliveries</a>
+      <a routerLink="/courier/mine" routerLinkActive="is-active" (click)="closeMenu()">My Deliveries</a>
+      <a routerLink="/profile" routerLinkActive="is-active" (click)="closeMenu()">Profile</a>
     } @else if (auth.user()) {
-      <a routerLink="/home" fragment="top" (click)="closeMenu()">Home</a><a routerLink="/explore" (click)="closeMenu()">Explore</a><a routerLink="/about" (click)="closeMenu()">About</a><a routerLink="/favorites" (click)="closeMenu()">Favorites</a><a routerLink="/profile" (click)="closeMenu()">Profile</a>
+      <a routerLink="/home" fragment="top" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">Home</a>
+      <a routerLink="/explore" routerLinkActive="is-active" (click)="closeMenu()">Explore</a>
+      <a routerLink="/about" routerLinkActive="is-active" (click)="closeMenu()">About</a>
+      <a routerLink="/favorites" routerLinkActive="is-active" (click)="closeMenu()">Favorites</a>
+      <a routerLink="/profile" routerLinkActive="is-active" (click)="closeMenu()">Profile</a>
     } @else {
-      <a routerLink="/home" fragment="top" (click)="closeMenu()">Home</a><a routerLink="/explore" (click)="closeMenu()">Explore</a><a routerLink="/how-it-works" (click)="closeMenu()">How it works</a><a routerLink="/about" (click)="closeMenu()">About</a>
+      <a routerLink="/home" fragment="top" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">Home</a>
+      <a routerLink="/explore" routerLinkActive="is-active" (click)="closeMenu()">Explore</a>
+      <a routerLink="/how-it-works" routerLinkActive="is-active" (click)="closeMenu()">How it works</a>
+      <a routerLink="/about" routerLinkActive="is-active" (click)="closeMenu()">About</a>
     }
   </nav>
+
   <div class="navbar-actions">
     @if (auth.user(); as user) {
-      <span class="login-btn">{{ user.fullName }} · {{ user.role | titlecase }}</span>
+      <span class="account-label"><span class="account-dot" aria-hidden="true"></span><span class="account-name">{{ user.fullName }}</span><span class="account-role">{{ user.role | titlecase }}</span></span>
       <button class="signup-btn" type="button" (click)="logout()">Log out</button>
     } @else {
-      <a class="login-btn" routerLink="/login" (click)="closeMenu()">Log in</a><a class="signup-btn" routerLink="/register" (click)="closeMenu()">Register</a>
+      <a class="login-btn" routerLink="/login" (click)="closeMenu()">Log in</a>
+      <a class="signup-btn" routerLink="/register" (click)="closeMenu()">Create account</a>
     }
   </div>
-  <button class="menu-toggle" type="button" [attr.aria-expanded]="menuOpen()" aria-label="Toggle navigation" (click)="toggleMenu()"><span></span><span></span></button>
+  <button class="menu-toggle" type="button" [attr.aria-expanded]="menuOpen()" aria-controls="primary-navigation" [attr.aria-label]="menuOpen() ? 'Close navigation menu' : 'Open navigation menu'" (click)="toggleMenu()">
+    <span></span><span></span>
+  </button>
 </header>

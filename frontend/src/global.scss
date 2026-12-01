@@ -1,37 +1,169 @@
-/*
- * App Global CSS
- * ----------------------------------------------------------------------------
- * Put style rules here that you want to apply globally. These styles are for
- * the entire app and not just one component. Additionally, this file can be
- * used as an entry point to import other CSS/Sass files to be included in the
- * output CSS.
- * For more information on global stylesheets, visit the documentation:
- * https://ionicframework.com/docs/layout/global-stylesheets
- */
-
-/* Core CSS required for Ionic components to work properly */
+/* Ionic foundations */
 @import "@ionic/angular/css/core.css";
-
-/* Basic CSS for apps built with Ionic */
 @import "@ionic/angular/css/normalize.css";
 @import "@ionic/angular/css/structure.css";
 @import "@ionic/angular/css/typography.css";
 @import "@ionic/angular/css/display.css";
-
-/* Optional CSS utils that can be commented out */
 @import "@ionic/angular/css/padding.css";
 @import "@ionic/angular/css/float-elements.css";
 @import "@ionic/angular/css/text-alignment.css";
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
 
-/**
- * Ionic Dark Mode
- * -----------------------------------------------------
- * For more info, please see:
- * https://ionicframework.com/docs/theming/dark-mode
- */
+// Late Plate deliberately stays light in every OS color scheme.
+html {
+  color-scheme: light;
+  font-family: var(--lp-font-sans, 'DM Sans', 'Avenir Next', Avenir, 'Segoe UI', sans-serif);
+  background: var(--lp-ivory, #faf8f2);
+  scroll-behavior: smooth;
+}
 
-/* @import "@ionic/angular/css/palettes/dark.always.css"; */
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import '@ionic/angular/css/palettes/dark.system.css';
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  margin: 0;
+  background: var(--lp-ivory, #faf8f2);
+  color: var(--lp-ink, #25352c);
+  font-family: var(--lp-font-sans, 'DM Sans', 'Avenir Next', Avenir, 'Segoe UI', sans-serif);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button { color: inherit; }
+button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; opacity: 0.62; }
+input:not([type='checkbox']):not([type='radio']), select, textarea {
+  border-radius: var(--lp-radius-sm, 0.625rem);
+}
+input::placeholder, textarea::placeholder { color: #879087; opacity: 1; }
+label { color: var(--lp-ink, #25352c); }
+
+button,
+a,
+input,
+select,
+textarea,
+[tabindex]:not([tabindex='-1']) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid #78936f;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: #e7eee1;
+  color: #183d2e;
+}
+
+/* Shared foundation classes for subsequent page passes. */
+.lp-surface {
+  border: 1px solid var(--lp-oat, #e8e3d7);
+  border-radius: var(--lp-radius-md, 1rem);
+  background: var(--lp-porcelain, #fffdf8);
+  box-shadow: var(--lp-shadow-card, 0 10px 34px rgb(37 53 44 / 6%));
+}
+
+.lp-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: var(--lp-radius-pill, 999px);
+  background: var(--lp-pale-sage, #e7eee1);
+  color: var(--lp-forest, #183d2e);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.lp-state {
+  display: grid;
+  justify-items: center;
+  gap: 0.65rem;
+  padding: clamp(2rem, 6vw, 4rem);
+  border: 1px solid var(--lp-oat, #e8e3d7);
+  border-radius: var(--lp-radius-lg, 1.5rem);
+  background: var(--lp-porcelain, #fffdf8);
+  color: var(--lp-muted, #6f786f);
+  text-align: center;
+}
+
+.lp-state h1,
+.lp-state h2,
+.lp-state h3 {
+  margin: 0;
+  color: var(--lp-forest, #183d2e);
+}
+
+.lp-state p { max-width: 38rem; margin: 0; }
+
+.lp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.65rem 1.05rem;
+  border: 1px solid var(--lp-forest, #183d2e);
+  border-radius: var(--lp-radius-pill, 999px);
+  background: var(--lp-forest, #183d2e);
+  color: var(--lp-porcelain, #fffdf8);
+  text-decoration: none;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--lp-transition, 180ms ease), border-color var(--lp-transition, 180ms ease), transform var(--lp-transition, 180ms ease);
+}
+.lp-button:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--lp-deep-forest, #24553f); background: var(--lp-deep-forest, #24553f); }
+.lp-button--secondary { border-color: var(--lp-oat, #e8e3d7); background: var(--lp-porcelain, #fffdf8); color: var(--lp-forest, #183d2e); }
+.lp-button--accent { border-color: var(--lp-coral, #d97855); background: var(--lp-coral, #d97855); color: #25352c; }
+
+.lp-field { display: grid; gap: 0.4rem; color: var(--lp-ink, #25352c); font-size: 0.86rem; font-weight: 650; }
+.lp-field input, .lp-field select, .lp-field textarea { width: 100%; min-height: 44px; padding: 0.65rem 0.8rem; border: 1px solid var(--lp-oat, #e8e3d7); border-radius: var(--lp-radius-sm, 0.625rem); background: var(--lp-porcelain, #fffdf8); color: var(--lp-ink, #25352c); }
+.lp-field small { color: var(--lp-muted, #6f786f); font-size: 0.78rem; font-weight: 400; }
+
+.lp-dialog-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(24 42 32 / 48%);
+  backdrop-filter: blur(3px);
+}
+.lp-dialog { width: min(100%, 32rem); padding: clamp(1.25rem, 4vw, 2rem); border: 1px solid var(--lp-oat, #e8e3d7); border-radius: var(--lp-radius-lg, 1.5rem); background: var(--lp-porcelain, #fffdf8); box-shadow: var(--lp-shadow-popover, 0 18px 54px rgb(37 53 44 / 12%)); }
+.lp-dialog h2 { color: var(--lp-forest, #183d2e); }
+
+/* Consistent base controls; component styles can specialize their appearance. */
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  accent-color: var(--lp-forest, #183d2e);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

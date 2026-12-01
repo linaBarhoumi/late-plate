@@ -1,35 +1,37 @@
 <main class="favorites-page" aria-labelledby="favorites-title">
   <header class="favorites-heading">
-    <p class="eyebrow">YOUR SAVED FINDS</p>
-    <h1 id="favorites-title">Good things <em>to come back to.</em></h1>
-    <p>Your favorite local offers, all in one place.</p>
+    <div class="heading-copy">
+      <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></span> A LITTLE SOMETHING TO COME BACK TO</p>
+      <h1 id="favorites-title">Good things<br><em>worth keeping close.</em></h1>
+      <p class="favorites-intro">Your saved local offers, gathered in one lovely place for whenever you’re ready.</p>
+      @if (!isLoading() && !loadError()) { <p class="favorites-count" aria-live="polite"><strong>{{ listings().length }}</strong> {{ listings().length === 1 ? 'saved offer' : 'saved offers' }}</p> }
+    </div>
+    <div class="favorites-art" aria-hidden="true"><span class="art-heart"><svg viewBox="0 0 48 48"><path d="M42 13.5a10.7 10.7 0 0 0-18-7.8l-1.7 1.7-1.7-1.7a10.7 10.7 0 0 0-15.1 15.1l1.7 1.7L22.3 39l14.8-14.9 1.7-1.7a10.7 10.7 0 0 0 3.2-8.9Z"/></svg></span><span class="art-spark art-spark--one">✳</span><span class="art-spark art-spark--two">✳</span><span class="art-note">GOOD FINDS<br>STAY WITH YOU</span></div>
   </header>
 
   @if (isLoading()) {
-    <p class="favorites-message" role="status">Loading your favorites…</p>
+    <section class="favorites-skeleton-grid" aria-label="Loading saved offers">@for (item of [1, 2, 3]; track item) { <div class="favorite-skeleton" aria-hidden="true"><span class="skeleton-image"></span><span class="skeleton-line skeleton-line--short"></span><span class="skeleton-line skeleton-line--title"></span><span class="skeleton-line"></span><span class="skeleton-line skeleton-line--price"></span></div> }</section>
+    <p class="sr-only" role="status">Loading your favorites…</p>
   } @else if (loadError(); as message) {
-    <section class="empty-state" aria-labelledby="favorites-error-title" role="alert">
-      <p class="empty-kicker">TEMPORARILY UNAVAILABLE</p>
-      <h2 id="favorites-error-title">Your favorites could not load.</h2>
+    <section class="favorites-state favorites-state--error" aria-labelledby="favorites-error-title" role="alert">
+      <span class="state-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5m0 3h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.8 3h14.8a2 2 0 0 0 1.8-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/></svg></span>
+      <p class="eyebrow">TEMPORARILY UNAVAILABLE</p>
+      <h2 id="favorites-error-title">Your favorites couldn’t load.</h2>
       <p>{{ message }}</p>
-      <button class="explore-button" type="button" (click)="loadFavorites()">Try again</button>
+      <button class="state-action" type="button" (click)="loadFavorites()"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 7V3m0 0h-4m4 0-3 3a6 6 0 1 0 1.8 6"/></svg>Try again</button>
     </section>
   } @else if (listings().length) {
-    <p class="favorites-count" aria-live="polite">{{ listings().length }} saved {{ listings().length === 1 ? 'offer' : 'offers' }}</p>
-    <section class="favorites-grid" aria-label="Your favorite offers">
-      @for (listing of listings(); track listing.id) {
-        <app-listing-card [listing]="listing" />
-      }
+    <section class="favorites-results" aria-label="Your favorite offers">
+      <div class="results-heading"><div><p class="eyebrow">SAVED FOR A GOOD DAY</p><h2>Your little <em>shortlist.</em></h2></div><span class="result-note"><span aria-hidden="true"></span>Ready when you are</span></div>
+      <div class="favorites-grid">@for (listing of listings(); track listing.id) { <app-listing-card [listing]="listing" /> }</div>
     </section>
   } @else {
-    <section class="empty-state" aria-labelledby="empty-title">
-      <div class="empty-heart" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></svg>
-      </div>
-      <p class="empty-kicker">A LITTLE ROOM FOR SOMETHING GOOD</p>
+    <section class="favorites-state favorites-state--empty" aria-labelledby="empty-title">
+      <span class="state-icon empty-heart" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></span>
+      <p class="eyebrow">A LITTLE ROOM FOR SOMETHING GOOD</p>
       <h2 id="empty-title">Your favorites will live here.</h2>
       <p>Tap the heart on any offer you love, and it’ll be waiting here when you’re ready.</p>
-      <a class="explore-button" routerLink="/explore">Explore offers <span aria-hidden="true">↗</span></a>
+      <a class="state-action" routerLink="/explore">Explore offers <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-5-6 6 6-6 6"/></svg></a>
     </section>
   }
 </main>
