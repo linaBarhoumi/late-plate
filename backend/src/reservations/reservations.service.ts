@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
   ForbiddenException,
 } from '@nestjs/common';
 
@@ -31,6 +32,12 @@ import {
   assertCanCancelDelivery,
   cancelDeliveryAndPayment,
 } from './reservation-cancellation';
+import {
+  PICKUP_CODE_LENGTH,
+  generatePickupCode,
+} from './pickup-code';
+import { ValidatePickupQrCodeDto } from './dto/validate-pickup-qr-code.dto';
+import * as QRCode from 'qrcode';
 
 type PaymentInfo = {
   method: PaymentMethod;
@@ -132,6 +139,7 @@ export class ReservationsService {
           totalPrice: totalPrice.toFixed(3),
           status: ReservationStatus.PENDING,
           fulfillmentType,
+          pickupCode: isDelivery ? null : generatePickupCode(),
         });
 
         // Diminuer le stock
@@ -218,7 +226,7 @@ export class ReservationsService {
     );
 
     return reservations.map((reservation) =>
-      this.toResponse(reservation, details.get(reservation.id)),
+      this.toResponse(reservation, user, details.get(reservation.id)),
     );
   }
 
@@ -246,7 +254,110 @@ export class ReservationsService {
 
     const details = await this.loadCheckoutDetails([reservation.id]);
 
-    return this.toResponse(reservation, details.get(reservation.id));
+    return this.toResponse(reservation, user, details.get(reservation.id));
+  }
+
+  // 3 bis. Générer le QR pour le client propriétaire de la réservation.
+  async getPickupQrCode(reservationId: string, user: User) {
+    if (user.role !== UserRole.CLIENT) {
+      throw new ForbiddenException('Seul le client peut consulter son QR code');
+    }
+
+    const reservation = await this.reservationsRepository.findOne({
+      where: { id: reservationId },
+      relations: { user: true },
+    });
+    if (!reservation) {
+      throw new NotFoundException('Réservation introuvable');
+    }
+    if (reservation.user.id !== user.id) {
+      throw new ForbiddenException('Cette réservation ne vous appartient pas');
+    }
+    if (reservation.fulfillmentType !== FulfillmentType.PICKUP) {
+      throw new BadRequestException(
+        'Aucun QR code de retrait pour une réservation en livraison',
+      );
+    }
+    if (
+      reservation.status === ReservationStatus.CANCELLED ||
+      reservation.status === ReservationStatus.COMPLETED ||
+      !reservation.pickupCode
+    ) {
+      throw new ConflictException('Le QR code de cette réservation n’est plus disponible');
+    }
+
+    return {
+      reservationId: reservation.id,
+      qrCodeDataUrl: await QRCode.toDataURL(reservation.pickupCode, {
+        errorCorrectionLevel: 'M',
+        type: 'image/png',
+      }),
+      format: 'image/png',
+    };
+  }
+
+  // 3 ter. Valider un retrait de manière atomique à partir du jeton QR.
+  async validatePickupQrCode(dto: ValidatePickupQrCodeDto, user: User) {
+    if (user.role !== UserRole.MERCHANT) {
+      throw new ForbiddenException('Seul le commerçant peut valider un retrait');
+    }
+    if (
+      dto.qrToken.length !== PICKUP_CODE_LENGTH ||
+      !/^[A-Za-z0-9_-]+$/.test(dto.qrToken)
+    ) {
+      throw new BadRequestException('Jeton QR invalide');
+    }
+
+    const reservationId = await this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(Reservation);
+
+      // Le verrou sur la ligne sérialise les scans simultanés du même jeton.
+      const reservation = await repository.findOne({
+        where: { pickupCode: dto.qrToken },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!reservation) {
+        throw new NotFoundException('QR code introuvable');
+      }
+
+      const withOwner = await repository.findOne({
+        where: { id: reservation.id },
+        relations: { offer: { shop: { owner: true } } },
+      });
+      if (!withOwner) {
+        throw new NotFoundException('Réservation introuvable');
+      }
+      if (withOwner.offer.shop.owner.id !== user.id) {
+        // Ne pas révéler qu’un jeton appartient à une autre boutique.
+        throw new NotFoundException('QR code introuvable');
+      }
+      if (withOwner.fulfillmentType !== FulfillmentType.PICKUP) {
+        throw new BadRequestException('Ce QR code ne correspond pas à un retrait');
+      }
+      if (withOwner.status !== ReservationStatus.CONFIRMED) {
+        throw new ConflictException(
+          'La réservation doit être confirmée et ne pas avoir déjà été retirée ou annulée',
+        );
+      }
+
+      reservation.status = ReservationStatus.COMPLETED;
+      reservation.pickedUpAt = new Date();
+      await repository.save(reservation);
+
+      // Seul un paiement CASH encore en attente est encaissé au retrait.
+      await manager
+        .createQueryBuilder()
+        .update(Payment)
+        .set({ status: PaymentStatus.PAID, paidAt: reservation.pickedUpAt })
+        .where('reservation_id = :reservationId', { reservationId: reservation.id })
+        .andWhere('method = :method', { method: PaymentMethod.CASH })
+        .andWhere('status = :pending', { pending: PaymentStatus.PENDING })
+        .execute();
+
+      return reservation.id;
+    });
+
+    return this.findOne(reservationId, user);
   }
 
   // 4. Modifier le statut d'une réservation
@@ -333,7 +444,17 @@ export class ReservationsService {
           );
         }
 
-        // Une livraison est terminée par le livreur, pas par le marchand
+        // Les retraits magasin doivent obligatoirement passer par le jeton QR.
+        if (
+          dto.status === ReservationStatus.COMPLETED &&
+          reservation.fulfillmentType === FulfillmentType.PICKUP
+        ) {
+          throw new BadRequestException(
+            'Validez le retrait avec le QR code de la réservation',
+          );
+        }
+
+        // Une livraison est terminée par le livreur, pas par le commerçant.
         if (
           dto.status === ReservationStatus.COMPLETED &&
           reservation.fulfillmentType === FulfillmentType.DELIVERY
@@ -364,22 +485,6 @@ export class ReservationsService {
 
         if (dto.status === ReservationStatus.CANCELLED) {
           await cancelDeliveryAndPayment(manager, [saved.id]);
-        }
-
-        // Retrait en magasin terminé : les espèces ont été remises au marchand
-        if (dto.status === ReservationStatus.COMPLETED) {
-          await manager
-            .createQueryBuilder()
-            .update(Payment)
-            .set({ status: PaymentStatus.PAID, paidAt: new Date() })
-            .where('reservation_id = :reservationId', {
-              reservationId: saved.id,
-            })
-            .andWhere('method = :method', { method: PaymentMethod.CASH })
-            .andWhere('status = :pending', {
-              pending: PaymentStatus.PENDING,
-            })
-            .execute();
         }
 
         return saved.id;
@@ -555,8 +660,18 @@ export class ReservationsService {
   // 8. Préparer la réponse sans exposer le mot de passe
   private toResponse(
     reservation: Reservation,
+    viewer: User,
     details?: CheckoutDetails,
   ) {
+    // Le code de retrait n'est visible que par le client propriétaire (ou un
+    // admin), pour un retrait encore actif : jamais par le marchand.
+    const canSeePickupCode =
+      viewer.role === UserRole.CLIENT && reservation.user.id === viewer.id;
+    const isPickupActive =
+      reservation.fulfillmentType === FulfillmentType.PICKUP &&
+      (reservation.status === ReservationStatus.PENDING ||
+        reservation.status === ReservationStatus.CONFIRMED);
+
     return {
       id: reservation.id,
       quantity: reservation.quantity,
@@ -566,6 +681,8 @@ export class ReservationsService {
       fulfillmentType: reservation.fulfillmentType,
       createdAt: reservation.createdAt,
 
+      pickupCode:
+        canSeePickupCode && isPickupActive ? reservation.pickupCode : null,
       payment: details?.payment ?? null,
       delivery: details?.delivery ?? null,
 
