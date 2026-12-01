@@ -7,7 +7,7 @@
     @if (availabilityLabel()) { <span class="listing-card__availability">{{ availabilityLabel() }}</span> }
   </div>
   <div class="listing-card__body">
-    <div class="listing-card__shop"><span class="listing-card__shop-icon">{{ shopInitial() }}</span><span>{{ listing().shopName || 'Local favourite' }}</span></div>
+    <div class="listing-card__shop"><span class="listing-card__shop-icon">{{ shopInitial() }}</span><span>{{ listing().shopName || 'Local favourite' }}</span>@if (shopCategoryLabel()) { <span class="listing-card__category">{{ shopCategoryLabel() }}</span> }</div>
     <h3>{{ listing().title }}</h3>
     <p class="listing-card__description">{{ listing().description }}</p>
     <div class="listing-card__price-row"><span class="listing-card__price">{{ listing().price | currency: 'TND' : 'symbol' : '1.0-2' }}</span>@if (listing().originalPrice > listing().price) { <s>{{ listing().originalPrice | currency: 'TND' : 'symbol' : '1.0-2' }}</s> }</div>

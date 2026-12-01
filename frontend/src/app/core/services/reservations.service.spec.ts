@@ -5,14 +5,17 @@ import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../environments/environment';
 import { Reservation } from '../../models/reservation.model';
+import { CreateReservationResponse } from './reservations.service';
 import { authInterceptor } from '../auth.interceptor';
 import { AuthService } from './auth.service';
 import { ReservationsService } from './reservations.service';
 
 describe('ReservationsService', () => {
-  const reservation: Reservation = {
+  const reservation: CreateReservationResponse = {
     id: 'reservation-1', quantity: 2, unitPrice: 5, totalPrice: 10,
-    status: 'PENDING', createdAt: '2026-07-01T10:00:00.000Z',
+    paymentMethod: 'cash', deliveryFee: 0, amountToPay: 10,
+    status: 'PENDING', fulfillmentType: 'pickup', createdAt: '2026-07-01T10:00:00.000Z',
+    payment: { method: 'cash', status: 'pending', amount: 10, paidAt: null }, delivery: null,
     client: { id: 'client-1', fullName: 'A Client' },
     offer: {
       id: 'offer-1', title: 'Rescue bag', pickupStart: '2026-07-01T17:00:00.000Z',
@@ -45,17 +48,33 @@ describe('ReservationsService', () => {
     expect(request.request.headers.get('Authorization')).toBe('Bearer test-token');
     request.flush([reservation]);
     expect(result).toEqual([reservation]);
+    expect(result?.[0].fulfillmentType).toBe('pickup');
+    expect(result?.[0].payment?.amount).toBe(10);
+    expect(result?.[0].delivery).toBeNull();
   });
 
-  it('creates a reservation with the offer UUID and selected quantity', () => {
+  it('loads a reservation detail with payment and delivery response structures', () => {
     let result: Reservation | undefined;
-    service.create({ offerId: 'offer-1', quantity: 2 }).subscribe((created) => (result = created));
+    service.getReservation('reservation-1').subscribe((item) => (result = item));
+    const request = http.expectOne(`${environment.apiUrl}/reservations/reservation-1`);
+    expect(request.request.method).toBe('GET');
+    request.flush({ ...reservation, fulfillmentType: 'delivery', delivery: { status: 'requested', address: '12 Main St', fee: 1.25 } });
+    expect(result?.payment).toEqual(reservation.payment);
+    expect(result?.delivery).toEqual({ status: 'requested', address: '12 Main St', fee: 1.25 });
+  });
+
+  it('sends the checkout payload and reads the calculated response amount', () => {
+    let result: CreateReservationResponse | undefined;
+    const payload = { offerId: 'offer-1', quantity: 2, fulfillmentType: 'delivery' as const, paymentMethod: 'card' as const, deliveryAddress: '12 Main St' };
+    service.create(payload).subscribe((created) => (result = created));
     const request = http.expectOne(`${environment.apiUrl}/reservations`);
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ offerId: 'offer-1', quantity: 2 });
+    expect(request.request.body).toEqual(payload);
     expect(request.request.headers.get('Authorization')).toBe('Bearer test-token');
-    request.flush(reservation);
-    expect(result).toEqual(reservation);
+    request.flush({ ...reservation, deliveryFee: 1.25, amountToPay: 11.25 });
+    expect(result?.totalPrice).toBe(10);
+    expect(result?.deliveryFee).toBe(1.25);
+    expect(result?.amountToPay).toBe(11.25);
   });
 
   it('cancels through the supported reservation endpoint', () => {

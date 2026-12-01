@@ -17,6 +17,9 @@ h1 { margin-bottom:.65rem; color:#173d2c; font-size:clamp(2rem,4vw,3rem); letter
 .notice-card p { margin:0; color:#6d7a70; font-size:.87rem; }
 .notice-card .button { margin-left:auto; }
 .stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; margin-bottom:1.2rem; }
+.dashboard-status { grid-column:1 / -1; margin:0; color:#68776d; font-size:.85rem; }
+.dashboard-status--error { color:#995149; }
+.dashboard-status .text-button { border:0; padding:0 .25rem; background:transparent; color:#2d7049; font:inherit; font-weight:750; text-decoration:underline; cursor:pointer; }
 .stat-card { display:flex; align-items:flex-start; gap:1rem; min-height:125px; padding:1.35rem; }
 .stat-icon { display:grid; place-items:center; width:2.65rem; height:2.65rem; border-radius:.9rem; flex:none; font-size:1.2rem; font-weight:800; }
 .stat-icon.green { background:#edf7df; color:#447a35; }.stat-icon.peach { background:#fff0e5; color:#bc6c39; }.stat-icon.neutral { background:#f0f2ed; color:#738176; }

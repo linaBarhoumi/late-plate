@@ -16,6 +16,9 @@ import { MerchantPlaceholderComponent } from './pages/merchant-placeholder/merch
 import { MerchantShopComponent } from './pages/merchant-shop/merchant-shop.component';
 import { MerchantOffersComponent } from './pages/merchant-offers/merchant-offers.component';
 import { MerchantReservationsComponent } from './pages/merchant-reservations/merchant-reservations.component';
+import { CourierLayoutComponent } from './layouts/courier-layout/courier-layout.component';
+import { CourierAvailableComponent } from './pages/courier-available/courier-available.component';
+import { CourierMineComponent } from './pages/courier-mine/courier-mine.component';
 import { NotFoundComponent } from './pages/not-found/not-found.component';
 
 export const routes: Routes = [
@@ -84,6 +87,17 @@ export const routes: Routes = [
       { path: 'offers', component: MerchantOffersComponent },
       { path: 'reservations', component: MerchantReservationsComponent },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+    ],
+  },
+  {
+    path: 'courier',
+    component: CourierLayoutComponent,
+    canActivate: [roleGuard(['courier'])],
+    canActivateChild: [roleGuard(['courier'])],
+    children: [
+      { path: 'available', component: CourierAvailableComponent },
+      { path: 'mine', component: CourierMineComponent },
+      { path: '', redirectTo: 'available', pathMatch: 'full' },
     ],
   },
   {

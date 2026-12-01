@@ -6,9 +6,8 @@ import { AlertController, ToastController } from '@ionic/angular';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { ListingService } from '../../core/services/listing.service';
-import { ReservationsService } from '../../core/services/reservations.service';
+import { CreateReservationResponse, ReservationsService } from '../../core/services/reservations.service';
 import { OfferDetail } from '../../models/offer-detail.model';
-import { Reservation } from '../../models/reservation.model';
 
 @Component({
   selector: 'app-offer-detail',
@@ -30,8 +29,19 @@ export class OfferDetailComponent implements OnInit {
   readonly quantity = signal(1);
   readonly reserving = signal(false);
   readonly confirmingReservation = signal(false);
-  readonly reservationSuccess = signal<Reservation | null>(null);
+  readonly reservationSuccess = signal<CreateReservationResponse | null>(null);
   readonly bookingError = signal<string | null>(null);
+  readonly fulfillmentType = signal<'pickup' | 'delivery'>('pickup');
+  readonly paymentMethod = signal<'cash' | 'card'>('cash');
+  readonly cardPaymentsAvailable = false;
+  readonly deliveryAddress = signal('');
+  readonly deliveryAddressError = computed(() => {
+    if (this.fulfillmentType() !== 'delivery') return null;
+    if (!this.deliveryAddress().trim()) return 'Enter a delivery address to continue.';
+    if (this.deliveryAddress().length > 255) return 'Delivery address must be 255 characters or fewer.';
+    return null;
+  });
+  readonly basketTotal = computed(() => (this.offer()?.price ?? 0) * this.quantity());
   readonly discount = computed(() => {
     const offer = this.offer();
     return offer && offer.originalPrice > 0
@@ -64,6 +74,7 @@ export class OfferDetailComponent implements OnInit {
       Number.isInteger(quantity) &&
       quantity > 0 &&
       quantity <= offer.quantityAvailable &&
+      !this.deliveryAddressError() &&
       !this.reserving() &&
       !this.confirmingReservation(),
     );
@@ -113,6 +124,27 @@ export class OfferDetailComponent implements OnInit {
     return Number.isInteger(quantity) && quantity > 0 && quantity <= available;
   }
 
+  setFulfillmentType(value: string): void {
+    if (value !== 'pickup' && value !== 'delivery') return;
+    this.fulfillmentType.set(value);
+    this.bookingError.set(null);
+    this.reservationSuccess.set(null);
+  }
+
+  setPaymentMethod(value: string): void {
+    if (value !== 'cash' && value !== 'card') return;
+    if (value === 'card' && !this.cardPaymentsAvailable) return;
+    this.paymentMethod.set(value);
+    this.bookingError.set(null);
+    this.reservationSuccess.set(null);
+  }
+
+  setDeliveryAddress(value: string): void {
+    this.deliveryAddress.set(value);
+    this.bookingError.set(null);
+    this.reservationSuccess.set(null);
+  }
+
   async reserve(): Promise<void> {
     const offer = this.offer();
     if (!offer || !this.canReserve()) return;
@@ -123,7 +155,7 @@ export class OfferDetailComponent implements OnInit {
     try {
       const alert = await this.alertController.create({
         header: 'Confirm your reservation',
-        message: `Reserve ${this.quantity()} ${this.quantity() === 1 ? 'item' : 'items'} from ${offer.title}? Pickup: ${offer.pickupTime}.`,
+        message: `Reserve ${this.quantity()} ${this.quantity() === 1 ? 'item' : 'items'} from ${offer.title}? ${this.fulfillmentType() === 'pickup' ? `Pickup: ${offer.pickupTime}.` : 'Delivery to your address.'} Payment: ${this.paymentMethod()}.`,
         buttons: [
           { text: 'Go back', role: 'cancel' },
           { text: 'Confirm reservation', role: 'confirm' },
@@ -141,8 +173,15 @@ export class OfferDetailComponent implements OnInit {
   private submitReservation(offer: OfferDetail): void {
     if (!this.canReserve()) return;
     this.reserving.set(true);
+    const request = {
+      offerId: offer.id,
+      quantity: this.quantity(),
+      fulfillmentType: this.fulfillmentType(),
+      paymentMethod: this.paymentMethod(),
+      ...(this.fulfillmentType() === 'delivery' ? { deliveryAddress: this.deliveryAddress().trim() } : {}),
+    };
     this.reservationsService
-      .create({ offerId: offer.id, quantity: this.quantity() })
+      .create(request)
       .pipe(finalize(() => this.reserving.set(false)))
       .subscribe({
         next: (reservation) => {
@@ -167,6 +206,7 @@ export class OfferDetailComponent implements OnInit {
       if (error.status === 401) return 'Please sign in again to reserve this offer.';
       if (error.status === 403) return 'Only client accounts can reserve offers.';
       if (error.status === 404) return 'This offer is no longer available.';
+      if (error.status === 409) return 'This offer is no longer available in the requested quantity.';
       if (error.status === 0) return 'We could not reach the server. Check your connection and try again.';
     }
     return 'We could not complete this reservation. Please try again.';

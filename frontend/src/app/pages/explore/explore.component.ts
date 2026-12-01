@@ -1,7 +1,7 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { ListingService } from '../../core/services/listing.service';
+import { ListingQuery, ListingService, ListingSort, ListingType } from '../../core/services/listing.service';
 import { Listing } from '../../models/listing.model';
 import { ListingCardComponent } from '../../shared/components/listing-card/listing-card.component';
 
@@ -12,67 +12,161 @@ import { ListingCardComponent } from '../../shared/components/listing-card/listi
   templateUrl: './explore.component.html',
   styleUrl: './explore.component.scss',
 })
-export class ExploreComponent implements OnInit {
+export class ExploreComponent implements OnInit, OnDestroy {
   private readonly listingService = inject(ListingService);
   private readonly route = inject(ActivatedRoute);
+  private searchTimer?: ReturnType<typeof setTimeout>;
+  private requestVersion = 0;
+  private searchPending = false;
+
   readonly listings = signal<Listing[]>([]);
   readonly loading = signal(true);
-  readonly error = signal(false);
+  readonly error = signal('');
   readonly query = signal('');
-  readonly category = signal('all');
+  readonly category = signal('');
+  readonly diet = signal('');
+  readonly offerType = signal<ListingType | ''>('');
+  readonly maxPrice = signal('');
+  readonly priceError = signal('');
+  readonly sort = signal<ListingSort | ''>('');
+  readonly location = signal<{ lat: number; lng: number } | null>(null);
+  readonly locationMessage = signal('');
+  readonly locating = signal(false);
+  readonly activeFilterCount = computed(() => [this.category(), this.diet(), this.offerType(), this.maxPrice().trim(), this.location()].filter(Boolean).length);
+
   readonly categories = [
-    { value: 'all', label: 'All categories' },
-    { value: 'bakeries', label: 'Bakeries' },
-    { value: 'restaurants', label: 'Restaurants' },
-    { value: 'groceries', label: 'Groceries' },
-    { value: 'surprise_basket', label: 'Surprise baskets' },
+    { value: '', label: 'All categories' },
+    { value: 'bakery', label: 'Bakery' },
+    { value: 'pastry', label: 'Patisserie' },
+    { value: 'restaurant', label: 'Restaurant' },
+    { value: 'supermarket', label: 'Supermarket' },
   ];
-  readonly filteredListings = computed(() => {
-    const query = this.query().trim().toLocaleLowerCase();
-    const category = this.category();
-    return this.listings().filter((listing) => {
-      const text = [listing.title, listing.description, listing.shopName, listing.location]
-        .filter(Boolean)
-        .join(' ')
-        .toLocaleLowerCase();
-      const matchesSearch = !query || text.includes(query);
-      const matchesCategory = category === 'all' || this.matchesCategory(listing, category);
-      return matchesSearch && matchesCategory;
-    });
-  });
+  readonly diets = [
+    { value: '', label: 'All dietary preferences' },
+    { value: 'vegetarian', label: 'Vegetarian' },
+    { value: 'vegan', label: 'Vegan' },
+    { value: 'halal', label: 'Halal' },
+  ];
 
   ngOnInit(): void {
-    this.route.queryParamMap.subscribe((params) => {
-      const category = params.get('category') || 'all';
-      this.category.set(this.categories.some((item) => item.value === category) ? category : 'all');
-    });
+    const category = this.route.snapshot.queryParamMap.get('category') ?? '';
+    if (category === 'surprise_basket') this.offerType.set('surprise_basket');
+    else if (this.categories.some((item) => item.value === category)) this.category.set(category);
+    this.load();
+  }
+
+  ngOnDestroy(): void {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.requestVersion++;
+  }
+
+  onSearchChange(value: string): void {
+    this.query.set(value);
+    this.searchPending = true;
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    // Invalidate an in-flight response immediately, before the debounced call.
+    this.requestVersion++;
+    this.searchTimer = setTimeout(() => {
+      this.searchPending = false;
+      this.load();
+    }, 300);
+  }
+
+  onFiltersChange(): void {
+    this.priceError.set('');
+    if (this.searchPending) {
+      if (this.searchTimer) clearTimeout(this.searchTimer);
+      this.searchTimer = setTimeout(() => {
+        this.searchPending = false;
+        this.load();
+      }, 300);
+      return;
+    }
     this.load();
   }
 
   load(): void {
+    const version = ++this.requestVersion;
+    const maxPriceText = this.maxPrice().trim();
+    let maxPrice: number | undefined;
+    if (maxPriceText) {
+      maxPrice = Number(maxPriceText);
+      if (!Number.isFinite(maxPrice) || maxPrice <= 0) {
+        this.error.set('');
+        this.priceError.set('Enter a maximum price greater than 0 TND.');
+        this.loading.set(false);
+        return;
+      }
+    }
+    this.priceError.set('');
+    const filters: ListingQuery = {
+      ...(this.category() ? { category: this.category() } : {}),
+      ...(this.diet() ? { diet: this.diet() } : {}),
+      ...(this.offerType() ? { type: this.offerType() as ListingType } : {}),
+      ...(maxPrice !== undefined ? { maxPrice } : {}),
+      ...(this.query().trim() ? { search: this.query().trim() } : {}),
+      ...(this.sort() ? { sort: this.sort() as ListingSort } : {}),
+      ...(this.location() ? { lat: this.location()!.lat, lng: this.location()!.lng } : {}),
+    };
     this.loading.set(true);
-    this.error.set(false);
-    this.listingService.getListings().subscribe({
+    this.error.set('');
+    this.listingService.getListings(filters).subscribe({
       next: (listings) => {
+        if (version !== this.requestVersion) return;
         this.listings.set(listings);
         this.loading.set(false);
       },
       error: () => {
-        this.error.set(true);
+        if (version !== this.requestVersion) return;
+        this.error.set('Offers did not load. Check your connection and try again.');
         this.loading.set(false);
       },
     });
   }
 
-  private matchesCategory(listing: Listing, category: string): boolean {
-    if (category === 'surprise_basket') return listing.type === 'surprise_basket';
-    const words: Record<string, string[]> = {
-      bakeries: ['bakery', 'bakeries', 'boulangerie', 'pastry', 'patisserie', 'viennoiserie'],
-      restaurants: ['restaurant', 'restaurants', 'cafe', 'brasserie', 'diner', 'kitchen'],
-      groceries: ['grocery', 'groceries', 'grocer', 'market', 'produce', 'supermarket'],
-    };
-    const shopCategory = listing.shopCategory?.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
-    const categoryWords = shopCategory?.split(/[^a-z0-9]+/).filter(Boolean) ?? [];
-    return words[category]?.some((word) => categoryWords.includes(word)) ?? false;
+  resetFilters(): void {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchPending = false;
+    this.query.set('');
+    this.category.set('');
+    this.diet.set('');
+    this.offerType.set('');
+    this.maxPrice.set('');
+    this.sort.set('');
+    this.priceError.set('');
+    this.location.set(null);
+    this.locationMessage.set('');
+    this.load();
+  }
+
+  enableLocation(): void {
+    if (this.locating()) return;
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      this.locationMessage.set('Location is not available in this browser. You can still browse all offers.');
+      return;
+    }
+    this.locating.set(true);
+    this.locationMessage.set('');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        this.location.set({ lat: coords.latitude, lng: coords.longitude });
+        this.locationMessage.set('Showing offers ordered by distance from your location.');
+        this.locating.set(false);
+        this.load();
+      },
+      (error: GeolocationPositionError) => {
+        this.locating.set(false);
+        this.locationMessage.set(error.code === error.PERMISSION_DENIED
+          ? 'Location permission was denied. Explore remains available without it.'
+          : 'We could not get your location. Please try again or continue without it.');
+      },
+      { enableHighAccuracy: false, maximumAge: 0, timeout: 10000 },
+    );
+  }
+
+  disableLocation(): void {
+    this.location.set(null);
+    this.locationMessage.set('Location sorting is off.');
+    this.load();
   }
 }

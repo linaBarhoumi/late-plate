@@ -1,15 +1,24 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
+import { tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { Reservation } from '../../models/reservation.model';
 import { Shop } from '../../models/shop.model';
 import { OfferDetail } from '../../models/offer-detail.model';
+import { MerchantOffer, MerchantOfferStatus } from '../../models/merchant-offer.model';
+import { MerchantDashboard } from '../../models/merchant-dashboard.model';
 
 @Injectable({ providedIn: 'root' })
 export class MerchantService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl.replace(/\/$/, '');
+  private readonly dashboardRefreshSubject = new Subject<void>();
+  readonly dashboardRefresh$ = this.dashboardRefreshSubject.asObservable();
+
+  getDashboard(): Observable<MerchantDashboard> {
+    return this.http.get<MerchantDashboard>(`${this.apiUrl}/merchant/dashboard`);
+  }
 
   getMyShops(): Observable<Shop[]> {
     return this.http.get<Shop[]>(`${this.apiUrl}/shops/mine`);
@@ -24,7 +33,15 @@ export class MerchantService {
   }
 
   createOffer(request: CreateOfferRequest): Observable<OfferDetail> {
-    return this.http.post<OfferDetail>(`${this.apiUrl}/offers`, request);
+    return this.http.post<OfferDetail>(`${this.apiUrl}/offers`, request).pipe(
+      tap(() => this.dashboardRefreshSubject.next()),
+    );
+  }
+
+  getMyOffers(status?: MerchantOfferStatus): Observable<MerchantOffer[]> {
+    return this.http.get<MerchantOffer[]>(`${this.apiUrl}/offers/mine`, {
+      params: status ? { status } : {},
+    });
   }
 
   updateOffer(offerId: string, request: UpdateOfferRequest): Observable<OfferDetail> {
@@ -41,7 +58,9 @@ export class MerchantService {
   }
 
   updateReservationStatus(reservationId: string, status: Reservation['status']): Observable<Reservation> {
-    return this.http.patch<Reservation>(`${this.apiUrl}/reservations/${encodeURIComponent(reservationId)}/status`, { status });
+    return this.http.patch<Reservation>(`${this.apiUrl}/reservations/${encodeURIComponent(reservationId)}/status`, { status }).pipe(
+      tap(() => this.dashboardRefreshSubject.next()),
+    );
   }
 }
 

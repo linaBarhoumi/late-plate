@@ -1,66 +1,137 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
 import { AlertController, ToastController } from '@ionic/angular';
-import { of } from 'rxjs';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { of, Subject, throwError } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReservationsService } from '../../core/services/reservations.service';
 import { AuthService } from '../../core/services/auth.service';
-import { Reservation } from '../../models/reservation.model';
+import { DeliveryStatus, PaymentStatus, Reservation } from '../../models/reservation.model';
 import { ReservationsComponent } from './reservations.component';
 
-describe('ReservationsComponent', () => {
-  const items: Reservation[] = [
-    {
-      id: 'pending-1', quantity: 1, unitPrice: 5, totalPrice: 5, status: 'PENDING', createdAt: '2026-01-01T10:00:00Z',
-      client: { id: 'client-1', fullName: 'Client' },
-      offer: { id: 'offer-1', title: 'Bag', pickupStart: '2026-01-01T17:00:00Z', pickupEnd: '2026-01-01T19:00:00Z', shop: { id: 'shop-1', name: 'Shop' } },
-    },
-    {
-      id: 'confirmed-1', quantity: 2, unitPrice: 4, totalPrice: 8, status: 'CONFIRMED', createdAt: '2026-01-01T10:00:00Z',
-      client: { id: 'client-1', fullName: 'Client' },
-      offer: { id: 'offer-2', title: 'Box', pickupStart: '2026-01-01T17:00:00Z', pickupEnd: '2026-01-01T19:00:00Z', shop: { id: 'shop-2', name: 'Shop Two' } },
-    },
-    {
-      id: 'done-1', quantity: 1, unitPrice: 3, totalPrice: 3, status: 'COMPLETED', createdAt: '2026-01-01T10:00:00Z',
-      client: { id: 'client-1', fullName: 'Client' },
-      offer: { id: 'offer-3', title: 'Bread', pickupStart: '2026-01-01T17:00:00Z', pickupEnd: '2026-01-01T19:00:00Z', shop: { id: 'shop-3', name: 'Shop Three' } },
-    },
-    {
-      id: 'cancelled-1', quantity: 1, unitPrice: 3, totalPrice: 3, status: 'CANCELLED', createdAt: '2026-01-01T10:00:00Z',
-      client: { id: 'client-1', fullName: 'Client' },
-      offer: { id: 'offer-4', title: 'Fruit', pickupStart: '2026-01-01T17:00:00Z', pickupEnd: '2026-01-01T19:00:00Z', shop: { id: 'shop-4', name: 'Shop Four' } },
-    },
-  ];
+const makeReservation = (id: string, overrides: Partial<Reservation> = {}): Reservation => ({
+  id, quantity: 2, unitPrice: 5, totalPrice: 10, status: 'PENDING', fulfillmentType: 'pickup',
+  createdAt: '2026-01-01T10:00:00Z',
+  payment: { method: 'cash', status: 'pending', amount: 10, paidAt: null },
+  delivery: null,
+  client: { id: 'client-1', fullName: 'Client' },
+  offer: { id: `offer-${id}`, title: 'Food box', pickupStart: '2026-01-01T17:00:00Z', pickupEnd: '2026-01-01T19:00:00Z', shop: { id: 'shop-1', name: 'Shop' } },
+  ...overrides,
+});
 
+describe('ReservationsComponent', () => {
+  const pickupCash = makeReservation('pickup-cash');
+  const pickupCard = makeReservation('pickup-card', { payment: { method: 'card', status: 'paid', amount: 10, paidAt: '2026-01-01T12:00:00Z' } });
+  const deliveryCash = makeReservation('delivery-cash', { fulfillmentType: 'delivery', payment: { method: 'cash', status: 'pending', amount: 11.25, paidAt: null }, delivery: { status: 'requested', address: '12 Main Street', fee: 1.25 } });
+  const deliveryCard = makeReservation('delivery-card', { fulfillmentType: 'delivery', payment: { method: 'card', status: 'paid', amount: 11.25, paidAt: '2026-01-01T12:00:00Z' }, delivery: { status: 'picked_up', address: '24 Market Road', fee: 1.25 } });
+  const initialItems = [pickupCash, pickupCard, deliveryCash, deliveryCard];
+  let fixture: ComponentFixture<ReservationsComponent>;
   let component: ReservationsComponent;
+  let loadedItems: Reservation[];
+  let loadReservations: ReturnType<typeof vi.fn>;
+  let cancel: ReturnType<typeof vi.fn>;
+  let dismissRole: string;
+  const toastPresent = vi.fn(async () => undefined);
+  const toastCreate = vi.fn(async () => ({ present: toastPresent }));
 
   beforeEach(() => {
+    loadedItems = initialItems;
+    dismissRole = 'cancel';
+    loadReservations = vi.fn(() => of(loadedItems));
+    cancel = vi.fn(() => of(undefined));
+    const alertCreate = vi.fn(async () => ({ present: vi.fn(async () => undefined), onDidDismiss: async () => ({ role: dismissRole }) }));
     TestBed.configureTestingModule({
       imports: [ReservationsComponent],
       providers: [
-        { provide: ReservationsService, useValue: { loadReservations: () => of(items), cancel: () => of(undefined) } },
+        { provide: ReservationsService, useValue: { loadReservations, cancel } },
         { provide: AuthService, useValue: { user: () => ({ role: 'client' }) } },
-        { provide: AlertController, useValue: {} },
-        { provide: ToastController, useValue: {} },
+        provideRouter([]),
+        { provide: AlertController, useValue: { create: alertCreate } },
+        { provide: ToastController, useValue: { create: toastCreate } },
       ],
     });
-    component = TestBed.createComponent(ReservationsComponent).componentInstance;
-    component.reservations.set(items);
+    fixture = TestBed.createComponent(ReservationsComponent);
+    component = fixture.componentInstance;
+    toastPresent.mockClear();
+    toastCreate.mockClear();
   });
 
-  it('groups pending and confirmed reservations as active', () => {
+  it('renders pickup cash/card and delivery cash/card with distinct basket and payment amounts', () => {
+    fixture.detectChanges();
+    const content = fixture.nativeElement.textContent as string;
+    expect(content).toContain('No delivery is required for this pickup reservation.');
+    expect(content).toContain('12 Main Street');
+    expect(content).toContain('Cash');
+    expect(content).toContain('Card');
+    expect(content).toContain('TND10');
+    expect(content).toContain('TND11.25');
+  });
+
+  it.each(['pending', 'paid', 'failed', 'refunded'] as PaymentStatus[])('labels payment status %s', (status) => {
+    expect(component.paymentStatusLabel(status)).toBe(status[0].toUpperCase() + status.slice(1));
+  });
+
+  it.each(['requested', 'assigned', 'picked_up', 'delivered', 'cancelled'] as DeliveryStatus[])('labels delivery status %s', (status) => {
+    expect(component.deliveryStatusLabel(status)).toBe(status.replace('_', ' ').replace(/^./, (letter) => letter.toUpperCase()));
+  });
+
+  it('supports null delivery and filters active, completed and cancelled reservations', () => {
+    expect(pickupCash.delivery).toBeNull();
+    component.reservations.set([
+      pickupCash,
+      makeReservation('confirmed', { status: 'CONFIRMED' }),
+      makeReservation('complete', { status: 'COMPLETED' }),
+      makeReservation('cancelled', { status: 'CANCELLED' }),
+    ]);
     component.filter.set('active');
     expect(component.filteredReservations().map((item) => item.status)).toEqual(['PENDING', 'CONFIRMED']);
-    expect(component.countFor('active')).toBe(2);
-  });
-
-  it('separates completed and cancelled history', () => {
     component.filter.set('completed');
-    expect(component.filteredReservations().map((item) => item.id)).toEqual(['done-1']);
+    expect(component.filteredReservations().map((item) => item.id)).toEqual(['complete']);
     component.filter.set('cancelled');
-    expect(component.filteredReservations().map((item) => item.id)).toEqual(['cancelled-1']);
+    expect(component.filteredReservations().map((item) => item.id)).toEqual(['cancelled']);
   });
 
-  it('only allows pending or confirmed reservations to be cancelled', () => {
+  it('keeps cancellation available for delivery and displays the backend 400 message', async () => {
+    dismissRole = 'destructive';
+    cancel.mockImplementationOnce(() => throwError(() => new HttpErrorResponse({ status: 400, error: { message: 'Delivery is already in progress and cannot be cancelled' } })));
+    fixture.detectChanges();
+    expect(component.isCancelable(deliveryCard.status)).toBe(true);
+    await component.confirmCancellation(deliveryCard);
+    expect(cancel).toHaveBeenCalledWith(deliveryCard.id);
+    expect(component.cancellationErrors()[deliveryCard.id]).toBe('Delivery is already in progress and cannot be cancelled');
+    expect(toastCreate).toHaveBeenCalledWith(expect.objectContaining({ message: 'Delivery is already in progress and cannot be cancelled', color: 'danger' }));
+  });
+
+  it('refreshes the reservation list after successful cancellation', async () => {
+    dismissRole = 'destructive';
+    fixture.detectChanges();
+    await component.confirmCancellation(pickupCash);
+    expect(cancel).toHaveBeenCalledWith(pickupCash.id);
+    expect(loadReservations).toHaveBeenCalledTimes(2);
+  });
+
+  it('renders loading, empty and error states', async () => {
+    fixture.detectChanges();
+    const pending = new Subject<Reservation[]>();
+    loadReservations.mockReturnValueOnce(pending);
+    component.loadReservations();
+    fixture.detectChanges();
+    expect(component.isLoading()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Loading your reservations');
+    pending.next([]);
+    pending.complete();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    loadedItems = [];
+    expect(fixture.nativeElement.textContent).toContain('Your saved pickups will appear here.');
+    loadReservations.mockImplementationOnce(() => throwError(() => new Error('offline')));
+    component.loadReservations();
+    fixture.detectChanges();
+    expect(component.loadError()).toBe('We could not load your reservations. Please try again.');
+    expect(fixture.nativeElement.textContent).toContain('Your reservations could not load.');
+  });
+
+  it('only enables cancellation for client/admin reservations not already terminal', () => {
     expect(component.isCancelable('PENDING')).toBe(true);
     expect(component.isCancelable('CONFIRMED')).toBe(true);
     expect(component.isCancelable('COMPLETED')).toBe(false);

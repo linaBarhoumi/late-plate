@@ -13,6 +13,33 @@ describe('roleGuard', () => {
     expect(merchantRoute?.children?.some((route) => route.path === 'offers')).toBe(true);
   });
 
+  it('keeps both courier routes under the courier-only role guard', () => {
+    const courierRoute = routes.find((route) => route.path === 'courier');
+    expect(courierRoute?.canActivate).toBeDefined();
+    expect(courierRoute?.children?.map((route) => route.path)).toContain('available');
+    expect(courierRoute?.children?.map((route) => route.path)).toContain('mine');
+  });
+
+  it('allows couriers and redirects other roles and signed-out users correctly', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: { restoreSession: () => of({ id: 'courier-1', role: 'courier' }) } }] });
+    const allowed = TestBed.runInInjectionContext(() => roleGuard(['courier'])({} as never, {} as never));
+    expect(await firstValueFrom(allowed as Observable<boolean | UrlTree>)).toBe(true);
+    TestBed.resetTestingModule();
+
+    for (const role of ['client', 'merchant', 'admin'] as const) {
+      TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: { restoreSession: () => of({ id: `${role}-1`, role }) } }] });
+      const blocked = TestBed.runInInjectionContext(() => roleGuard(['courier'])({} as never, {} as never));
+      const redirect = await firstValueFrom(blocked as Observable<boolean | UrlTree>) as UrlTree;
+      expect(TestBed.inject(Router).serializeUrl(redirect)).toBe('/home');
+      TestBed.resetTestingModule();
+    }
+
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: { restoreSession: () => of(null) } }] });
+    const signedOut = TestBed.runInInjectionContext(() => roleGuard(['courier'])({} as never, {} as never));
+    const loginRedirect = await firstValueFrom(signedOut as Observable<boolean | UrlTree>) as UrlTree;
+    expect(TestBed.inject(Router).serializeUrl(loginRedirect)).toBe('/login');
+  });
+
   it('allows an authenticated merchant and blocks a client from merchant routes', async () => {
     const mockAuth = { restoreSession: () => of({ id: 'm-1', role: 'merchant' }) };
     TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: mockAuth }] });

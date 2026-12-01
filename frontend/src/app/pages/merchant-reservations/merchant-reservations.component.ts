@@ -50,7 +50,7 @@ export class MerchantReservationsComponent {
       { status: 'CANCELLED', label: 'Cancel reservation', confirm: 'Cancel this reservation? This will release its quantity if the offer is still available.' },
     ];
     if (reservation.status === 'CONFIRMED') return [
-      { status: 'COMPLETED', label: 'Mark completed', confirm: 'Mark this reservation as completed?' },
+      ...(reservation.fulfillmentType === 'delivery' ? [] : [{ status: 'COMPLETED' as const, label: 'Mark completed', confirm: 'Mark this reservation as completed?' }]),
       { status: 'CANCELLED', label: 'Cancel reservation', confirm: 'Cancel this reservation? This will release its quantity if the offer is still available.' },
     ];
     return [];

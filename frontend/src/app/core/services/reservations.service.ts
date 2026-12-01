@@ -7,6 +7,15 @@ import { Reservation } from '../../models/reservation.model';
 export interface CreateReservationRequest {
   offerId: string;
   quantity: number;
+  fulfillmentType: 'pickup' | 'delivery';
+  paymentMethod: 'cash' | 'card';
+  deliveryAddress?: string;
+}
+
+export interface CreateReservationResponse extends Reservation {
+  paymentMethod: 'cash' | 'card';
+  deliveryFee: number;
+  amountToPay: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -18,8 +27,12 @@ export class ReservationsService {
     return this.http.get<Reservation[]>(this.apiUrl);
   }
 
-  create(request: CreateReservationRequest): Observable<Reservation> {
-    return this.http.post<Reservation>(this.apiUrl, request);
+  getReservation(reservationId: string): Observable<Reservation> {
+    return this.http.get<Reservation>(`${this.apiUrl}/${encodeURIComponent(reservationId)}`);
+  }
+
+  create(request: CreateReservationRequest): Observable<CreateReservationResponse> {
+    return this.http.post<CreateReservationResponse>(this.apiUrl, request);
   }
 
   cancel(reservationId: string): Observable<void> {

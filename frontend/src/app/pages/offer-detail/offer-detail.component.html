@@ -19,7 +19,7 @@
         @if (item.shop.description) { <section class="about-shop"><h2>About this shop</h2><p>{{ item.shop.description }}</p></section> }
         <section class="booking-panel" aria-labelledby="booking-title">
           <div class="booking-heading">
-            <div><p class="booking-kicker">SAVE THIS OFFER</p><h2 id="booking-title">Ready for pickup?</h2></div>
+            <div><p class="booking-kicker">SAVE THIS OFFER</p><h2 id="booking-title">Reserve this offer</h2></div>
             <span class="booking-status" [class.unavailable]="!item.isAvailable">{{ availabilityLabel() }}</span>
           </div>
           @if (reservationSuccess(); as reservation) {
@@ -37,6 +37,31 @@
               <span id="stock-hint">{{ item.quantityAvailable }} available</span>
             </div>
           }
+          <fieldset class="choice-group" [disabled]="reserving() || confirmingReservation()">
+            <legend>Fulfillment</legend>
+            <label><input type="radio" name="fulfillment" value="pickup" [checked]="fulfillmentType() === 'pickup'" (change)="setFulfillmentType('pickup')"> Pickup</label>
+            <label><input type="radio" name="fulfillment" value="delivery" [checked]="fulfillmentType() === 'delivery'" (change)="setFulfillmentType('delivery')"> Delivery</label>
+          </fieldset>
+          @if (fulfillmentType() === 'delivery') {
+            <label class="field-label" for="delivery-address">Delivery address</label>
+            <textarea id="delivery-address" rows="2" maxlength="255" [value]="deliveryAddress()" [disabled]="reserving() || confirmingReservation()" (input)="setDeliveryAddress($any($event.target).value)" aria-describedby="address-hint"></textarea>
+            <p id="address-hint" class="booking-hint">{{ deliveryAddress().length }}/255 characters. Delivery fee is calculated by the server.</p>
+            @if (deliveryAddressError(); as addressError) { <p class="booking-error" role="alert">{{ addressError }}</p> }
+          }
+          <fieldset class="choice-group" [disabled]="reserving() || confirmingReservation()">
+            <legend>Payment method</legend>
+            <label><input type="radio" name="payment" value="cash" [checked]="paymentMethod() === 'cash'" (change)="setPaymentMethod('cash')"> Cash</label>
+            <label><input type="radio" name="payment" value="card" disabled [checked]="paymentMethod() === 'card'" (change)="setPaymentMethod('card')"> Card (coming later)</label>
+          </fieldset>
+          <p class="booking-hint">Online card payment is not available yet. Cash is currently the available payment method; online payment will be available later.</p>
+          <div class="order-summary" aria-label="Order summary">
+            <p><span>Offer price × quantity</span><strong>{{ (reservationSuccess()?.unitPrice ?? item.price) | currency: 'TND' : 'symbol' : '1.0-3' }} × {{ reservationSuccess()?.quantity ?? quantity() }}</strong></p>
+            <p><span>Basket total</span><strong>{{ (reservationSuccess()?.totalPrice ?? basketTotal()) | currency: 'TND' : 'symbol' : '1.0-3' }}</strong></p>
+            @if ((reservationSuccess()?.fulfillmentType ?? fulfillmentType()) === 'delivery') {
+              <p><span>Delivery fee</span><strong>@if (reservationSuccess(); as completed) { {{ (completed.delivery?.fee ?? completed.deliveryFee) | currency: 'TND' : 'symbol' : '1.0-3' }} } @else { Calculated at booking }</strong></p>
+            }
+            <p class="summary-total"><span>Total amount to pay</span><strong>@if (reservationSuccess(); as completed) { {{ (completed.payment?.amount ?? completed.amountToPay) | currency: 'TND' : 'symbol' : '1.0-3' }} } @else if (fulfillmentType() === 'pickup') { {{ basketTotal() | currency: 'TND' : 'symbol' : '1.0-3' }} } @else { Confirmed by server at booking }</strong></p>
+          </div>
           @if (!item.isAvailable || item.quantityAvailable <= 0) {
             <button class="reserve-button" type="button" disabled>{{ availabilityLabel() }}</button>
             <p class="booking-hint">This offer can no longer be reserved.</p>

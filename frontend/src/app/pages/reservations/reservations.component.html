@@ -39,15 +39,65 @@
                   <h2>{{ reservation.offer.title }}</h2>
                   <p class="shop-name"><span aria-hidden="true">⌖</span> {{ reservation.offer.shop.name }}</p>
                 </div>
-                <p class="price">{{ reservation.totalPrice | number:'1.2-2' }} <small>total</small></p>
+                <p class="price">{{ reservation.totalPrice | currency:'TND':'symbol':'1.0-3' }} <small>basket</small></p>
               </div>
               <div class="details-row">
                 <div><span class="detail-label">PICKUP WINDOW</span><strong>{{ reservation.offer.pickupStart | date:'EEE, d MMM' }}</strong><span>{{ reservation.offer.pickupStart | date:'shortTime' }} – {{ reservation.offer.pickupEnd | date:'shortTime' }}</span></div>
                 <div><span class="detail-label">QUANTITY</span><strong>{{ reservation.quantity }} {{ reservation.quantity === 1 ? 'item' : 'items' }}</strong><span>{{ reservation.unitPrice | number:'1.2-2' }} each</span></div>
                 <div><span class="detail-label">RESERVED ON</span><strong>{{ reservation.createdAt | date:'d MMM yyyy' }}</strong><span>{{ reservation.createdAt | date:'shortTime' }}</span></div>
               </div>
+              <section class="checkout-details" aria-label="Fulfillment and payment details">
+                <div class="checkout-heading">
+                  <h3>Fulfillment</h3>
+                  <span class="fulfillment-badge">{{ reservation.fulfillmentType === 'delivery' ? 'Delivery' : 'Pickup' }}</span>
+                </div>
+                @if (reservation.fulfillmentType === 'delivery') {
+                  @if (reservation.delivery; as delivery) {
+                    <div class="delivery-info">
+                      <div class="delivery-status-line">
+                        <strong>Delivery status</strong>
+                        <span class="delivery-badge" [class]="'delivery-badge delivery-' + delivery.status">{{ deliveryStatusLabel(delivery.status) }}</span>
+                      </div>
+                      @if (delivery.status === 'cancelled') {
+                        <p class="progress-note">Delivery cancelled</p>
+                      } @else {
+                        <ol class="delivery-progress" [attr.aria-label]="'Delivery progress: ' + deliveryStatusLabel(delivery.status)">
+                          @for (step of deliverySteps; track step; let index = $index) {
+                            <li [class.reached]="index <= deliveryStepIndex(delivery.status)" [class.current]="step === delivery.status" [attr.aria-current]="step === delivery.status ? 'step' : null">{{ deliveryStatusLabel(step) }}</li>
+                          }
+                        </ol>
+                      }
+                      <p class="delivery-address"><strong>Address:</strong> {{ delivery.address }}</p>
+                    </div>
+                  } @else {
+                    <p class="detail-unavailable">Delivery details are not available.</p>
+                  }
+                } @else {
+                  <p class="pickup-note">No delivery is required for this pickup reservation.</p>
+                }
+                <div class="payment-info">
+                  <h3>Payment</h3>
+                  @if (reservation.payment; as payment) {
+                    <div class="payment-status-line">
+                      <span>{{ payment.method === 'cash' ? 'Cash' : 'Card' }}</span>
+                      <span class="payment-badge" [class]="'payment-badge payment-' + payment.status">{{ paymentStatusLabel(payment.status) }}</span>
+                    </div>
+                    @if (payment.paidAt) { <p class="paid-date">Paid {{ payment.paidAt | date:'d MMM yyyy, shortTime' }}</p> }
+                  } @else {
+                    <p class="detail-unavailable">Payment details are not available.</p>
+                  }
+                </div>
+                <dl class="amount-summary">
+                  <div><dt>Basket price</dt><dd>{{ reservation.totalPrice | currency:'TND':'symbol':'1.0-3' }}</dd></div>
+                  @if (reservation.fulfillmentType === 'delivery') {
+                    <div><dt>Delivery fee</dt><dd>@if (reservation.delivery; as delivery) { {{ delivery.fee | currency:'TND':'symbol':'1.0-3' }} } @else { Not available }</dd></div>
+                  }
+                  <div class="amount-total"><dt>Total payment</dt><dd>@if (reservation.payment; as payment) { {{ payment.amount | currency:'TND':'symbol':'1.0-3' }} } @else { Not available }</dd></div>
+                </dl>
+              </section>
               <div class="card-footer">
                 <a [routerLink]="['/offers', reservation.offer.id]">View offer <span aria-hidden="true">↗</span></a>
+                @if (cancellationErrors()[reservation.id]; as cancelError) { <p class="cancel-error" role="alert">{{ cancelError }}</p> }
                 @if (isCancelable(reservation.status)) {
                   <button class="cancel-button" type="button" [disabled]="cancellingIds().has(reservation.id)" (click)="confirmCancellation(reservation)">
                     {{ cancellingIds().has(reservation.id) ? 'Cancelling…' : 'Cancel reservation' }}

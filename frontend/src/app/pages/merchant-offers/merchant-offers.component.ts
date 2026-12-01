@@ -4,7 +4,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MerchantService, CreateOfferRequest, OfferType, UpdateOfferRequest } from '../../core/services/merchant.service';
-import { OfferDetail } from '../../models/offer-detail.model';
+import { MerchantOffer, MerchantOfferStatus } from '../../models/merchant-offer.model';
 import { Reservation } from '../../models/reservation.model';
 import { Shop } from '../../models/shop.model';
 
@@ -22,7 +22,7 @@ interface OfferFormValue {
   imageUrl: string;
 }
 
-type OfferFilter = 'all' | 'active' | 'sold_out' | 'expired' | 'cancelled';
+type OfferFilter = 'all' | MerchantOfferStatus;
 
 const blankForm = (): OfferFormValue => ({
   shopId: '', type: 'surprise_basket', title: '', description: '', discountedPrice: '',
@@ -38,28 +38,31 @@ const blankForm = (): OfferFormValue => ({
 })
 export class MerchantOffersComponent {
   private readonly merchantService = inject(MerchantService);
+  private offersRequestId = 0;
   readonly loading = signal(true);
   readonly loadError = signal(false);
+  readonly shopsLoading = signal(true);
+  readonly shopsError = signal(false);
   readonly shops = signal<Shop[]>([]);
-  // The API currently has no merchant-owned offer listing endpoint. These are
-  // only real API responses created/updated during this page session.
-  readonly sessionOffers = signal<OfferDetail[]>([]);
+  readonly offers = signal<MerchantOffer[]>([]);
   readonly search = signal('');
   readonly filter = signal<OfferFilter>('all');
   readonly formVisible = signal(false);
   readonly editingOfferId = signal<string | null>(null);
   readonly saving = signal(false);
   readonly editingLoading = signal(false);
+  readonly stockEditingUnavailable = signal(false);
   readonly formError = signal('');
   readonly pageNotice = signal('');
-  readonly offerToCancel = signal<OfferDetail | null>(null);
+  readonly offerToCancel = signal<MerchantOffer | null>(null);
+  readonly editingShopName = signal('');
   readonly canceling = signal(false);
   formValue = blankForm();
   readonly filteredOffers = computed(() => {
     const query = this.search().trim().toLowerCase();
-    return this.sessionOffers().filter((offer) => {
+    return this.offers().filter((offer) => {
       const matchesStatus = this.filter() === 'all' || offer.status === this.filter();
-      const matchesText = !query || `${offer.title} ${offer.shop.name}`.toLowerCase().includes(query);
+      const matchesText = !query || `${offer.title} ${offer.shopName}`.toLowerCase().includes(query);
       return matchesStatus && matchesText;
     });
   });
@@ -68,26 +71,62 @@ export class MerchantOffersComponent {
   constructor() { this.load(); }
 
   load(): void {
+    this.loadOffers();
+    this.loadShops();
+  }
+
+  loadOffers(): void {
     this.loading.set(true);
     this.loadError.set(false);
-    this.merchantService.getMyShops().subscribe({
-      next: (shops) => { this.shops.set(shops); this.loading.set(false); },
-      error: () => { this.loadError.set(true); this.loading.set(false); },
+    const status: MerchantOfferStatus | undefined = this.filter() === 'all'
+      ? undefined
+      : this.filter() as MerchantOfferStatus;
+    const requestId = ++this.offersRequestId;
+    this.merchantService.getMyOffers(status).subscribe({
+      next: (offers) => {
+        if (requestId !== this.offersRequestId) return;
+        this.offers.set(offers);
+        this.loading.set(false);
+      },
+      error: () => {
+        if (requestId !== this.offersRequestId) return;
+        this.loadError.set(true);
+        this.loading.set(false);
+      },
     });
+  }
+
+  private loadShops(): void {
+    this.shopsLoading.set(true);
+    this.shopsError.set(false);
+    this.merchantService.getMyShops().subscribe({
+      next: (shops) => { this.shops.set(shops); this.shopsLoading.set(false); },
+      error: () => { this.shopsError.set(true); this.shopsLoading.set(false); },
+    });
+  }
+
+  setFilter(value: OfferFilter): void {
+    if (this.filter() === value) return;
+    this.filter.set(value);
+    this.loadOffers();
   }
 
   startCreate(): void {
     this.formValue = blankForm();
     this.formValue.shopId = this.shops()[0]?.id ?? '';
+    this.editingShopName.set('');
+    this.stockEditingUnavailable.set(false);
     this.editingOfferId.set(null);
     this.formVisible.set(true);
     this.formError.set('');
     this.pageNotice.set('');
   }
 
-  startEdit(offer: OfferDetail): void {
+  startEdit(offer: MerchantOffer): void {
+    if (this.saving() || this.editingLoading()) return;
+    this.stockEditingUnavailable.set(false);
     this.formValue = {
-      shopId: offer.shop.id,
+      shopId: offer.shopId,
       type: offer.type as OfferType,
       title: offer.title,
       description: offer.description,
@@ -101,6 +140,7 @@ export class MerchantOffersComponent {
       diet: offer.diet ?? '',
       imageUrl: offer.imageUrl ?? '',
     };
+    this.editingShopName.set(offer.shopName);
     this.editingOfferId.set(offer.id);
     this.formVisible.set(true);
     this.formError.set('');
@@ -114,6 +154,7 @@ export class MerchantOffersComponent {
         // Keep other edits available, but omit stock from PATCH to avoid
         // accidentally treating remaining stock as total capacity.
         this.formValue.quantityAvailable = '';
+        this.stockEditingUnavailable.set(true);
         this.formError.set('Reservation totals could not be loaded. Other fields remain editable; stock will be left unchanged.');
         this.editingLoading.set(false);
       },
@@ -124,9 +165,11 @@ export class MerchantOffersComponent {
     this.formVisible.set(false);
     this.editingOfferId.set(null);
     this.formError.set('');
+    this.stockEditingUnavailable.set(false);
   }
 
   save(): void {
+    if (this.saving() || this.editingLoading()) return;
     this.formError.set('');
     const values = this.normalizedValues();
     if (typeof values === 'string') { this.formError.set(values); return; }
@@ -146,11 +189,11 @@ export class MerchantOffersComponent {
         imageUrl: values.imageUrl,
       };
       this.merchantService.createOffer(payload).subscribe({
-        next: (offer) => {
-          this.sessionOffers.update((offers) => [offer, ...offers]);
-          this.pageNotice.set('Offer created successfully. It is shown here for this session.');
+        next: () => {
+          this.pageNotice.set('Offer created successfully.');
           this.closeForm();
           this.saving.set(false);
+          this.loadOffers();
         },
         error: (error: unknown) => this.handleApiError(error),
       });
@@ -170,39 +213,41 @@ export class MerchantOffersComponent {
     };
     if (values.quantityAvailable !== null) payload.quantityAvailable = values.quantityAvailable;
     this.merchantService.updateOffer(this.editingOfferId()!, payload).subscribe({
-      next: (offer) => {
-        this.sessionOffers.update((offers) => offers.map((item) => item.id === offer.id ? offer : item));
+      next: () => {
         this.pageNotice.set('Offer changes saved.');
         this.closeForm();
         this.saving.set(false);
+        this.loadOffers();
       },
       error: (error: unknown) => this.handleApiError(error),
     });
   }
 
-  requestCancel(offer: OfferDetail): void {
-    if (offer.status === 'active' || offer.status === 'sold_out') this.offerToCancel.set(offer);
+  requestCancel(offer: MerchantOffer): void {
+    if (!this.canceling() && this.canCancel(offer)) this.offerToCancel.set(offer);
   }
 
   dismissCancel(): void { this.offerToCancel.set(null); }
 
   confirmCancel(): void {
-    const offer = this.offerToCancel();
-    if (!offer || this.canceling()) return;
+    const selected = this.offerToCancel();
+    if (!selected || this.canceling()) return;
+    const offer = this.offers().find((item) => item.id === selected.id);
+    if (!offer || !this.canCancel(offer)) { this.offerToCancel.set(null); return; }
     this.canceling.set(true);
     this.formError.set('');
     this.merchantService.cancelOffer(offer.id).subscribe({
-      next: (cancelled) => {
-        this.sessionOffers.update((offers) => offers.map((item) => item.id === cancelled.id ? cancelled : item));
+      next: () => {
         this.pageNotice.set('Offer cancelled. Pending and confirmed reservations were handled by the server.');
         this.offerToCancel.set(null);
         this.canceling.set(false);
+        this.loadOffers();
       },
       error: (error: unknown) => { this.handleApiError(error); this.canceling.set(false); this.offerToCancel.set(null); },
     });
   }
 
-  canCancel(offer: OfferDetail): boolean { return offer.status === 'active' || offer.status === 'sold_out'; }
+  canCancel(offer: Pick<MerchantOffer, 'status'>): boolean { return offer.status === 'active' || offer.status === 'sold_out'; }
 
   statusLabel(status: string): string {
     return status.split('_').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
@@ -286,7 +331,7 @@ export class MerchantOffersComponent {
           ? 'You are not allowed to manage this offer or shop.'
           : response?.status === 404
             ? 'The offer or shop could not be found. Refresh the page and try again.'
-            : response?.status === 409
+              : response?.status === 409
               ? 'This stock change conflicts with quantities already reserved or sold.'
               : 'The request could not be completed. Check the offer details and try again.');
     this.saving.set(false);

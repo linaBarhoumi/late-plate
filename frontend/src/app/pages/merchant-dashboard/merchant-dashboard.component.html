@@ -15,9 +15,14 @@
       }
 
       <section class="stats" aria-label="Merchant overview">
-        <article class="stat-card"><span class="stat-icon green">↗</span><div><p>Incoming reservations</p><strong>{{ incomingCount() }}</strong><small>Pending or confirmed</small></div></article>
-        <article class="stat-card"><span class="stat-icon peach">✓</span><div><p>Completed reservations</p><strong>{{ completedCount() }}</strong><small>All time</small></div></article>
-        <article class="stat-card unavailable"><span class="stat-icon neutral">◷</span><div><p>Active offers & stock</p><strong>Unavailable</strong><small>Merchant offer listing API is not exposed</small></div></article>
+        @if (dashboardLoading()) { <p role="status" class="dashboard-status">Refreshing merchant overview…</p> }
+        @if (dashboardError()) { <div role="alert" class="dashboard-status dashboard-status--error">Overview metrics could not load. <button type="button" class="text-button" (click)="loadDashboard()">Retry</button></div> }
+        <article class="stat-card"><span class="stat-icon green">↗</span><div><p>Pending reservations</p><strong>{{ dashboard().pendingReservations }}</strong><small>Awaiting confirmation</small></div></article>
+        <article class="stat-card"><span class="stat-icon peach">↗</span><div><p>Confirmed reservations</p><strong>{{ dashboard().confirmedReservations }}</strong><small>To prepare</small></div></article>
+        <article class="stat-card"><span class="stat-icon peach">✓</span><div><p>Completed reservations</p><strong>{{ dashboard().completedReservations }}</strong><small>All time</small></div></article>
+        <article class="stat-card"><span class="stat-icon neutral">◷</span><div><p>Active offers</p><strong>{{ dashboard().activeOffers }}</strong><small>Available to customers</small></div></article>
+        <article class="stat-card"><span class="stat-icon green">✳</span><div><p>Units saved</p><strong>{{ dashboard().unitsSaved }}</strong><small>From completed reservations</small></div></article>
+        <article class="stat-card"><span class="stat-icon peach">TND</span><div><p>Revenue</p><strong>{{ dashboard().revenue | currency:'TND':'symbol':'1.0-3' }}</strong><small>Completed reservations</small></div></article>
       </section>
 
       <div class="content-grid">

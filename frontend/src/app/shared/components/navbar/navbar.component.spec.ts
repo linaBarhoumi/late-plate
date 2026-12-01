@@ -40,14 +40,22 @@ describe('NavbarComponent', () => {
     expect(fixture.nativeElement.querySelector('a[routerlink="/favorites"]')).toBeNull();
   });
 
-  it.each(['admin', 'courier'] as const)('shows general account navigation for %s without client reservations or merchant workspace links', (role) => {
-    user.set({ fullName: 'Account User', role });
+  it('shows general account navigation for admin without client reservations or merchant workspace links', () => {
+    user.set({ fullName: 'Account User', role: 'admin' });
     fixture.detectChanges();
     const links = Array.from(fixture.nativeElement.querySelectorAll('nav a') as NodeListOf<HTMLAnchorElement>).map((link) => link.textContent?.trim());
     expect(links).toContain('Profile');
     expect(links).toContain('Favorites');
     expect(links).not.toContain('My Reservations');
     expect(links).not.toContain('Dashboard');
+  });
+
+  it('shows dedicated courier navigation without client or merchant links', () => {
+    user.set({ fullName: 'Courier User', role: 'courier' });
+    fixture.detectChanges();
+    const links = Array.from(fixture.nativeElement.querySelectorAll('nav a') as NodeListOf<HTMLAnchorElement>).map((link) => link.textContent?.trim());
+    expect(links).toEqual(['Available Deliveries', 'My Deliveries', 'Profile']);
+    expect(fixture.nativeElement.querySelector('.navbar-logo')?.getAttribute('href')).toContain('/courier/available');
   });
 
   it('switches to public navigation after logout clears the user', () => {

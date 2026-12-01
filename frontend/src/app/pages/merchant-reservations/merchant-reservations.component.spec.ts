@@ -8,10 +8,10 @@ import { MerchantReservationsComponent } from './merchant-reservations.component
 import { routes } from '../../app.routes';
 
 const reservations: Reservation[] = [
-  { id: 'pending-12345678', quantity: 2, unitPrice: 4, totalPrice: 8, status: 'PENDING', createdAt: '2026-11-28T10:00:00Z', client: { id: 'client-1', fullName: 'Alex Client' }, offer: { id: 'offer-1', title: 'Bakery box', pickupStart: '2026-11-29T16:00:00Z', pickupEnd: '2026-11-29T18:00:00Z', shop: { id: 'shop-1', name: 'Green Bakery' } } },
-  { id: 'confirmed-123456', quantity: 1, unitPrice: 6, totalPrice: 6, status: 'CONFIRMED', createdAt: '2026-11-28T09:00:00Z', client: { id: 'client-2', fullName: 'Sam Customer' }, offer: { id: 'offer-2', title: 'Soup bundle', pickupStart: '2026-11-29T16:00:00Z', pickupEnd: '2026-11-29T18:00:00Z', shop: { id: 'shop-1', name: 'Green Bakery' } } },
-  { id: 'completed-12345', quantity: 1, unitPrice: 3, totalPrice: 3, status: 'COMPLETED', createdAt: '2026-11-27T09:00:00Z', client: { id: 'client-3', fullName: 'Casey Client' }, offer: { id: 'offer-3', title: 'Fruit bag', pickupStart: '2026-11-28T16:00:00Z', pickupEnd: '2026-11-28T18:00:00Z', shop: { id: 'shop-1', name: 'Green Bakery' } } },
-  { id: 'cancelled-1234', quantity: 1, unitPrice: 2, totalPrice: 2, status: 'CANCELLED', createdAt: '2026-11-26T09:00:00Z', client: { id: 'client-4', fullName: 'Taylor Client' }, offer: { id: 'offer-4', title: 'Bread loaf', pickupStart: '2026-11-27T16:00:00Z', pickupEnd: '2026-11-27T18:00:00Z', shop: { id: 'shop-1', name: 'Green Bakery' } } },
+  { id: 'pending-12345678', quantity: 2, unitPrice: 4, totalPrice: 8, status: 'PENDING', fulfillmentType: 'pickup', createdAt: '2026-11-28T10:00:00Z', payment: { method: 'cash', status: 'pending', amount: 8, paidAt: null }, delivery: null, client: { id: 'client-1', fullName: 'Alex Client' }, offer: { id: 'offer-1', title: 'Bakery box', pickupStart: '2026-11-29T16:00:00Z', pickupEnd: '2026-11-29T18:00:00Z', shop: { id: 'shop-1', name: 'Green Bakery' } } },
+  { id: 'confirmed-123456', quantity: 1, unitPrice: 6, totalPrice: 6, status: 'CONFIRMED', fulfillmentType: 'pickup', createdAt: '2026-11-28T09:00:00Z', payment: { method: 'cash', status: 'pending', amount: 6, paidAt: null }, delivery: null, client: { id: 'client-2', fullName: 'Sam Customer' }, offer: { id: 'offer-2', title: 'Soup bundle', pickupStart: '2026-11-29T16:00:00Z', pickupEnd: '2026-11-29T18:00:00Z', shop: { id: 'shop-1', name: 'Green Bakery' } } },
+  { id: 'completed-12345', quantity: 1, unitPrice: 3, totalPrice: 3, status: 'COMPLETED', fulfillmentType: 'pickup', createdAt: '2026-11-27T09:00:00Z', payment: { method: 'cash', status: 'paid', amount: 3, paidAt: '2026-11-27T10:00:00Z' }, delivery: null, client: { id: 'client-3', fullName: 'Casey Client' }, offer: { id: 'offer-3', title: 'Fruit bag', pickupStart: '2026-11-28T16:00:00Z', pickupEnd: '2026-11-28T18:00:00Z', shop: { id: 'shop-1', name: 'Green Bakery' } } },
+  { id: 'cancelled-1234', quantity: 1, unitPrice: 2, totalPrice: 2, status: 'CANCELLED', fulfillmentType: 'pickup', createdAt: '2026-11-26T09:00:00Z', payment: { method: 'cash', status: 'failed', amount: 2, paidAt: null }, delivery: null, client: { id: 'client-4', fullName: 'Taylor Client' }, offer: { id: 'offer-4', title: 'Bread loaf', pickupStart: '2026-11-27T16:00:00Z', pickupEnd: '2026-11-27T18:00:00Z', shop: { id: 'shop-1', name: 'Green Bakery' } } },
 ];
 
 describe('MerchantReservationsComponent', () => {
@@ -64,6 +64,16 @@ describe('MerchantReservationsComponent', () => {
     expect(updateStatus).toHaveBeenNthCalledWith(4, reservations[1].id, 'CANCELLED');
     expect(getReservations).toHaveBeenCalledTimes(5);
     vi.restoreAllMocks();
+  });
+
+  it('does not offer completion for delivery reservations but preserves pickup completion', async () => {
+    const { component } = await setup();
+    const delivery = { ...reservations[1], id: 'delivery-reservation', fulfillmentType: 'delivery' as const };
+    expect(component.availableActions(delivery).map((action) => action.status)).not.toContain('COMPLETED');
+    expect(component.availableActions(reservations[1]).map((action) => action.status)).toContain('COMPLETED');
+    // The API contract defaults fulfillmentType to pickup; tolerate legacy/malformed absent values as pickup.
+    const legacy = { ...reservations[1], fulfillmentType: undefined } as unknown as Reservation;
+    expect(component.availableActions(legacy).map((action) => action.status)).toContain('COMPLETED');
   });
 
   it('asks for confirmation and does not submit when dismissed', async () => {

@@ -38,6 +38,18 @@ export class ListingCardComponent {
     (this.listing().shopName?.trim().charAt(0) || 'L').toUpperCase(),
   );
 
+  readonly shopCategoryLabel = computed(() => {
+    const category = this.listing().shopCategory?.trim();
+    if (!category) return '';
+    const labels: Record<string, string> = {
+      bakery: 'Bakery',
+      pastry: 'Patisserie',
+      restaurant: 'Restaurant',
+      supermarket: 'Supermarket',
+    };
+    return labels[category.toLocaleLowerCase()] ?? category.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toLocaleUpperCase());
+  });
+
   readonly availabilityLabel = computed(() => {
     const listing = this.listing();
     if (listing.isAvailable === true) return '';

@@ -1,34 +1,151 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { describe, expect, it, vi } from 'vitest';
-import { of } from 'rxjs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { ListingService } from '../../core/services/listing.service';
 import { Listing } from '../../models/listing.model';
 import { ExploreComponent } from './explore.component';
 
-const listings: Listing[] = [
-  { id: 'bakery', title: 'Market bread', description: 'Fresh loaf', price: 4, originalPrice: 8, pickupTime: '17:00', location: 'Market Street', shopName: 'Daily Food', shopCategory: 'bakery', type: 'product' },
-  { id: 'restaurant', title: 'Bakery-style soup', description: 'Soup meal', price: 6, originalPrice: 9, pickupTime: '18:00', location: 'Main Road', shopName: 'The Kitchen', shopCategory: 'restaurant', type: 'product' },
-  { id: 'basket', title: 'Surprise basket', description: '', price: 5, originalPrice: 10, pickupTime: '18:00', location: 'Main Road', shopName: 'Market Shop', shopCategory: 'grocery', type: 'surprise_basket' },
-];
+const result: Listing = { id: 'offer-1', title: 'Fresh bread', description: 'A loaf', price: 4, originalPrice: 8, pickupTime: '17:00', location: 'Main Road', shopName: 'Daily Bakery', shopCategory: 'bakery', type: 'product' };
+const originalGeolocation = Object.getOwnPropertyDescriptor(navigator, 'geolocation');
 
-describe('ExploreComponent category filtering', () => {
-  it('filters shop categories from the API field rather than offer or location text', () => {
-    TestBed.configureTestingModule({
-      imports: [ExploreComponent],
-      providers: [provideRouter([]), { provide: ListingService, useValue: { getListings: vi.fn(() => of(listings)) } }],
-    });
-    const fixture = TestBed.createComponent(ExploreComponent);
+function setup(getListings = vi.fn((): Observable<Listing[]> => of([result]))) {
+  TestBed.configureTestingModule({
+    imports: [ExploreComponent],
+    providers: [provideRouter([]), { provide: ListingService, useValue: { getListings } }],
+  });
+  const fixture = TestBed.createComponent(ExploreComponent);
+  fixture.detectChanges();
+  return { fixture, component: fixture.componentInstance, getListings };
+}
+
+describe('ExploreComponent', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    if (originalGeolocation) Object.defineProperty(navigator, 'geolocation', originalGeolocation);
+    else Reflect.deleteProperty(navigator, 'geolocation');
+  });
+
+  it('loads real listing data through ListingService', () => {
+    const { component, getListings } = setup();
+    expect(getListings).toHaveBeenCalledWith({});
+    expect(component.listings()).toEqual([result]);
+  });
+
+  it('debounces search for 300ms and sends it to the backend', () => {
+    vi.useFakeTimers();
+    const { component, getListings } = setup();
+    getListings.mockClear();
+    component.onSearchChange('fresh');
+    component.onSearchChange('fresh bread');
+    vi.advanceTimersByTime(299);
+    expect(getListings).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(getListings).toHaveBeenCalledTimes(1);
+    expect(getListings).toHaveBeenCalledWith({ search: 'fresh bread' });
+  });
+
+  it('does not let an earlier response replace newer search results', () => {
+    vi.useFakeTimers();
+    const oldResponse = new Subject<Listing[]>();
+    const newResponse = new Subject<Listing[]>();
+    const getListings = vi.fn<() => Observable<Listing[]>>()
+      .mockReturnValueOnce(oldResponse)
+      .mockReturnValueOnce(newResponse);
+    const { component } = setup(getListings);
+    component.onSearchChange('new search');
+    vi.advanceTimersByTime(300);
+    newResponse.next([{ ...result, id: 'new' }]);
+    oldResponse.next([{ ...result, id: 'old' }]);
+    expect(component.listings().map((item) => item.id)).toEqual(['new']);
+  });
+
+  it('sends exact category, diet and offer type filters', () => {
+    const { component, getListings } = setup();
+    component.category.set('bakery');
+    component.onFiltersChange();
+    expect(getListings).toHaveBeenLastCalledWith({ category: 'bakery' });
+    component.diet.set('vegetarian');
+    component.offerType.set('surprise_basket');
+    component.onFiltersChange();
+    expect(getListings).toHaveBeenLastCalledWith({ category: 'bakery', diet: 'vegetarian', type: 'surprise_basket' });
+  });
+
+  it('validates positive maximum price and combines it with all other filters', () => {
+    const { component, getListings } = setup();
+    getListings.mockClear();
+    component.maxPrice.set('0');
+    component.load();
+    expect(component.priceError()).toContain('greater than 0');
+    expect(getListings).not.toHaveBeenCalled();
+    component.category.set('restaurant');
+    component.diet.set('halal');
+    component.offerType.set('product');
+    component.maxPrice.set('9.5');
+    component.query.set('meal');
+    component.sort.set('price_asc');
+    component.load();
+    expect(getListings).toHaveBeenCalledWith({ category: 'restaurant', diet: 'halal', type: 'product', maxPrice: 9.5, search: 'meal', sort: 'price_asc' });
+  });
+
+  it.each([
+    ['', undefined],
+    ['price_asc', 'price_asc'],
+    ['price_desc', 'price_desc'],
+  ] as const)('omits or sends the valid sort value %s', (selected, expected) => {
+    const { component, getListings } = setup();
+    component.sort.set(selected);
+    component.load();
+    expect(getListings).toHaveBeenLastCalledWith(expected ? { sort: expected } : {});
+  });
+
+  it('requests location only after click and combines coordinates with current filters', () => {
+    const getCurrentPosition = vi.fn((success: PositionCallback) => success({ coords: { latitude: 36.8, longitude: 10.1 } } as GeolocationPosition));
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition } });
+    const { component, getListings } = setup();
+    component.category.set('bakery');
+    getListings.mockClear();
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    component.enableLocation();
+    expect(getCurrentPosition).toHaveBeenCalledOnce();
+    expect(getListings).toHaveBeenCalledWith({ category: 'bakery', lat: 36.8, lng: 10.1 });
+    component.disableLocation();
+    expect(getListings).toHaveBeenLastCalledWith({ category: 'bakery' });
+  });
+
+  it('keeps Explore usable when location permission is denied', () => {
+    const getCurrentPosition = vi.fn((_success: PositionCallback, error: PositionErrorCallback) => error({ code: 1, message: 'denied', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError));
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition } });
+    const { component, getListings } = setup();
+    getListings.mockClear();
+    component.enableLocation();
+    expect(component.location()).toBeNull();
+    expect(component.locationMessage()).toContain('permission was denied');
+    expect(getListings).not.toHaveBeenCalled();
+  });
+
+  it('clears all filters and reloads without parameters', () => {
+    const { component, getListings } = setup();
+    component.query.set('bread'); component.category.set('bakery'); component.diet.set('vegan');
+    component.offerType.set('product'); component.maxPrice.set('4'); component.sort.set('price_desc');
+    component.location.set({ lat: 1, lng: 2 });
+    component.resetFilters();
+    expect(getListings).toHaveBeenLastCalledWith({});
+    expect(component.activeFilterCount()).toBe(0);
+    expect(component.query()).toBe('');
+  });
+
+  it('shows empty and error states and retries failed requests', () => {
+    const getListings = vi.fn((): Observable<Listing[]> => of([]));
+    const { fixture, component } = setup(getListings);
     fixture.detectChanges();
-    const component = fixture.componentInstance;
-
-    component.category.set('bakeries');
-    expect(component.filteredListings().map((listing) => listing.id)).toEqual(['bakery']);
-    component.category.set('restaurants');
-    expect(component.filteredListings().map((listing) => listing.id)).toEqual(['restaurant']);
-    component.category.set('groceries');
-    expect(component.filteredListings().map((listing) => listing.id)).toEqual(['basket']);
-    component.category.set('surprise_basket');
-    expect(component.filteredListings().map((listing) => listing.id)).toEqual(['basket']);
+    expect(fixture.nativeElement.textContent).toContain('No offers available right now');
+    getListings.mockImplementationOnce(() => throwError(() => new Error('offline')));
+    component.load(); fixture.detectChanges();
+    expect(component.error()).toContain('Offers did not load');
+    getListings.mockImplementation(() => of([result]));
+    component.load(); fixture.detectChanges();
+    expect(component.error()).toBe('');
+    expect(component.listings()).toEqual([result]);
   });
 });
