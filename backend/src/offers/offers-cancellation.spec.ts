@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { Reservation } from '../reservations/reservation.entity';
 import { ReservationStatus } from '../reservations/reservation-status.enum';
 import { User } from '../users/user.entity';
@@ -18,7 +18,14 @@ describe('OffersService cancellation', () => {
     save: jest.Mock;
     manager: { transaction: jest.Mock };
   };
-  let reservationUpdateBuilder: Record<string, jest.Mock>;
+  let reservationsRepository: {
+    createQueryBuilder: jest.Mock;
+    update: jest.Mock;
+  };
+  // Sélection des réservations à annuler (getRawMany)
+  let selectBuilder: Record<string, jest.Mock>;
+  // Mises à jour des livraisons et paiements (manager.createQueryBuilder)
+  let writeBuilder: Record<string, jest.Mock>;
 
   beforeEach(() => {
     offer = {
@@ -51,26 +58,39 @@ describe('OffersService cancellation', () => {
       save: jest.fn(async (entity) => entity),
     };
 
-    reservationUpdateBuilder = {
+    selectBuilder = {
+      select: jest.fn(),
+      where: jest.fn(),
+      andWhere: jest.fn(),
+      getRawMany: jest
+        .fn()
+        .mockResolvedValue([{ id: 'reservation-1' }, { id: 'reservation-2' }]),
+    };
+    for (const method of ['select', 'where', 'andWhere']) {
+      selectBuilder[method].mockReturnValue(selectBuilder);
+    }
+
+    writeBuilder = {
       update: jest.fn(),
       set: jest.fn(),
       where: jest.fn(),
       andWhere: jest.fn(),
-      execute: jest.fn().mockResolvedValue({ affected: 2 }),
+      execute: jest.fn().mockResolvedValue({ affected: 1 }),
     };
     for (const method of ['update', 'set', 'where', 'andWhere']) {
-      reservationUpdateBuilder[method].mockReturnValue(
-        reservationUpdateBuilder,
-      );
+      writeBuilder[method].mockReturnValue(writeBuilder);
     }
-    const reservationsRepository = {
-      createQueryBuilder: jest.fn().mockReturnValue(reservationUpdateBuilder),
+
+    reservationsRepository = {
+      createQueryBuilder: jest.fn().mockReturnValue(selectBuilder),
+      update: jest.fn().mockResolvedValue({ affected: 2 }),
     };
 
     const transaction = jest.fn(async (callback) =>
       callback({
         getRepository: (entity: unknown) =>
           entity === Offer ? savedOfferRepository : reservationsRepository,
+        createQueryBuilder: jest.fn(() => writeBuilder),
       }),
     );
     offerRepository = {
@@ -122,20 +142,42 @@ describe('OffersService cancellation', () => {
 
       expect(offer.status).toBe(OfferStatus.CANCELLED);
       expect(result.status).toBe(OfferStatus.CANCELLED);
-      expect(reservationUpdateBuilder.set).toHaveBeenCalledWith({
-        status: ReservationStatus.CANCELLED,
-      });
-      expect(reservationUpdateBuilder.andWhere).toHaveBeenCalledWith(
-        'status IN (:...statuses)',
+      expect(selectBuilder.andWhere).toHaveBeenCalledWith(
+        'reservation.status IN (:...statuses)',
         {
           statuses: [ReservationStatus.PENDING, ReservationStatus.CONFIRMED],
         },
+      );
+      expect(reservationsRepository.update).toHaveBeenCalledWith(
+        { id: In(['reservation-1', 'reservation-2']) },
+        { status: ReservationStatus.CANCELLED },
       );
       expect(offer.quantityAvailable).toBe(
         status === OfferStatus.SOLD_OUT ? 0 : 3,
       );
     },
   );
+
+  it('also closes the deliveries and payments of the cancelled reservations', async () => {
+    await service.cancel('offer-id', merchant);
+
+    // livraisons, paiements en attente, paiements déjà encaissés
+    expect(writeBuilder.execute).toHaveBeenCalledTimes(3);
+    expect(writeBuilder.where).toHaveBeenCalledWith(
+      'reservation_id IN (:...ids)',
+      { ids: ['reservation-1', 'reservation-2'] },
+    );
+  });
+
+  it('leaves reservations untouched when none can be cancelled', async () => {
+    selectBuilder.getRawMany.mockResolvedValue([]);
+
+    const result = await service.cancel('offer-id', merchant);
+
+    expect(result.status).toBe(OfferStatus.CANCELLED);
+    expect(reservationsRepository.update).not.toHaveBeenCalled();
+    expect(writeBuilder.execute).not.toHaveBeenCalled();
+  });
 
   it.each([OfferStatus.EXPIRED, OfferStatus.CANCELLED])(
     'rejects cancellation of a %s offer without changing it',
@@ -148,7 +190,8 @@ describe('OffersService cancellation', () => {
 
       expect(offer.status).toBe(status);
       expect(offerRepository.save).not.toHaveBeenCalled();
-      expect(reservationUpdateBuilder.update).not.toHaveBeenCalled();
+      expect(reservationsRepository.update).not.toHaveBeenCalled();
+      expect(writeBuilder.execute).not.toHaveBeenCalled();
     },
   );
 

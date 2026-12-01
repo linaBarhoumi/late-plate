@@ -1,4 +1,3 @@
-
 import {
   Injectable,
   NotFoundException,
@@ -32,6 +31,25 @@ import {
   assertCanCancelDelivery,
   cancelDeliveryAndPayment,
 } from './reservation-cancellation';
+
+type PaymentInfo = {
+  method: PaymentMethod;
+  status: PaymentStatus;
+  amount: number;
+  paidAt: Date | null;
+};
+
+type DeliveryInfo = {
+  status: DeliveryStatus;
+  address: string;
+  fee: number;
+};
+
+type CheckoutDetails = {
+  payment: PaymentInfo | null;
+  delivery: DeliveryInfo | null;
+};
+
 @Injectable()
 export class ReservationsService {
   constructor(
@@ -41,7 +59,7 @@ export class ReservationsService {
     private readonly dataSource: DataSource,
   ) {}
 
-    // 1. Créer une réservation
+  // 1. Créer une réservation
   async create(dto: CreateReservationDto, user: User) {
     if (user.role !== UserRole.CLIENT) {
       throw new ForbiddenException(
@@ -195,8 +213,12 @@ export class ReservationsService {
       .orderBy('reservation.createdAt', 'DESC')
       .getMany();
 
+    const details = await this.loadCheckoutDetails(
+      reservations.map((reservation) => reservation.id),
+    );
+
     return reservations.map((reservation) =>
-      this.toResponse(reservation),
+      this.toResponse(reservation, details.get(reservation.id)),
     );
   }
 
@@ -222,7 +244,9 @@ export class ReservationsService {
 
     this.checkAccess(reservation, user);
 
-    return this.toResponse(reservation);
+    const details = await this.loadCheckoutDetails([reservation.id]);
+
+    return this.toResponse(reservation, details.get(reservation.id));
   }
 
   // 4. Modifier le statut d'une réservation
@@ -308,7 +332,8 @@ export class ReservationsService {
             'Transition de statut non autorisée',
           );
         }
-                // Une livraison est terminée par le livreur, pas par le marchand
+
+        // Une livraison est terminée par le livreur, pas par le marchand
         if (
           dto.status === ReservationStatus.COMPLETED &&
           reservation.fulfillmentType === FulfillmentType.DELIVERY
@@ -336,8 +361,25 @@ export class ReservationsService {
         reservation.status = dto.status;
 
         const saved = await repository.save(reservation);
-                if (dto.status === ReservationStatus.CANCELLED) {
+
+        if (dto.status === ReservationStatus.CANCELLED) {
           await cancelDeliveryAndPayment(manager, [saved.id]);
+        }
+
+        // Retrait en magasin terminé : les espèces ont été remises au marchand
+        if (dto.status === ReservationStatus.COMPLETED) {
+          await manager
+            .createQueryBuilder()
+            .update(Payment)
+            .set({ status: PaymentStatus.PAID, paidAt: new Date() })
+            .where('reservation_id = :reservationId', {
+              reservationId: saved.id,
+            })
+            .andWhere('method = :method', { method: PaymentMethod.CASH })
+            .andWhere('status = :pending', {
+              pending: PaymentStatus.PENDING,
+            })
+            .execute();
         }
 
         return saved.id;
@@ -410,6 +452,8 @@ export class ReservationsService {
         );
       }
 
+      await assertCanCancelDelivery(manager, reservation.id);
+
       if (this.canRestoreOfferStock(offer)) {
         offer.quantityAvailable += reservation.quantity;
         if (offer.status === OfferStatus.SOLD_OUT) {
@@ -420,10 +464,10 @@ export class ReservationsService {
 
       // Conserver la réservation dans l'historique
       reservation.status = ReservationStatus.CANCELLED;
-            await assertCanCancelDelivery(manager, reservation.id);
 
       await repository.save(reservation);
-            await cancelDeliveryAndPayment(manager, [reservation.id]);
+
+      await cancelDeliveryAndPayment(manager, [reservation.id]);
     });
   }
 
@@ -454,16 +498,76 @@ export class ReservationsService {
     );
   }
 
-  // 7. Préparer la réponse sans exposer le mot de passe
-  private toResponse(reservation: Reservation) {
+  // 7. Charger le paiement et la livraison de plusieurs réservations
+  private async loadCheckoutDetails(
+    reservationIds: string[],
+  ): Promise<Map<string, CheckoutDetails>> {
+    const details = new Map<string, CheckoutDetails>();
+    for (const id of reservationIds) {
+      details.set(id, { payment: null, delivery: null });
+    }
+    if (reservationIds.length === 0) {
+      return details;
+    }
+
+    // Plusieurs paiements possibles par réservation : on garde le plus récent
+    const payments = await this.dataSource
+      .getRepository(Payment)
+      .createQueryBuilder('payment')
+      .innerJoinAndSelect('payment.reservation', 'reservation')
+      .where('reservation.id IN (:...ids)', { ids: reservationIds })
+      .orderBy('payment.createdAt', 'DESC')
+      .getMany();
+
+    for (const payment of payments) {
+      const entry = details.get(payment.reservation.id);
+      if (entry && entry.payment === null) {
+        entry.payment = {
+          method: payment.method,
+          status: payment.status,
+          amount: Number(payment.amount),
+          paidAt: payment.paidAt,
+        };
+      }
+    }
+
+    const deliveries = await this.dataSource
+      .getRepository(Delivery)
+      .createQueryBuilder('delivery')
+      .innerJoinAndSelect('delivery.reservation', 'reservation')
+      .where('reservation.id IN (:...ids)', { ids: reservationIds })
+      .getMany();
+
+    for (const delivery of deliveries) {
+      const entry = details.get(delivery.reservation.id);
+      if (entry) {
+        entry.delivery = {
+          status: delivery.status,
+          address: delivery.deliveryAddress,
+          fee: Number(delivery.deliveryFee),
+        };
+      }
+    }
+
+    return details;
+  }
+
+  // 8. Préparer la réponse sans exposer le mot de passe
+  private toResponse(
+    reservation: Reservation,
+    details?: CheckoutDetails,
+  ) {
     return {
       id: reservation.id,
       quantity: reservation.quantity,
       unitPrice: Number(reservation.unitPrice),
       totalPrice: Number(reservation.totalPrice),
       status: reservation.status,
-            fulfillmentType: reservation.fulfillmentType,
+      fulfillmentType: reservation.fulfillmentType,
       createdAt: reservation.createdAt,
+
+      payment: details?.payment ?? null,
+      delivery: details?.delivery ?? null,
 
       client: {
         id: reservation.user.id,
