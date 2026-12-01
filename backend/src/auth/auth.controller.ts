@@ -1,24 +1,33 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { AuthUserDto } from './dto/auth-user.dto';
 import { LoginResponseDto } from './dto/login-response.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
-import { Get, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth } from '@nestjs/swagger';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { User } from '../users/user.entity';
-import { ApiForbiddenResponse } from '@nestjs/swagger';
 import { UserRole } from '../users/user-role.enum';
 import { Roles } from './decorators/roles.decorator';
 import { RolesGuard } from './guards/roles.guard';
@@ -28,25 +37,32 @@ import { RolesGuard } from './guards/roles.guard';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  // Plus strict que la limite générale : 10 créations de compte par minute et par IP
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('register')
   @ApiOperation({ summary: 'Créer un compte' })
   @ApiCreatedResponse({ type: AuthUserDto })
   @ApiBadRequestResponse({ description: 'Données invalides' })
   @ApiConflictResponse({ description: 'Email déjà utilisé' })
+  @ApiTooManyRequestsResponse({ description: 'Trop de requêtes, réessayez plus tard' })
   async register(@Body() dto: RegisterDto): Promise<AuthUserDto> {
     return this.authService.register(dto);
   }
 
+  // Contre le bourrage de mots de passe : 10 tentatives par minute et par IP
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Se connecter et obtenir un JWT' })
   @ApiOkResponse({ type: LoginResponseDto })
   @ApiBadRequestResponse({ description: 'Données invalides' })
   @ApiUnauthorizedResponse({ description: 'Email ou mot de passe incorrect' })
+  @ApiTooManyRequestsResponse({ description: 'Trop de tentatives, réessayez plus tard' })
   async login(@Body() dto: LoginDto): Promise<LoginResponseDto> {
     return this.authService.login(dto);
   }
-    @Get('me')
+
+  @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Profil de l’utilisateur connecté' })
@@ -55,7 +71,8 @@ export class AuthController {
   me(@CurrentUser() user: User): AuthUserDto {
     return this.authService.getProfile(user);
   }
-    @Get('merchant-check')
+
+  @Get('merchant-check')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.MERCHANT)
   @ApiBearerAuth()
