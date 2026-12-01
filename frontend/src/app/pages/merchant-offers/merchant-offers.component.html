@@ -1,61 +1,61 @@
-<section class="offers-page">
+<main class="offers-page" aria-labelledby="offers-title">
   <div class="offers-inner">
     <header class="page-heading">
-      <div><p class="eyebrow">MERCHANT WORKSPACE</p><h1>My Offers</h1><p>Manage every offer connected to your shops.</p></div>
-      @if (!loading() && !loadError() && !shopsLoading() && shops().length) { <button type="button" class="button primary-button" (click)="startCreate()">＋ Create offer</button> }
+      <div><p class="eyebrow">MERCHANT WORKSPACE</p><h1 id="offers-title">Your offers,<br><em>beautifully managed.</em></h1><p>Keep every good find ready for customers across your shops.</p></div>
+      @if (!loading() && !loadError() && !shopsLoading() && shops().length) { <button type="button" class="lp-button" (click)="startCreate()"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>Create offer</button> }
     </header>
 
-    @if (shopsError()) { <p class="feedback error" role="alert">Your offers are available, but we could not load shops for creating offers. <button type="button" class="text-button" (click)="load()">Try again</button></p> }
-    @if (pageNotice()) { <p class="feedback success" role="status">{{ pageNotice() }}</p> }
+    @if (shopsError()) { <p class="feedback error" role="alert"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 6v5m0 3h.01M2 10a8 8 0 1 0 16 0 8 8 0 0 0-16 0Z"/></svg><span>Your offers are available, but we could not load shops for creating offers. <button type="button" class="text-button" (click)="load()">Try again</button></span></p> }
+    @if (pageNotice()) { <p class="feedback success" role="status"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>{{ pageNotice() }}</p> }
     @if (formError() && !formVisible()) { <p class="feedback error" role="alert">{{ formError() }}</p> }
 
     @if (loading()) {
-      <div class="state-card" role="status"><span class="spinner"></span><p>Loading your offers…</p></div>
+      <section class="offer-loading" role="status" aria-label="Loading your offers"><span class="sr-only">Loading your offers…</span>@for (item of [1, 2, 3]; track item) { <div class="offer-skeleton" aria-hidden="true"><i></i><div><b></b><i></i><i></i></div></div> }</section>
     } @else if (loadError()) {
-      <div class="state-card" role="alert"><h2>We couldn’t load your offers</h2><p>Check your connection and try again.</p><button type="button" class="button primary-button" (click)="loadOffers()">Try again</button></div>
+      <section class="lp-state state-card" role="alert"><span class="state-icon state-icon--error" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5m0 3h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.8 3h14.8a2 2 0 0 0 1.8-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/></svg></span><p class="eyebrow">OFFER MANAGEMENT</p><h2>We couldn’t load your offers</h2><p>Check your connection and try again.</p><button type="button" class="lp-button" (click)="loadOffers()">Try again</button></section>
     } @else {
-      <section class="offer-list-section" aria-labelledby="offer-list-title">
-        <div class="section-heading"><div><p class="eyebrow">YOUR MERCHANT ACCOUNT</p><h2 id="offer-list-title">Offers across your shops</h2></div>@if (offers().length) { <span class="result-count">{{ filteredOffers().length }} shown</span> }</div>
+      <section class="lp-surface offer-list-section" aria-labelledby="offer-list-title">
+        <div class="section-heading"><div><p class="eyebrow">YOUR MERCHANT ACCOUNT</p><h2 id="offer-list-title">Offers across your shops</h2></div>@if (offers().length) { <span class="result-count" aria-live="polite">{{ filteredOffers().length }} shown</span> }</div>
         @if (offers().length || filter() !== 'all') {
-          <div class="filters">
-            <label class="search-field"><span aria-hidden="true">⌕</span><input aria-label="Search offers" type="search" placeholder="Search title or shop" [ngModel]="search()" (ngModelChange)="search.set($event)" /></label>
+          <div class="filters" role="search">
+            <label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input aria-label="Search offers" type="search" placeholder="Search title or shop" [ngModel]="search()" (ngModelChange)="search.set($event)" /></label>
             <label class="status-filter"><span class="sr-only">Filter by status</span><select [ngModel]="filter()" (ngModelChange)="setFilter($event)"><option value="all">All statuses</option><option value="active">Active</option><option value="sold_out">Sold out</option><option value="expired">Expired</option><option value="cancelled">Cancelled</option></select></label>
           </div>
           @if (filteredOffers().length) {
             <div class="offer-grid">
               @for (offer of filteredOffers(); track offer.id) {
-                <article class="offer-card">
-                  <div class="offer-image">@if (offer.imageUrl) { <img [src]="offer.imageUrl" [alt]="offer.title" /> } @else { <span aria-hidden="true">✦</span> }<span class="status-badge" [class]="'status-badge ' + offer.status">{{ statusLabel(offer.status) }}</span></div>
+                <article class="lp-surface offer-card">
+                  <div class="offer-image">@if (offer.imageUrl) { <img [src]="offer.imageUrl" [alt]="offer.title" /> } @else { <span class="image-fallback" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M37 8C21 9 9 15 9 28c0 6 4 10 10 10C32 38 37 26 37 8Z"/><path d="M6 42c5-11 12-18 23-25"/></svg></span> }<span class="status-badge" [class]="'status-badge ' + offer.status"><i aria-hidden="true"></i>{{ statusLabel(offer.status) }}</span></div>
                   <div class="offer-content"><p class="shop-name">{{ offer.shopName || 'Shop name unavailable' }}</p><h3>{{ offer.title }}</h3>
                     @if (offer.description) { <p class="offer-description">{{ offer.description }}</p> }
                     <div class="price-line"><strong>{{ offer.price | number:'1.2-3' }} TND</strong><del>{{ offer.originalPrice | number:'1.2-3' }} TND</del></div>
                     <dl class="offer-meta"><div><dt>Available</dt><dd>{{ offer.quantityAvailable }}</dd></div><div><dt>Pickup time</dt><dd>{{ offer.pickupTime }}</dd></div><div><dt>Pickup</dt><dd>{{ offer.pickupStart | date:'MMM d, HH:mm' }} – {{ offer.pickupEnd | date:'HH:mm' }}</dd></div><div><dt>Offer type</dt><dd>{{ offer.type === 'surprise_basket' ? 'Surprise basket' : 'Product' }}</dd></div>@if (offer.diet) { <div><dt>Diet</dt><dd>{{ offer.diet }}</dd></div> }<div><dt>Availability</dt><dd>{{ offer.isAvailable ? 'Available' : 'Unavailable' }}</dd></div><div><dt>Created</dt><dd>{{ offer.createdAt | date:'MMM d, yyyy' }}</dd></div></dl>
-                    <div class="card-actions"><button type="button" class="button secondary-button" (click)="startEdit(offer)" [disabled]="saving() || editingLoading()">Edit</button>@if (canCancel(offer)) { <button type="button" class="button cancel-button" (click)="requestCancel(offer)" [disabled]="canceling()">Cancel offer</button> }</div>
+                    <div class="card-actions"><button type="button" class="lp-button lp-button--secondary" (click)="startEdit(offer)" [disabled]="saving() || editingLoading()"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13.5 4.5 2 2M4 16l3.5-.8L16 6.7 13.3 4 4.8 12.5 4 16Z"/></svg>Edit</button>@if (canCancel(offer)) { <button type="button" class="lp-button lp-button--danger" (click)="requestCancel(offer)" [disabled]="canceling()"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12m-10 0 .7 10h6.6L14 6M8 6V4h4v2"/></svg>Cancel offer</button> }</div>
                   </div>
                 </article>
               }
             </div>
-          } @else { <div class="filtered-empty"><h3>{{ filter() === 'all' ? 'No offers match your search' : 'No ' + statusLabel(filter()) + ' offers' }}</h3><p>Change your search or choose another status.</p></div> }
+          } @else { <div class="filtered-empty"><span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></span><h3>{{ filter() === 'all' ? 'No offers match your search' : 'No ' + statusLabel(filter()) + ' offers' }}</h3><p>Change your search or choose another status.</p></div> }
         } @else {
-          <div class="empty-session"><span class="empty-icon" aria-hidden="true">✦</span><h3>No offers yet</h3><p>Offers you create for your shops will appear here and remain available after you return.</p>@if (shops().length) { <button type="button" class="button primary-button" (click)="startCreate()">Create offer</button> } @else if (!shopsLoading() && !shopsError()) { <a class="button primary-button" routerLink="/merchant/shop">Set up My Shop</a> }</div>
+          <div class="empty-session"><span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 5c-8 .3-14 3.2-14 9.7 0 3 2 5 4.8 5C16 19.7 19 13.6 19 5Z"/><path d="M4 21c2.3-5.4 6-9.1 11.3-12"/></svg></span><p class="eyebrow">A FRESH START</p><h3>No offers yet</h3><p>Offers you create for your shops will appear here and remain available after you return.</p>@if (shops().length) { <button type="button" class="lp-button" (click)="startCreate()">Create offer</button> } @else if (!shopsLoading() && !shopsError()) { <a class="lp-button" routerLink="/merchant/shop">Set up My Shop</a> }</div>
         }
       </section>
     }
 
     @if (formVisible()) {
-      <section class="form-card" aria-labelledby="offer-form-title">
-        <div class="form-heading"><div><p class="eyebrow">OFFER DETAILS</p><h2 id="offer-form-title">{{ editingOfferId() ? 'Edit offer' : 'Create offer' }}</h2></div><button type="button" class="close-button" aria-label="Close form" [disabled]="saving()" (click)="closeForm()">×</button></div>
-        <p class="form-intro">Complete the offer details. Pickup start and end must form a future window.</p>
-        @if (formError()) { <p class="feedback error" role="alert">{{ formError() }}</p> }
+      <section class="lp-surface form-card" aria-labelledby="offer-form-title">
+        <div class="form-heading"><div><p class="eyebrow">OFFER DETAILS</p><h2 id="offer-form-title">{{ editingOfferId() ? 'Edit offer' : 'Create offer' }}</h2><p>Build an offer with clear pricing, stock, and pickup details.</p></div><button type="button" class="close-button" aria-label="Close form" [disabled]="saving()" (click)="closeForm()"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
+        @if (formError()) { <p class="feedback error" role="alert"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 6v5m0 3h.01M2 10a8 8 0 1 0 16 0 8 8 0 0 0-16 0Z"/></svg>{{ formError() }}</p> }
         @if (editingLoading()) { <p class="inline-loading" role="status">Checking reservations to calculate total stock capacity…</p> }
         <form #offerForm="ngForm" (ngSubmit)="save()" novalidate>
-          <div class="field-grid">
-            @if (!editingOfferId()) {
-              <label class="field"><span>Shop <b>*</b></span><select name="shopId" [(ngModel)]="formValue.shopId" required><option value="" disabled>Select a shop</option>@for (shop of shops(); track shop.id) { <option [value]="shop.id">{{ shop.name }}</option> }</select></label>
-            } @else { <div class="field"><span>Shop</span><div class="readonly-field">{{ editingShopName() }}</div><small>The offer remains associated with its current shop.</small></div> }
+          <section class="form-section" aria-labelledby="offer-basics-title"><div class="form-section-heading"><span>01</span><div><h3 id="offer-basics-title">Offer basics</h3><p>Choose which shop and what customers will discover.</p></div></div><div class="field-grid">
+            @if (!editingOfferId()) { <label class="field"><span>Shop <b>*</b></span><select name="shopId" [(ngModel)]="formValue.shopId" required><option value="" disabled>Select a shop</option>@for (shop of shops(); track shop.id) { <option [value]="shop.id">{{ shop.name }}</option> }</select></label> }
+            @else { <div class="field"><span>Shop</span><div class="readonly-field">{{ editingShopName() }}</div><small>The offer remains associated with its current shop.</small></div> }
             <label class="field"><span>Offer type <b>*</b></span><select name="type" [(ngModel)]="formValue.type" required><option value="surprise_basket">Surprise basket</option><option value="product">Product</option></select></label>
             <label class="field full-width"><span>Title <b>*</b></span><input name="title" [(ngModel)]="formValue.title" required maxlength="120" [minlength]="editingOfferId() ? 2 : 1" /></label>
             <label class="field full-width"><span>Description</span><textarea name="description" [(ngModel)]="formValue.description" rows="3"></textarea></label>
+          </div></section>
+          <section class="form-section" aria-labelledby="offer-value-title"><div class="form-section-heading"><span>02</span><div><h3 id="offer-value-title">Pricing &amp; availability</h3><p>Set the offer price and the quantity customers can reserve.</p></div></div><div class="field-grid">
             <label class="field"><span>Discounted price (TND) <b>*</b></span><input name="discountedPrice" type="number" min="0.01" step="0.001" required [(ngModel)]="formValue.discountedPrice" /><small>At least 0.01, up to 3 decimal places</small></label>
             <label class="field"><span>Original price (TND) <b>*</b></span><input name="originalPrice" type="number" min="0" step="0.001" required [(ngModel)]="formValue.originalPrice" /><small>Cannot be lower than the discounted price</small></label>
             <label class="field"><span>{{ editingOfferId() ? 'Total capacity' : 'Available quantity' }} <b>*</b></span><input name="quantityAvailable" type="number" min="1" step="1" [required]="!editingOfferId()" [(ngModel)]="formValue.quantityAvailable" [disabled]="editingLoading() || stockEditingUnavailable()" /><small>{{ stockEditingUnavailable() ? 'Reservation totals are unavailable; stock will remain unchanged.' : editingOfferId() ? 'Target total, including reserved and completed units' : 'Positive whole number' }}</small></label>
@@ -63,15 +63,15 @@
             <label class="field"><span>Pickup starts <b>*</b></span><input name="pickupStart" type="datetime-local" required [(ngModel)]="formValue.pickupStart" /></label>
             <label class="field"><span>Pickup ends <b>*</b></span><input name="pickupEnd" type="datetime-local" required [(ngModel)]="formValue.pickupEnd" /></label>
             <label class="field full-width"><span>Image URL</span><input name="imageUrl" type="url" placeholder="https://…" [(ngModel)]="formValue.imageUrl" /><small>Optional; use a valid URL</small></label>
-          </div>
+          </div></section>
           @if (editingOfferId()) { <p class="coordinate-note">Stock edits set the target total capacity. The server subtracts all non-cancelled reservations and rejects totals below committed quantities. If reservation totals failed to load, leave the field blank to keep stock unchanged.</p> }
-          <div class="form-actions"><button type="button" class="button secondary-button" [disabled]="saving()" (click)="closeForm()">Close</button><button type="submit" class="button primary-button" [disabled]="saving() || editingLoading()">{{ saving() ? 'Saving…' : editingOfferId() ? 'Save changes' : 'Create offer' }}</button></div>
+          <div class="form-actions"><button type="button" class="lp-button lp-button--secondary" [disabled]="saving()" (click)="closeForm()">Close</button><button type="submit" class="lp-button" [disabled]="saving() || editingLoading()"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>{{ saving() ? 'Saving…' : editingOfferId() ? 'Save changes' : 'Create offer' }}</button></div>
         </form>
       </section>
     }
 
     @if (offerToCancel(); as offer) {
-      <div class="dialog-backdrop"><section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="cancel-title" aria-describedby="cancel-description"><span class="dialog-icon" aria-hidden="true">!</span><h2 id="cancel-title">Cancel “{{ offer.title }}”?</h2><p id="cancel-description">Customers with pending or confirmed reservations will have those reservations cancelled by the backend. This offer cannot be reactivated by this action.</p>@if (formError()) { <p class="feedback error" role="alert">{{ formError() }}</p> }<div class="form-actions"><button type="button" class="button secondary-button" [disabled]="canceling()" (click)="dismissCancel()">Keep offer</button><button type="button" class="button danger-button" [disabled]="canceling()" (click)="confirmCancel()">{{ canceling() ? 'Cancelling…' : 'Confirm cancellation' }}</button></div></section></div>
+      <div class="dialog-backdrop"><section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="cancel-title" aria-describedby="cancel-description"><span class="dialog-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5m0 3h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.8 3h14.8a2 2 0 0 0 1.8-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/></svg></span><p class="eyebrow">OFFER MANAGEMENT</p><h2 id="cancel-title">Cancel “{{ offer.title }}”?</h2><p id="cancel-description">Customers with pending or confirmed reservations will have those reservations cancelled by the backend. This offer cannot be reactivated by this action.</p>@if (formError()) { <p class="feedback error" role="alert">{{ formError() }}</p> }<div class="form-actions"><button type="button" class="lp-button lp-button--secondary" [disabled]="canceling()" (click)="dismissCancel()">Keep offer</button><button type="button" class="lp-button lp-button--danger" [disabled]="canceling()" (click)="confirmCancel()">{{ canceling() ? 'Cancelling…' : 'Confirm cancellation' }}</button></div></section></div>
     }
   </div>
-</section>
+</main>

@@ -96,6 +96,6 @@ test('courier accepts, picks up, and completes a delivery', async ({ page }) => 
   await expect(page.getByText('Picked up', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Confirm delivery' }).click();
   await page.locator('ion-alert button.alert-button-role-confirm').click();
-  await expect(page.locator('app-courier-mine').getByRole('status')).toContainText('Delivery completed.');
+  await expect(page.locator('app-courier-mine .feedback.success')).toHaveText('Delivery completed.');
   await expect(page.locator('.delivery-card .status-badge')).toHaveText('Delivered');
 });

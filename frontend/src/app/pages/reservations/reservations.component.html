@@ -1,19 +1,27 @@
 <main class="reservations-page" aria-labelledby="reservations-title">
   <header class="page-heading">
-    <p class="eyebrow">YOUR LATE PLATE JOURNEY</p>
-    <h1 id="reservations-title">My <em>Reservations</em></h1>
-    <p>Keep track of the good food you’ve saved and manage upcoming pickups.</p>
+    <div class="heading-copy">
+      <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 5c-8 .3-14 3.2-14 9.7 0 3 2 5 4.8 5C16 19.7 19 13.6 19 5Z"/><path d="M4 21c2.3-5.4 6-9.1 11.3-12"/></svg></span> YOUR LATE PLATE JOURNEY</p>
+      <h1 id="reservations-title">Good things,<br><em>coming your way.</em></h1>
+      <p>Keep track of the good food you’ve saved and manage your upcoming pickups and deliveries.</p>
+    </div>
+    @if (!isLoading() && !loadError() && reservations().length) {
+      <div class="reservation-count" aria-live="polite"><strong>{{ reservations().length }}</strong><span>{{ reservations().length === 1 ? 'reservation' : 'reservations' }}<small>in your account</small></span></div>
+    }
   </header>
 
   @if (isLoading()) {
-    <div class="loading-state" role="status"><span class="loader" aria-hidden="true"></span>Loading your reservations…</div>
+    <section class="loading-list" role="status" aria-label="Loading your reservations">
+      <span class="sr-only">Loading your reservations…</span>
+      @for (item of [1, 2]; track item) { <div class="reservation-skeleton" aria-hidden="true"><span></span><div><i></i><b></b><i></i><i></i></div></div> }
+    </section>
   } @else if (loadError(); as message) {
-    <section class="message-state" role="alert">
-      <span class="state-icon" aria-hidden="true">!</span>
-      <p class="eyebrow">TEMPORARILY UNAVAILABLE</p>
+    <section class="lp-state message-state" role="alert">
+      <span class="state-icon state-icon--error" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5m0 3h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.8 3h14.8a2 2 0 0 0 1.8-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/></svg></span>
+      <p class="eyebrow">A SMALL PAUSE</p>
       <h2>Your reservations could not load.</h2>
       <p>{{ message }}</p>
-      <button class="primary-button" type="button" (click)="loadReservations()">Try again</button>
+      <button class="lp-button" type="button" (click)="loadReservations()">Try again</button>
     </section>
   } @else if (reservations().length) {
     <nav class="filter-tabs" aria-label="Filter reservations">
@@ -28,80 +36,61 @@
       <section class="reservation-list" aria-label="Reservations">
         @for (reservation of filteredReservations(); track reservation.id) {
           <article class="reservation-card">
-            <div class="offer-mark" aria-hidden="true"><span>LP</span><i></i></div>
+            <div class="offer-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M37 8C21 9 9 15 9 28c0 6 4 10 10 10C32 38 37 26 37 8Z"/><path d="M6 42c5-11 12-18 23-25"/></svg></div>
             <div class="reservation-content">
               <div class="card-topline">
-                <span class="reservation-reference">REF {{ reservation.id | slice:0:8 }}</span>
-                <span class="status-badge" [class]="'status-badge status-' + reservation.status.toLowerCase()">{{ statusLabel(reservation.status) }}</span>
+                <span class="reservation-reference">RESERVATION · {{ reservation.id | slice:0:8 }}</span>
+                <span class="status-badge" [class]="'status-badge status-' + reservation.status.toLowerCase()"><span aria-hidden="true"></span>{{ statusLabel(reservation.status) }}</span>
               </div>
               <div class="offer-heading">
-                <div>
+                <div class="offer-title-group">
                   <h2>{{ reservation.offer.title }}</h2>
-                  <p class="shop-name"><span aria-hidden="true">⌖</span> {{ reservation.offer.shop.name }}</p>
+                  <p class="shop-name"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h14l-1 9H4L3 8Zm0 0 2-5h10l2 5M7 8v9m6-9v9"/></svg>{{ reservation.offer.shop.name }}</p>
                 </div>
                 <p class="price">{{ reservation.totalPrice | currency:'TND':'symbol':'1.0-3' }} <small>basket</small></p>
               </div>
+
               <div class="details-row">
                 <div><span class="detail-label">PICKUP WINDOW</span><strong>{{ reservation.offer.pickupStart | date:'EEE, d MMM' }}</strong><span>{{ reservation.offer.pickupStart | date:'shortTime' }} – {{ reservation.offer.pickupEnd | date:'shortTime' }}</span></div>
                 <div><span class="detail-label">QUANTITY</span><strong>{{ reservation.quantity }} {{ reservation.quantity === 1 ? 'item' : 'items' }}</strong><span>{{ reservation.unitPrice | number:'1.2-2' }} each</span></div>
                 <div><span class="detail-label">RESERVED ON</span><strong>{{ reservation.createdAt | date:'d MMM yyyy' }}</strong><span>{{ reservation.createdAt | date:'shortTime' }}</span></div>
               </div>
+
               <section class="checkout-details" aria-label="Fulfillment and payment details">
-                <div class="checkout-heading">
-                  <h3>Fulfillment</h3>
-                  <span class="fulfillment-badge">{{ reservation.fulfillmentType === 'delivery' ? 'Delivery' : 'Pickup' }}</span>
-                </div>
-                @if (reservation.fulfillmentType === 'delivery') {
-                  @if (reservation.delivery; as delivery) {
-                    <div class="delivery-info">
-                      <div class="delivery-status-line">
-                        <strong>Delivery status</strong>
-                        <span class="delivery-badge" [class]="'delivery-badge delivery-' + delivery.status">{{ deliveryStatusLabel(delivery.status) }}</span>
-                      </div>
-                      @if (delivery.status === 'cancelled') {
-                        <p class="progress-note">Delivery cancelled</p>
-                      } @else {
+                <div class="fulfillment-info">
+                  <div class="checkout-heading"><h3>{{ reservation.fulfillmentType === 'delivery' ? 'Delivery' : 'Pickup' }}</h3><span class="fulfillment-badge">{{ reservation.fulfillmentType === 'delivery' ? 'Delivery' : 'Pickup' }}</span></div>
+                  @if (reservation.fulfillmentType === 'delivery') {
+                    @if (reservation.delivery; as delivery) {
+                      <div class="delivery-status-line"><strong>Delivery status</strong><span class="delivery-badge" [class]="'delivery-badge delivery-' + delivery.status">{{ deliveryStatusLabel(delivery.status) }}</span></div>
+                      @if (delivery.status === 'cancelled') { <p class="progress-note">Delivery cancelled</p> }
+                      @else {
                         <ol class="delivery-progress" [attr.aria-label]="'Delivery progress: ' + deliveryStatusLabel(delivery.status)">
-                          @for (step of deliverySteps; track step; let index = $index) {
-                            <li [class.reached]="index <= deliveryStepIndex(delivery.status)" [class.current]="step === delivery.status" [attr.aria-current]="step === delivery.status ? 'step' : null">{{ deliveryStatusLabel(step) }}</li>
-                          }
+                          @for (step of deliverySteps; track step; let index = $index) { <li [class.reached]="index <= deliveryStepIndex(delivery.status)" [class.current]="step === delivery.status" [attr.aria-current]="step === delivery.status ? 'step' : null">{{ deliveryStatusLabel(step) }}</li> }
                         </ol>
                       }
-                      <p class="delivery-address"><strong>Address:</strong> {{ delivery.address }}</p>
-                    </div>
-                  } @else {
-                    <p class="detail-unavailable">Delivery details are not available.</p>
-                  }
-                } @else {
-                  <p class="pickup-note">No delivery is required for this pickup reservation.</p>
-                }
+                      <p class="delivery-address"><strong>Address</strong>{{ delivery.address }}</p>
+                    } @else { <p class="detail-unavailable">Delivery details are not available.</p> }
+                  } @else { <p class="pickup-note">No delivery is required for this pickup reservation.</p> }
+                </div>
                 <div class="payment-info">
-                  <h3>Payment</h3>
+                  <div class="checkout-heading"><h3>Payment</h3></div>
                   @if (reservation.payment; as payment) {
-                    <div class="payment-status-line">
-                      <span>{{ payment.method === 'cash' ? 'Cash' : 'Card' }}</span>
-                      <span class="payment-badge" [class]="'payment-badge payment-' + payment.status">{{ paymentStatusLabel(payment.status) }}</span>
-                    </div>
-                    @if (payment.paidAt) { <p class="paid-date">Paid {{ payment.paidAt | date:'d MMM yyyy, shortTime' }}</p> }
-                  } @else {
-                    <p class="detail-unavailable">Payment details are not available.</p>
-                  }
+                    <div class="payment-status-line"><span>{{ payment.method === 'cash' ? 'Cash' : 'Card' }}</span><span class="payment-badge" [class]="'payment-badge payment-' + payment.status">{{ paymentStatusLabel(payment.status) }}</span></div>
+                    @if (payment.paidAt) { <p class="paid-date">Paid {{ payment.paidAt | date:'d MMM yyyy, h:mm a' }}</p> }
+                  } @else { <p class="detail-unavailable">Payment details are not available.</p> }
                 </div>
                 <dl class="amount-summary">
                   <div><dt>Basket price</dt><dd>{{ reservation.totalPrice | currency:'TND':'symbol':'1.0-3' }}</dd></div>
-                  @if (reservation.fulfillmentType === 'delivery') {
-                    <div><dt>Delivery fee</dt><dd>@if (reservation.delivery; as delivery) { {{ delivery.fee | currency:'TND':'symbol':'1.0-3' }} } @else { Not available }</dd></div>
-                  }
+                  @if (reservation.fulfillmentType === 'delivery') { <div><dt>Delivery fee</dt><dd>@if (reservation.delivery; as delivery) { {{ delivery.fee | currency:'TND':'symbol':'1.0-3' }} } @else { Not available }</dd></div> }
                   <div class="amount-total"><dt>Total payment</dt><dd>@if (reservation.payment; as payment) { {{ payment.amount | currency:'TND':'symbol':'1.0-3' }} } @else { Not available }</dd></div>
                 </dl>
               </section>
+
               <div class="card-footer">
-                <a [routerLink]="['/offers', reservation.offer.id]">View offer <span aria-hidden="true">↗</span></a>
+                <a class="view-offer" [routerLink]="['/offers', reservation.offer.id]">View offer <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-5-6 6 6-6 6"/></svg></a>
                 @if (cancellationErrors()[reservation.id]; as cancelError) { <p class="cancel-error" role="alert">{{ cancelError }}</p> }
                 @if (isCancelable(reservation.status)) {
-                  <button class="cancel-button" type="button" [disabled]="cancellingIds().has(reservation.id)" (click)="confirmCancellation(reservation)">
-                    {{ cancellingIds().has(reservation.id) ? 'Cancelling…' : 'Cancel reservation' }}
-                  </button>
+                  <button class="cancel-button" type="button" [disabled]="cancellingIds().has(reservation.id)" (click)="confirmCancellation(reservation)">{{ cancellingIds().has(reservation.id) ? 'Cancelling…' : 'Cancel reservation' }}</button>
                 }
               </div>
             </div>
@@ -109,20 +98,19 @@
         }
       </section>
     } @else {
-      <section class="message-state filtered-empty">
-        <span class="state-icon" aria-hidden="true">✦</span>
-        <h2>No {{ filter() }} reservations</h2>
+      <section class="lp-state message-state filtered-empty">
+        <span class="state-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></span>
+        <p class="eyebrow">YOUR RESERVATION HISTORY</p><h2>No {{ filter() }} reservations</h2>
         <p>Try another filter to see the rest of your reservation history.</p>
         <button class="text-button" type="button" (click)="filter.set('all')">Show all reservations</button>
       </section>
     }
   } @else {
-    <section class="message-state">
-      <span class="state-icon" aria-hidden="true">✦</span>
-      <p class="eyebrow">A GOOD PLACE TO START</p>
-      <h2>Your saved pickups will appear here.</h2>
+    <section class="lp-state message-state empty-state">
+      <span class="state-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 5c-8 .3-14 3.2-14 9.7 0 3 2 5 4.8 5C16 19.7 19 13.6 19 5Z"/><path d="M4 21c2.3-5.4 6-9.1 11.3-12"/></svg></span>
+      <p class="eyebrow">A GOOD PLACE TO START</p><h2>Your saved pickups will appear here.</h2>
       <p>Explore local offers and reserve something delicious before it goes.</p>
-      <a class="primary-button" routerLink="/explore">Explore offers <span aria-hidden="true">↗</span></a>
+      <a class="lp-button" routerLink="/explore">Explore offers <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-5-6 6 6-6 6"/></svg></a>
     </section>
   }
 </main>

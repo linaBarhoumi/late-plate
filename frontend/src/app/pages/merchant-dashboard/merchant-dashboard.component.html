@@ -1,52 +1,55 @@
-<section class="dashboard">
+<main class="dashboard" aria-labelledby="dashboard-title">
   <div class="dashboard-inner">
     @if (loading()) {
-      <div class="state-card" role="status"><span class="spinner"></span><p>Loading your merchant dashboard…</p></div>
+      <section class="state-card" role="status"><span class="spinner" aria-hidden="true"></span><p>Loading your merchant dashboard…</p></section>
     } @else if (error()) {
-      <div class="state-card error-state" role="alert"><h1>We couldn’t load your dashboard</h1><p>Please check your connection and try again.</p><button type="button" class="button button-primary" (click)="load()">Try again</button></div>
+      <section class="state-card error-state" role="alert"><span class="state-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5m0 3h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.8 3h14.8a2 2 0 0 0 1.8-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/></svg></span><p class="eyebrow">MERCHANT WORKSPACE</p><h1>We couldn’t load your dashboard</h1><p>Please check your connection and try again.</p><button type="button" class="lp-button" (click)="load()">Try again</button></section>
     } @else {
       <header class="welcome">
-        <div><p class="eyebrow">MERCHANT WORKSPACE</p><h1>Welcome{{ shop() ? ', ' + shop()!.name : '' }}</h1><p>Keep track of your shop’s reservations and daily activity.</p></div>
-        <a class="button button-primary" routerLink="/merchant/offers" aria-label="Create offer">＋ Create offer</a>
+        <div><p class="eyebrow"><span class="brand-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 5c-8 .3-14 3.2-14 9.7 0 3 2 5 4.8 5C16 19.7 19 13.6 19 5Z"/><path d="M4 21c2.3-5.4 6-9.1 11.3-12"/></svg></span> MERCHANT WORKSPACE</p><h1 id="dashboard-title">Welcome{{ shop() ? ', ' + shop()!.name : '' }}</h1><p>Here’s what’s happening across your shop today.</p></div>
+        <a class="lp-button create-button" routerLink="/merchant/offers" aria-label="Create offer"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>Create offer</a>
       </header>
 
       @if (!shop()) {
-        <section class="notice-card" aria-label="Shop setup needed"><div class="notice-icon">⌂</div><div><h2>Your shop isn’t linked yet</h2><p>Create or manage your shop from My Shop to start building your merchant presence.</p></div><a class="button button-secondary" routerLink="/merchant/shop">Go to My Shop</a></section>
+        <section class="notice-card" aria-label="Shop setup needed"><span class="notice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10h18l-1.5 10h-15L3 10Zm0 0 2-6h14l2 6M8 10v10m8-10v10"/></svg></span><div><p class="eyebrow">ONE MORE STEP</p><h2>Your shop isn’t linked yet</h2><p>Create or manage your shop from My Shop to start building your merchant presence.</p></div><a class="lp-button lp-button--secondary" routerLink="/merchant/shop">Go to My Shop</a></section>
       }
 
-      <section class="stats" aria-label="Merchant overview">
+      <section class="metrics-section" aria-labelledby="metrics-title">
+        <div class="section-heading"><div><p class="eyebrow">A QUICK LOOK</p><h2 id="metrics-title">Your business at a glance</h2></div><span class="live-label"><i aria-hidden="true"></i> Account overview</span></div>
         @if (dashboardLoading()) { <p role="status" class="dashboard-status">Refreshing merchant overview…</p> }
         @if (dashboardError()) { <div role="alert" class="dashboard-status dashboard-status--error">Overview metrics could not load. <button type="button" class="text-button" (click)="loadDashboard()">Retry</button></div> }
-        <article class="stat-card"><span class="stat-icon green">↗</span><div><p>Pending reservations</p><strong>{{ dashboard().pendingReservations }}</strong><small>Awaiting confirmation</small></div></article>
-        <article class="stat-card"><span class="stat-icon peach">↗</span><div><p>Confirmed reservations</p><strong>{{ dashboard().confirmedReservations }}</strong><small>To prepare</small></div></article>
-        <article class="stat-card"><span class="stat-icon peach">✓</span><div><p>Completed reservations</p><strong>{{ dashboard().completedReservations }}</strong><small>All time</small></div></article>
-        <article class="stat-card"><span class="stat-icon neutral">◷</span><div><p>Active offers</p><strong>{{ dashboard().activeOffers }}</strong><small>Available to customers</small></div></article>
-        <article class="stat-card"><span class="stat-icon green">✳</span><div><p>Units saved</p><strong>{{ dashboard().unitsSaved }}</strong><small>From completed reservations</small></div></article>
-        <article class="stat-card"><span class="stat-icon peach">TND</span><div><p>Revenue</p><strong>{{ dashboard().revenue | currency:'TND':'symbol':'1.0-3' }}</strong><small>Completed reservations</small></div></article>
+        <div class="stats">
+          <article class="stat-card"><span class="stat-icon sage" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4h10l2 3v13H5V7l2-3Zm-2 5h14M9 13h6m-6 3h4"/></svg></span><div><p>Pending reservations</p><strong>{{ dashboard().pendingReservations }}</strong><small>Awaiting confirmation</small></div></article>
+          <article class="stat-card"><span class="stat-icon coral" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></span><div><p>Confirmed reservations</p><strong>{{ dashboard().confirmedReservations }}</strong><small>To prepare</small></div></article>
+          <article class="stat-card"><span class="stat-icon sage" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/><circle cx="12" cy="12" r="9"/></svg></span><div><p>Completed reservations</p><strong>{{ dashboard().completedReservations }}</strong><small>All time</small></div></article>
+          <article class="stat-card"><span class="stat-icon oat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM7 7V4h10v3m-7 5h4"/></svg></span><div><p>Active offers</p><strong>{{ dashboard().activeOffers }}</strong><small>Available to customers</small></div></article>
+          <article class="stat-card"><span class="stat-icon sage" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 5c-8 .3-14 3.2-14 9.7 0 3 2 5 4.8 5C16 19.7 19 13.6 19 5Z"/><path d="M4 21c2.3-5.4 6-9.1 11.3-12"/></svg></span><div><p>Units saved</p><strong>{{ dashboard().unitsSaved }}</strong><small>From completed reservations</small></div></article>
+          <article class="stat-card"><span class="stat-icon coral currency-icon" aria-hidden="true">TND</span><div><p>Revenue</p><strong>{{ dashboard().revenue | currency:'TND':'symbol':'1.0-3' }}</strong><small>Completed reservations</small></div></article>
+        </div>
       </section>
 
       <div class="content-grid">
-        <section class="panel activity-panel">
-          <div class="panel-heading"><div><p class="eyebrow">YOUR LATEST ORDERS</p><h2>Recent reservations</h2></div><a routerLink="/merchant/reservations">View all <span aria-hidden="true">→</span></a></div>
+        <section class="panel activity-panel" aria-labelledby="recent-title">
+          <div class="panel-heading"><div><p class="eyebrow">YOUR LATEST ORDERS</p><h2 id="recent-title">Recent reservations</h2></div><a routerLink="/merchant/reservations">View all <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-5-6 6 6-6 6"/></svg></a></div>
           @if (recentReservations().length) {
             <div class="activity-list">
               @for (reservation of recentReservations(); track reservation.id) {
-                <article class="activity-item"><div class="activity-mark">{{ reservation.client.fullName.slice(0, 1) || 'C' }}</div><div class="activity-copy"><strong>{{ reservation.client.fullName }}</strong><p>{{ reservation.quantity }} reserved · {{ reservation.offer.title }}</p><small>{{ reservation.createdAt | date:'medium' }}</small></div><span class="status" [class.pending]="reservation.status === 'PENDING'" [class.confirmed]="reservation.status === 'CONFIRMED'" [class.completed]="reservation.status === 'COMPLETED'" [class.cancelled]="reservation.status === 'CANCELLED'">{{ reservation.status | lowercase }}</span></article>
+                <article class="activity-item"><div class="activity-mark" aria-hidden="true">{{ reservation.client.fullName.slice(0, 1) || 'C' }}</div><div class="activity-copy"><strong>{{ reservation.client.fullName }}</strong><p>{{ reservation.quantity }} reserved · {{ reservation.offer.title }}</p><small>{{ reservation.createdAt | date:'medium' }}</small></div><span class="status" [class.pending]="reservation.status === 'PENDING'" [class.confirmed]="reservation.status === 'CONFIRMED'" [class.completed]="reservation.status === 'COMPLETED'" [class.cancelled]="reservation.status === 'CANCELLED'">{{ reservation.status | lowercase }}</span></article>
               }
             </div>
           } @else {
-            <div class="empty-activity"><span>✦</span><h3>No reservations yet</h3><p>New customer reservations for your shop will appear here.</p></div>
+            <div class="empty-activity"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 5c-8 .3-14 3.2-14 9.7 0 3 2 5 4.8 5C16 19.7 19 13.6 19 5Z"/><path d="M4 21c2.3-5.4 6-9.1 11.3-12"/></svg></span><h3>No reservations yet</h3><p>New customer reservations for your shop will appear here.</p></div>
           }
         </section>
 
-        <aside class="panel shop-panel"><p class="eyebrow">YOUR BUSINESS</p><h2>{{ shop() ? shop()!.name : 'Shop profile' }}</h2>
-          @if (shop()) { <p class="shop-address">{{ shop()!.address }}</p><p class="shop-category">{{ shop()!.category || 'Category not set' }}</p> }
+        <aside class="panel shop-panel" aria-label="Business shortcuts"><p class="eyebrow">YOUR BUSINESS</p><h2>{{ shop() ? shop()!.name : 'Shop profile' }}</h2>
+          @if (shop()) { <p class="shop-address">{{ shop()!.address }}</p><span class="shop-category">{{ shop()!.category || 'Category not set' }}</span> }
           @else { <p class="shop-address">Set up a shop to start managing your Late Plate presence.</p> }
-          <a class="text-action" routerLink="/merchant/shop">Manage shop <span aria-hidden="true">→</span></a>
-          <div class="quick-actions"><p class="eyebrow">QUICK ACTIONS</p><a routerLink="/merchant/offers">Manage offers <span>→</span></a><a routerLink="/merchant/reservations">Incoming reservations <span>→</span></a></div>
+          <a class="text-action" routerLink="/merchant/shop">Manage shop <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-5-6 6 6-6 6"/></svg></a>
+          <div class="quick-actions"><p class="eyebrow">QUICK ACTIONS</p><a routerLink="/merchant/offers">Manage offers <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-5-6 6 6-6 6"/></svg></a><a routerLink="/merchant/reservations">Incoming reservations <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-5-6 6 6-6 6"/></svg></a></div>
         </aside>
       </div>
       <p class="data-note">Reservation totals and activity are loaded from your authenticated merchant account.</p>
     }
   </div>
-</section>
+</main>
