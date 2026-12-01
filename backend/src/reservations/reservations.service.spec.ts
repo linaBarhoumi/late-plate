@@ -14,6 +14,7 @@ import { Reservation } from './reservation.entity';
 import { ReservationStatus } from './reservation-status.enum';
 import { ReservationsService } from './reservations.service';
 
+
 // Faux QueryBuilder : toutes les méthodes de chaînage renvoient le builder,
 // seules getOne / getMany / execute renvoient une valeur.
 function createBuilder(results: { getOne?: unknown; getMany?: unknown[] } = {}) {
@@ -162,6 +163,11 @@ describe('ReservationsService stock handling', () => {
     expect(reservationsRepository.save).toHaveBeenCalledWith(
       expect.objectContaining({ quantity: 2, status: ReservationStatus.PENDING }),
     );
+    expect(reservationsRepository.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        pickupCode: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+      }),
+    );
     // Retrait en magasin payé en espèces par défaut : pas de livraison
     expect(deliveriesRepository.save).not.toHaveBeenCalled();
     expect(paymentsRepository.save).toHaveBeenCalledWith(
@@ -255,6 +261,9 @@ describe('ReservationsService stock handling', () => {
           deliveryFee: '3.000',
           status: DeliveryStatus.REQUESTED,
         }),
+      );
+      expect(reservationsRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ pickupCode: null }),
       );
       expect(paymentsRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -610,29 +619,22 @@ describe('ReservationsService stock handling', () => {
 
     const merchantUser = { id: 'merchant-id', role: UserRole.MERCHANT } as User;
 
-    it('marks the cash payment as paid when a pickup is completed', async () => {
+    it('requires the pickup QR token instead of allowing manual completion', async () => {
       const { offer, lockedReservation, reservationsRepository } =
         completionFixtures(FulfillmentType.PICKUP);
       const { service, writeBuilder } = setup({ offer, reservationsRepository });
 
-      await service.updateStatus(
-        'reservation-id',
-        { status: ReservationStatus.COMPLETED },
-        merchantUser,
-      );
+      await expect(
+        service.updateStatus(
+          'reservation-id',
+          { status: ReservationStatus.COMPLETED },
+          merchantUser,
+        ),
+      ).rejects.toThrow('QR code');
 
-      expect(lockedReservation.status).toBe(ReservationStatus.COMPLETED);
-      expect(writeBuilder.methods.set).toHaveBeenCalledWith(
-        expect.objectContaining({
-          status: PaymentStatus.PAID,
-          paidAt: expect.any(Date),
-        }),
-      );
-      expect(writeBuilder.methods.andWhere).toHaveBeenCalledWith(
-        'method = :method',
-        { method: PaymentMethod.CASH },
-      );
-      expect(writeBuilder.terminals.execute).toHaveBeenCalledTimes(1);
+      expect(lockedReservation.status).toBe(ReservationStatus.CONFIRMED);
+      expect(reservationsRepository.save).not.toHaveBeenCalled();
+      expect(writeBuilder.terminals.execute).not.toHaveBeenCalled();
     });
 
     it('does not let the merchant complete a delivery reservation', async () => {

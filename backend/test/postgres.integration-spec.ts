@@ -11,6 +11,8 @@ import { OfferType } from '../src/offers/offer-type.enum';
 import { OffersService } from '../src/offers/offers.service';
 import { OffersExpiryService } from '../src/offers/offers-expiry.service';
 import { Reservation } from '../src/reservations/reservation.entity';
+import { Delivery } from '../src/deliveries/delivery.entity';
+import { Payment } from '../src/payments/payment.entity';
 import { ReservationStatus } from '../src/reservations/reservation-status.enum';
 import { ReservationsService } from '../src/reservations/reservations.service';
 import { EnableRequiredExtensions1795300000000 } from '../src/migrations/1795300000000-EnableRequiredExtensions';
@@ -18,6 +20,9 @@ import { CreateUsersAndShops1795381049635 } from '../src/migrations/179538104963
 import { CreateOffers1795422195507 } from '../src/migrations/1795422195507-CreateOffers';
 import { CreateReservations1795422195508 } from '../src/migrations/1795422195508-CreateReservations';
 import { CreateFavorites1795562727331 } from '../src/migrations/1795562727331-CreateFavorites';
+import { AddDeliveriesAndPayments1796036528011 } from '../src/migrations/1796036528011-AddDeliveriesAndPayments';
+import { AddPickupCodeToReservations1796151000000 } from '../src/migrations/1796151000000-AddPickupCodeToReservations';
+import { UpgradePickupCodeForQr1796240000000 } from '../src/migrations/1796240000000-UpgradePickupCodeForQr';
 
 jest.setTimeout(120_000);
 
@@ -27,6 +32,9 @@ const migrationClasses = [
   CreateOffers1795422195507,
   CreateReservations1795422195508,
   CreateFavorites1795562727331,
+  AddDeliveriesAndPayments1796036528011,
+  AddPickupCodeToReservations1796151000000,
+  UpgradePickupCodeForQr1796240000000,
 ];
 const migrationNames = [
   'EnableRequiredExtensions1795300000000',
@@ -34,6 +42,9 @@ const migrationNames = [
   'CreateOffers1795422195507',
   'CreateReservations1795422195508',
   'CreateFavorites1795562727331',
+  'AddDeliveriesAndPayments1796036528011',
+  'AddPickupCodeToReservations1796151000000',
+  'UpgradePickupCodeForQr1796240000000',
 ];
 
 describe('isolated PostgreSQL integration', () => {
@@ -155,7 +166,7 @@ describe('isolated PostgreSQL integration', () => {
         options: '-c search_path=public,extensions',
         max: 10,
       },
-      entities: [User, Shop, Offer, Reservation],
+      entities: [User, Shop, Offer, Reservation, Delivery, Payment],
       migrations: migrationClasses,
       migrationsTableName: 'integration_migrations',
       migrationsRun: false,
@@ -350,7 +361,7 @@ describe('isolated PostgreSQL integration', () => {
     offer: Offer,
     client: User,
     quantity = 1,
-  ): Promise<{ id: string; status: ReservationStatus }> {
+  ): Promise<{ id: string; status: ReservationStatus; pickupCode: string | null }> {
     const result = await reservationsService.create(
       { offerId: offer.id, quantity },
       client,
@@ -508,9 +519,8 @@ describe('isolated PostgreSQL integration', () => {
       { status: ReservationStatus.CONFIRMED },
       merchant,
     );
-    await reservationsService.updateStatus(
-      completed.id,
-      { status: ReservationStatus.COMPLETED },
+    await reservationsService.validatePickupQrCode(
+      { qrToken: completed.pickupCode! },
       merchant,
     );
     await reservationsService.updateStatus(
