@@ -1,4 +1,3 @@
-
 import {
   Controller,
   Get,
@@ -23,12 +22,19 @@ import {
   ApiBadRequestResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiConflictResponse,
+  ApiParam,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
+
+import { Throttle } from '@nestjs/throttler';
 
 import { ReservationsService } from './reservations.service';
 
 import { CreateReservationDto } from './dto/create-reservation.dto';
 import { UpdateReservationStatusDto } from './dto/update-reservation-status.dto';
+import { ValidatePickupQrCodeDto } from './dto/validate-pickup-qr-code.dto';
+import { PickupQrCodeResponseDto } from './dto/pickup-qr-code-response.dto';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -83,6 +89,47 @@ export class ReservationsController {
     return this.reservationsService.findAll(user);
   }
 
+  // Le QR est consultable uniquement par le client propriétaire.
+  @Get(':id/qrcode')
+  @Roles(UserRole.CLIENT)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Obtenir le QR code de retrait de sa réservation',
+  })
+  @ApiParam({ name: 'id', description: 'Identifiant de la réservation' })
+  @ApiOkResponse({ type: PickupQrCodeResponseDto })
+  @ApiBadRequestResponse({ description: 'La réservation est en livraison' })
+  @ApiForbiddenResponse({ description: 'La réservation appartient à un autre client' })
+  @ApiNotFoundResponse()
+  @ApiConflictResponse({ description: 'Le retrait est annulé ou déjà terminé' })
+  async getPickupQrCode(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: User,
+  ) {
+    return this.reservationsService.getPickupQrCode(id, user);
+  }
+
+  // Le jeton du QR, et non l'identifiant de réservation, sert de preuve.
+  @Post('validate-qrcode')
+  @Roles(UserRole.MERCHANT)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Valider le retrait avec le QR code du client',
+    description: 'Le jeton est consommé par la transition atomique vers COMPLETED.',
+  })
+  @ApiOkResponse({ description: 'Retrait validé, réservation terminée' })
+  @ApiBadRequestResponse({ description: 'Jeton invalide ou réservation en livraison' })
+  @ApiForbiddenResponse({ description: 'Seul un commerçant peut valider le retrait' })
+  @ApiNotFoundResponse({ description: 'QR inconnu ou appartenant à une autre boutique' })
+  @ApiConflictResponse({ description: 'Réservation non confirmée ou QR déjà utilisé' })
+  @ApiTooManyRequestsResponse({ description: 'Trop de requêtes' })
+  async validatePickupQrCode(
+    @Body() dto: ValidatePickupQrCodeDto,
+    @CurrentUser() user: User,
+  ) {
+    return this.reservationsService.validatePickupQrCode(dto, user);
+  }
+
   // 3. Consulter une réservation précise
   @Get(':id')
   @Roles(
@@ -109,6 +156,7 @@ export class ReservationsController {
   })
   @ApiOkResponse()
   @ApiBadRequestResponse()
+  @ApiConflictResponse()
   @ApiForbiddenResponse()
   @ApiNotFoundResponse()
   async updateStatus(
