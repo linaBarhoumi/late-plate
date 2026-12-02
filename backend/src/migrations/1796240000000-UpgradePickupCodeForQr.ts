@@ -11,7 +11,7 @@ export class UpgradePickupCodeForQr1796240000000
       `ALTER TABLE "reservations" ALTER COLUMN "pickup_code" TYPE character varying(64)`,
     );
     await queryRunner.query(
-      `ALTER TABLE "reservations" ADD "picked_up_at" TIMESTAMP WITH TIME ZONE`,
+            `ALTER TABLE "reservations" ADD COLUMN IF NOT EXISTS "picked_up_at" TIMESTAMP WITH TIME ZONE`,
     );
 
     // Remplacer les anciens codes courts. Les livraisons n'ont pas de QR de retrait.
