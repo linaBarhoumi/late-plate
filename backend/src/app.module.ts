@@ -16,7 +16,7 @@ import { FavoritesModule } from './favorites/favorites.module';
 import { createDatabaseConnectionOptions } from './database/database.config';
 import { MerchantModule } from './merchant/merchant.module';
 import { DeliveriesModule } from './deliveries/deliveries.module';
-
+import { AdminModule } from './admin/admin.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -49,6 +49,7 @@ import { DeliveriesModule } from './deliveries/deliveries.module';
     ScheduleModule.forRoot(),
     MerchantModule,
     DeliveriesModule,
+        AdminModule,
   ],
   controllers: [AppController],
   providers: [
