@@ -1,0 +1,63 @@
+<main class="aubergine-prototype" aria-labelledby="prototype-title">
+  <a class="prototype-back" routerLink="/home"><span aria-hidden="true">←</span> Late Plate</a>
+
+  <section class="prototype-intro">
+    <p class="prototype-eyebrow"><span aria-hidden="true"></span> A 3D FOOD STUDY · 01</p>
+    <h1 id="prototype-title">Aubergine,<br /><em>turned in the light.</em></h1>
+    <p class="prototype-deck">
+      A living study in deep plum skin, soft highlights and the quiet architecture of a calyx.
+    </p>
+  </section>
+
+  <section class="prototype-workbench" aria-label="Interactive aubergine model">
+    <div class="scene-frame">
+      @if (webglUnavailable()) {
+        <div class="webgl-fallback" role="alert">
+          <span aria-hidden="true">◌</span>
+          <h2>This study needs WebGL.</h2>
+          <p>Enable hardware acceleration or open the prototype in a browser with WebGL support.</p>
+        </div>
+      } @else {
+        <canvas
+          #sceneCanvas
+          class="scene-canvas"
+          aria-label="Interactive three dimensional aubergine. Drag to turn it and use the rotation buttons below."
+          aria-describedby="interaction-hint"
+          role="img"
+          tabindex="0"
+          >Your browser does not support the canvas element.</canvas
+        >
+      }
+      <p class="frame-index" aria-hidden="true">PLATE Nº 01 <span>·</span> SOLANUM MELONGENA</p>
+    </div>
+
+    @if (!webglUnavailable()) {
+      <div class="prototype-controls" role="group" aria-label="Aubergine rotation controls">
+        <button type="button" class="turn-button" aria-label="Rotate left" (click)="rotateBy(0, -0.32)">
+          <span aria-hidden="true">↶</span>
+        </button>
+        <button type="button" class="turn-button" aria-label="Rotate right" (click)="rotateBy(0, 0.32)">
+          <span aria-hidden="true">↷</span>
+        </button>
+        <button type="button" class="turn-button" aria-label="Tilt up" (click)="rotateBy(-0.22, 0)">
+          <span aria-hidden="true">↑</span>
+        </button>
+        <button type="button" class="turn-button" aria-label="Tilt down" (click)="rotateBy(0.22, 0)">
+          <span aria-hidden="true">↓</span>
+        </button>
+        <button type="button" class="reset-button" (click)="resetOrientation()">Reset view</button>
+      </div>
+    }
+
+    <div class="prototype-notes" id="interaction-hint">
+      <p><span aria-hidden="true">✳</span> Drag with a mouse or finger to explore the form.</p>
+      @if (prefersReducedMotion()) {
+        <p class="motion-note">Automatic movement is paused by your motion preference.</p>
+      } @else {
+        <p class="motion-note">It turns gently when left alone.</p>
+      }
+    </div>
+  </section>
+
+  <p class="prototype-colophon">GROWN IN GEOMETRY <span>·</span> LATE PLATE LABORATORY</p>
+</main>

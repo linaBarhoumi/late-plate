@@ -43,6 +43,25 @@ export const routes: Routes = [
     children: [{ path: '', component: AboutComponent }],
   },
   {
+    path: 'prototype/3d-aubergine',
+    loadComponent: () =>
+      import('./pages/prototypes/aubergine-3d/aubergine-3d.component').then((module) => module.Aubergine3dComponent),
+  },
+  {
+    path: 'prototype/3d-assets',
+    loadComponent: () =>
+      import('./pages/prototypes/asset-showcase/three-asset-showcase.component').then(
+        (module) => module.ThreeAssetShowcaseComponent,
+      ),
+  },
+  {
+    path: 'prototype/floating-world',
+    loadComponent: () =>
+      import('./pages/prototypes/floating-world/floating-world.component').then(
+        (module) => module.FloatingWorldComponent,
+      ),
+  },
+  {
     path: 'offers/:id',
     component: WebLayoutComponent,
     children: [{ path: '', component: OfferDetailComponent }],

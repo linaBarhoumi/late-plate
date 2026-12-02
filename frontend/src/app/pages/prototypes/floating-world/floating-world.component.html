@@ -1,0 +1,97 @@
+<main #worldPage class="floating-world" aria-label="Late Plate floating world prototype">
+  <div class="world-stage" aria-hidden="true">
+    <canvas #worldCanvas class="world-canvas">Your browser does not support the canvas element.</canvas>
+  </div>
+
+  @if (webglUnavailable()) {
+    <aside class="webgl-fallback" role="alert">
+      <strong>This prototype needs WebGL.</strong>
+      <span>Enable hardware acceleration to see the floating models. The page remains available below.</span>
+    </aside>
+  }
+
+  <nav class="section-nav" aria-label="Floating world sections">
+    <a href="#hero" aria-label="Go to the hero section"><span>01</span> Origin</a>
+    <a href="#bakery" aria-label="Go to the bakery section"><span>02</span> Bakery</a>
+    <a href="#grocery" aria-label="Go to the grocery section"><span>03</span> Market</a>
+    <a href="#food" aria-label="Go to the food section"><span>04</span> Table</a>
+  </nav>
+
+  <aside class="world-status" aria-live="polite" aria-label="3D model loading status">
+    @if (loadedCount() < assetStates().length) {
+      <p>{{ loadedCount() }} of {{ assetStates().length }} models ready</p>
+    } @else {
+      <p>All {{ assetStates().length }} models ready</p>
+    }
+    @for (asset of assetStates(); track asset.id) {
+      @if (asset.status === 'error') {
+        <div class="world-error">
+          <span>{{ asset.name }} could not load.</span>
+          <button type="button" (click)="retry(asset.id)">Retry</button>
+        </div>
+      }
+    }
+  </aside>
+
+  <section id="hero" class="world-section hero-section" data-world-section aria-labelledby="hero-title">
+    <div class="world-copy hero-copy">
+      <a class="back-link" routerLink="/home"><span aria-hidden="true">←</span> Late Plate</a>
+      <p class="world-eyebrow"><span></span> A future food world · 01</p>
+      <h1 id="hero-title">Good things<br />come <em>around.</em></h1>
+      <p class="world-description">
+        A living sketch of the Late Plate marketplace. Fresh finds, bakery favourites and good meals move with you.
+      </p>
+      <a class="world-cta" href="#bakery">Enter the world <span aria-hidden="true">↓</span></a>
+      @if (prefersReducedMotion()) {
+        <p class="motion-note">Reduced motion is on. Scroll to move between scenes.</p>
+      } @else {
+        <p class="motion-note">Scroll gently. The scene moves with you.</p>
+      }
+    </div>
+    <p class="section-caption">A marketplace in motion <span>—</span> Lagos, Nigeria</p>
+  </section>
+
+  <section id="bakery" class="world-section bakery-section" data-world-section aria-labelledby="bakery-title">
+    <div class="world-copy bakery-copy">
+      <p class="world-eyebrow"><span></span> From the oven · 02</p>
+      <p class="section-index">A little warmth, still fresh.</p>
+      <h2 id="bakery-title">The bakery<br />is <em>open.</em></h2>
+      <p class="world-description">
+        Flaky layers and a crust that crackles. Meet the people making the good things around the corner.
+      </p>
+      <a class="world-cta" routerLink="/explore">Explore what’s fresh <span aria-hidden="true">↗</span></a>
+    </div>
+    <p class="section-caption">Made nearby <span>—</span> Shared with care</p>
+  </section>
+
+  <section id="grocery" class="world-section grocery-section" data-world-section aria-labelledby="grocery-title">
+    <div class="world-copy grocery-copy">
+      <p class="world-eyebrow"><span></span> Good things growing · 03</p>
+      <p class="section-index">A brighter kind of market run.</p>
+      <h2 id="grocery-title">Room for<br />the <em>good stuff.</em></h2>
+      <p class="world-description">
+        Crisp greens, ripe fruit and everyday finds from the neighbourhood shops that know them best.
+      </p>
+      <a class="world-cta" routerLink="/explore">Find your next favourite <span aria-hidden="true">↗</span></a>
+    </div>
+    <p class="section-caption">Picked with intention <span>—</span> Ready when you are</p>
+  </section>
+
+  <section id="food" class="world-section food-section" data-world-section aria-labelledby="food-title">
+    <div class="world-copy food-copy">
+      <p class="world-eyebrow"><span></span> Something to look forward to · 04</p>
+      <p class="section-index">A good day deserves a good ending.</p>
+      <h2 id="food-title">Make room<br />for <em>more.</em></h2>
+      <p class="world-description">
+        Your next favourite meal could be just around the corner. Find it, share it and let nothing good go to waste.
+      </p>
+      <a class="world-cta" routerLink="/explore">Discover Late Plate <span aria-hidden="true">↗</span></a>
+    </div>
+    <p class="section-caption">Good food, found <span>—</span> Late Plate</p>
+  </section>
+
+  <footer class="world-footer">
+    <span>Late Plate laboratory</span>
+    <a routerLink="/home">Back to Late Plate <span aria-hidden="true">↑</span></a>
+  </footer>
+</main>
