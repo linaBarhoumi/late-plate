@@ -127,6 +127,7 @@ describe('OffersService cancellation', () => {
       {} as Repository<Offer['shop']>,
       {} as Repository<Reservation>,
       {} as never,
+      {} as never,
     );
   });
 

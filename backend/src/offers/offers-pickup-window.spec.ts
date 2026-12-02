@@ -109,6 +109,7 @@ describe('OffersService pickup window validation', () => {
       } as unknown as Repository<Shop>,
       {} as Repository<Reservation>,
       dataSource as unknown as DataSource,
+      { emit: jest.fn() } as never,
     );
   });
 

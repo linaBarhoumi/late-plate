@@ -27,6 +27,8 @@ import { ReservationStatus } from '../reservations/reservation-status.enum';
 
 import { DeliveryStatus } from '../deliveries/delivery-status.enum';
 import { cancelDeliveryAndPayment } from '../reservations/reservation-cancellation';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { OFFER_CREATED } from '../notifications/notification-events';
 
 @Injectable()
 export class OffersService {
@@ -40,6 +42,8 @@ export class OffersService {
     private readonly reservationsRepository: Repository<Reservation>,
 
     private readonly dataSource: DataSource,
+
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   // 1. Créer une offre
@@ -88,6 +92,8 @@ export class OffersService {
         imageUrl: dto.imageUrl ?? null,
       }),
     );
+
+    this.eventEmitter.emit(OFFER_CREATED, { offerId: offer.id });
 
     return this.findOne(offer.id);
   }

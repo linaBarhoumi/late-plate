@@ -13,6 +13,7 @@ import { OffersExpiryService } from '../src/offers/offers-expiry.service';
 import { Reservation } from '../src/reservations/reservation.entity';
 import { Delivery } from '../src/deliveries/delivery.entity';
 import { Payment } from '../src/payments/payment.entity';
+import { Notification } from '../src/notifications/notification.entity';
 import { ReservationStatus } from '../src/reservations/reservation-status.enum';
 import { ReservationsService } from '../src/reservations/reservations.service';
 import { EnableRequiredExtensions1795300000000 } from '../src/migrations/1795300000000-EnableRequiredExtensions';
@@ -22,7 +23,10 @@ import { CreateReservations1795422195508 } from '../src/migrations/1795422195508
 import { CreateFavorites1795562727331 } from '../src/migrations/1795562727331-CreateFavorites';
 import { AddDeliveriesAndPayments1796036528011 } from '../src/migrations/1796036528011-AddDeliveriesAndPayments';
 import { AddPickupCodeToReservations1796151000000 } from '../src/migrations/1796151000000-AddPickupCodeToReservations';
+import { AddIsActiveToUsers1796190000000 } from '../src/migrations/1796190000000-AddIsActiveToUsers';
 import { UpgradePickupCodeForQr1796240000000 } from '../src/migrations/1796240000000-UpgradePickupCodeForQr';
+import { CreateNotifications1796300000000 } from '../src/migrations/1796300000000-CreateNotifications';
+import { AddNotificationIdempotency1796301000000 } from '../src/migrations/1796301000000-AddNotificationIdempotency';
 
 jest.setTimeout(120_000);
 
@@ -34,7 +38,10 @@ const migrationClasses = [
   CreateFavorites1795562727331,
   AddDeliveriesAndPayments1796036528011,
   AddPickupCodeToReservations1796151000000,
+  AddIsActiveToUsers1796190000000,
   UpgradePickupCodeForQr1796240000000,
+  CreateNotifications1796300000000,
+  AddNotificationIdempotency1796301000000,
 ];
 const migrationNames = [
   'EnableRequiredExtensions1795300000000',
@@ -44,7 +51,10 @@ const migrationNames = [
   'CreateFavorites1795562727331',
   'AddDeliveriesAndPayments1796036528011',
   'AddPickupCodeToReservations1796151000000',
+  'AddIsActiveToUsers1796190000000',
   'UpgradePickupCodeForQr1796240000000',
+  'CreateNotifications1796300000000',
+  'AddNotificationIdempotency1796301000000',
 ];
 
 describe('isolated PostgreSQL integration', () => {
@@ -166,7 +176,7 @@ describe('isolated PostgreSQL integration', () => {
         options: '-c search_path=public,extensions',
         max: 10,
       },
-      entities: [User, Shop, Offer, Reservation, Delivery, Payment],
+      entities: [User, Shop, Offer, Reservation, Delivery, Payment, Notification],
       migrations: migrationClasses,
       migrationsTableName: 'integration_migrations',
       migrationsRun: false,
@@ -246,6 +256,7 @@ describe('isolated PostgreSQL integration', () => {
         dataSource.getRepository(Shop),
         dataSource.getRepository(Reservation),
         dataSource,
+        { emit: () => undefined } as never,
       );
       expiryService = new OffersExpiryService(dataSource.getRepository(Offer));
     } catch (error) {

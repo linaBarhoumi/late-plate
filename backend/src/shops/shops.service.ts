@@ -16,6 +16,8 @@ import { UserRole } from '../users/user-role.enum';
 import { CreateShopDto } from './dto/create-shop.dto';
 import { UpdateShopDto } from './dto/update-shop.dto';
 import { ShopDetailDto } from './dto/shop-detail.dto';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { SHOP_CREATED } from '../notifications/notification-events';
 
 @Injectable()
 export class ShopsService {
@@ -25,6 +27,8 @@ export class ShopsService {
 
     @InjectRepository(Reservation)
     private readonly reservationsRepository: Repository<Reservation>,
+
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   // 1. Créer un commerce (le propriétaire est l'utilisateur connecté)
@@ -47,6 +51,8 @@ export class ShopsService {
         dto.latitude,
       ],
     );
+
+    this.eventEmitter.emit(SHOP_CREATED, { shopId: rows[0].id });
 
     return this.findOne(rows[0].id);
   }

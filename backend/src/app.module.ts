@@ -18,8 +18,11 @@ import { MerchantModule } from './merchant/merchant.module';
 import { DeliveriesModule } from './deliveries/deliveries.module';
 import { AdminModule } from './admin/admin.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { EventEmitterModule } from '@nestjs/event-emitter';
+
 @Module({
   imports: [
+    EventEmitterModule.forRoot(),
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: ['../.env', '.env'],
@@ -50,8 +53,8 @@ import { NotificationsModule } from './notifications/notifications.module';
     ScheduleModule.forRoot(),
     MerchantModule,
     DeliveriesModule,
-        AdminModule,
-        NotificationsModule,
+    AdminModule,
+    NotificationsModule,
   ],
   controllers: [AppController],
   providers: [

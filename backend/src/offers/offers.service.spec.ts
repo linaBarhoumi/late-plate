@@ -100,6 +100,7 @@ describe('OffersService stock updates', () => {
       {} as Repository<Offer['shop']>,
       {} as Repository<Reservation>,
       dataSource as unknown as DataSource,
+      {} as never,
     );
   });
 

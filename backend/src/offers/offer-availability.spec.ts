@@ -104,6 +104,7 @@ describe('OffersService detail availability', () => {
       {} as Repository<Shop>,
       {} as Repository<Reservation>,
       {} as DataSource,
+      {} as never,
     );
 
     const detail = await service.findOne('offer-id');
