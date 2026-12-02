@@ -37,4 +37,6 @@ export class User {
 
   @OneToMany(() => Shop, (shop) => shop.owner)
   shops: Shop[];
+    @Column({ name: 'notifications_enabled', type: 'boolean', default: true })
+  notificationsEnabled: boolean;
 }
