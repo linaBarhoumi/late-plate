@@ -22,11 +22,15 @@ export class User {
   @Column({ name: 'full_name' })
   fullName: string;
 
-   @Column({ type: 'varchar', nullable: true })
+  @Column({ type: 'varchar', nullable: true })
   phone: string | null;
 
   @Column({ type: 'enum', enum: UserRole, default: UserRole.CLIENT })
   role: UserRole;
+
+  // Un compte suspendu par un administrateur ne peut plus se connecter
+  @Column({ name: 'is_active', type: 'boolean', default: true })
+  isActive: boolean;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
