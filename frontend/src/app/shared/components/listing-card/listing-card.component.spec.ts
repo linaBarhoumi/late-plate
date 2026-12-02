@@ -34,4 +34,16 @@ describe('ListingCardComponent category badge', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.listing-card__category')).toBeNull();
   });
+
+  it('shows the designed fallback when a listing photo fails to load', () => {
+    fixture.componentRef.setInput('listing', { ...listing, imageUrl: 'https://example.invalid/photo.jpg' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.listing-card__photo')).not.toBeNull();
+
+    fixture.componentInstance.onImageError();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.listing-card__photo')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.listing-card__fallback')).not.toBeNull();
+  });
 });

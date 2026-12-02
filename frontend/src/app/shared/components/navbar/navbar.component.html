@@ -1,7 +1,6 @@
 <header class="navbar" [class.navbar--workspace]="auth.user()?.role === 'merchant' || auth.user()?.role === 'courier'">
   <a class="navbar-logo" [routerLink]="auth.user()?.role === 'merchant' ? '/merchant/dashboard' : auth.user()?.role === 'courier' ? '/courier/available' : '/home'" aria-label="Late Plate home" (click)="closeMenu()">
-    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M24.8 5.5C15.3 5.9 8 9.2 8 17.2c0 3.8 2.6 6.4 6.2 6.4 7.6 0 10.8-7.8 10.6-18.1Z"/><path d="M7 27c2.8-7.1 7.4-11.8 14.1-15.2"/></svg></span>
-    <span class="brand-name">late plate</span>
+    <span class="brand-name">LATE PLATE</span>
   </a>
 
   <nav class="navbar-links" [class.is-open]="menuOpen()" [class.navbar-links--merchant]="auth.user()?.role === 'merchant'" [class.navbar-links--courier]="auth.user()?.role === 'courier'" aria-label="Main navigation" id="primary-navigation">

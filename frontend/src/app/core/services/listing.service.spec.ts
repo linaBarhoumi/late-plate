@@ -33,4 +33,16 @@ describe('ListingService filters', () => {
     expect(request.request.params.keys()).toEqual([]);
     request.flush([]);
   });
+
+  it('serializes zero as a real maximum price and omits an empty or null maximum price', () => {
+    service.getListings({ maxPrice: 0 }).subscribe();
+    const zeroRequest = http.expectOne((req) => req.url === `${environment.apiUrl}/listings`);
+    expect(zeroRequest.request.params.get('maxPrice')).toBe('0');
+    zeroRequest.flush([]);
+
+    service.getListings({ maxPrice: null }).subscribe();
+    const nullRequest = http.expectOne((req) => req.url === `${environment.apiUrl}/listings`);
+    expect(nullRequest.request.params.has('maxPrice')).toBe(false);
+    nullRequest.flush([]);
+  });
 });

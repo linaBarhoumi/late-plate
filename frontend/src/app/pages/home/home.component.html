@@ -1,76 +1,117 @@
-<div class="home-page">
-  <section class="hero" id="top" aria-labelledby="hero-title">
-    <div class="hero-copy">
-      <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 5c-8 .3-14 3.2-14 9.7 0 3 2 5 4.8 5C16 19.7 19 13.6 19 5Z"/><path d="M4 21c2.3-5.4 6-9.1 11.3-12"/></svg></span> THE GOOD FOOD MARKETPLACE</p>
-      <h1 id="hero-title">A little less waste.<br><em>A lot more</em> delicious.</h1>
-      <p class="hero-intro">Discover the lovely things local shops have left at the end of the day. Reserve something delicious, enjoy it for less, and give good food a place at your table.</p>
-      <div class="hero-actions">
-        <a class="button button--primary" routerLink="/explore">Explore today’s offers <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 4l6 6-6 6"/></svg></a>
-        <a class="button button--quiet" routerLink="/how-it-works">How it works <span aria-hidden="true">01—03</span></a>
+<main class="home-page">
+  <section class="cover" id="top" aria-labelledby="cover-title">
+    <div class="cover-topline"><span>LATE PLATE PRESENTS</span><span>FOOD · CULTURE · SECOND STORIES</span></div>
+    <div class="cover-grid">
+      <div class="cover-copy" lpReveal>
+        <p class="cover-kicker"><span></span> A MARKETPLACE FOR GOOD FOOD</p>
+        <h1 id="cover-title" class="cover-wordmark"><span>LATE</span><span>PLATE</span></h1>
+        <p class="cover-story">Good food deserves<br><em>another story.</em></p>
+        <p class="cover-intro">Discover the beautiful things local shops have ready to share. Find an offer, reserve what you love, and give it a place at your table.</p>
+        <div class="cover-actions">
+          <a class="lp-action lp-action--sage" routerLink="/explore">Explore offers <span aria-hidden="true">↗</span></a>
+          <a class="cover-text-link" href="#how-it-works">How it works <span aria-hidden="true">↓</span></a>
+        </div>
       </div>
-      <div class="hero-note"><span class="note-rule" aria-hidden="true"></span><p><strong>A little more goodness, close to home.</strong><br>Meet the food and neighbourhood shops worth finding.</p></div>
-    </div>
 
-    <div class="hero-visual">
-      <div class="hero-photo-frame">
-        <img class="hero-photo" src="assets/home-hero-food.jpg" alt="Fresh sourdough, golden pastries and ripe tomatoes on a linen-covered bakery table" fetchpriority="high" decoding="async">
-      </div>
-      <div class="photo-caption"><span class="caption-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 5c-8 .3-14 3.2-14 9.7 0 3 2 5 4.8 5C16 19.7 19 13.6 19 5Z"/><path d="M4 21c2.3-5.4 6-9.1 11.3-12"/></svg></span><span><strong>Made to be enjoyed</strong><small>Fresh finds from local kitchens</small></span></div>
-      <div class="photo-stamp" aria-label="Good food deserves another day"><span aria-hidden="true">✳</span><small>GOOD FOOD<br>DESERVES<br>ANOTHER DAY</small></div>
-      <span class="hero-orbit hero-orbit--one" aria-hidden="true"></span><span class="hero-orbit hero-orbit--two" aria-hidden="true"></span>
+      <figure class="cover-art lp-3d-stage lp-scroll-parallax" lpReveal [lpRevealDelay]="110">
+        <span class="art-coordinate art-coordinate--top" aria-hidden="true">LP / 01</span>
+        <span class="art-orbit art-orbit--outer" aria-hidden="true"></span>
+        <span class="art-orbit art-orbit--inner" aria-hidden="true"></span>
+        <span class="art-still-life" aria-hidden="true"><img src="assets/home-categories-grid.jpg" alt="" loading="lazy" decoding="async"></span>
+        <img src="assets/hero-tomato-sculpture.png" alt="A surreal heirloom tomato rendered as a floating, glossy food sculpture" fetchpriority="high" decoding="async" />
+        <figcaption><span class="art-caption-mark" aria-hidden="true">✳</span><span>THE BEAUTY OF<br>WHAT REMAINS</span></figcaption>
+        <span class="art-coordinate art-coordinate--bottom" aria-hidden="true">RIPE / READY / REIMAGINED</span>
+      </figure>
     </div>
-    <a class="hero-scroll" href="#how-it-works"><span aria-hidden="true"></span> A BETTER WAY TO FIND GOOD FOOD</a>
+    <div class="cover-bottomline"><span>LOCAL FOOD, FOUND AGAIN</span><span class="cover-bottomline-rule" aria-hidden="true"></span><span>GOOD THINGS ARE STILL HERE</span></div>
   </section>
 
-  <section class="steps section-wrap" id="how-it-works" aria-labelledby="steps-title">
-    <header class="section-heading">
-      <div><p class="eyebrow">THREE STEPS, ONE GOOD FEELING</p><h2 id="steps-title">A better kind of <em>everyday.</em></h2></div>
-      <p class="section-intro">Finding something delicious should feel simple. Here’s how Late Plate brings good food and good neighbours together.</p>
-    </header>
-    <div class="steps-grid">
-      <article class="step-card"><span class="step-number">01</span><span class="step-art step-art--discover" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="21" cy="21" r="12"/><path d="m30 30 10 10M16 21h10M21 16v10"/></svg></span><h3>Find a good thing</h3><p>Explore what local bakeries, kitchens and shops have ready to enjoy.</p><span class="step-line" aria-hidden="true"></span></article>
-      <article class="step-card"><span class="step-number">02</span><span class="step-art step-art--reserve" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 39S8 29 8 17a9 9 0 0 1 16-6 9 9 0 0 1 16 6c0 12-16 22-16 22Z"/><path d="m18 23 4 4 8-9"/></svg></span><h3>Save your pick</h3><p>Choose an offer, set your quantity and reserve it in a few taps.</p><span class="step-line" aria-hidden="true"></span></article>
-      <article class="step-card"><span class="step-number">03</span><span class="step-art step-art--enjoy" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M10 24h28M14 24a10 10 0 0 0 20 0M18 14c-2-3 2-4 0-7m8 7c-2-3 2-4 0-7m8 7c-2-3 2-4 0-7"/><path d="M12 38h24"/></svg></span><h3>Pick up & enjoy</h3><p>Collect your food during its pickup window and enjoy every bite.</p></article>
+  <div class="editorial-marquee" aria-label="Good food gets another story">
+    <div class="editorial-marquee__track" aria-hidden="true"><span>GOOD FOOD, FOUND AGAIN</span><i></i><span>LOCAL TABLES, NEW STORIES</span><i></i><span>GOOD FOOD, FOUND AGAIN</span><i></i><span>LOCAL TABLES, NEW STORIES</span><i></i></div>
+  </div>
+
+  <section class="market-intro section-wrap lp-editorial-grid" aria-labelledby="market-intro-title">
+    <figure class="intro-image lp-editorial-grid__wide lp-image-composition lp-image-composition--cut-corner lp-scroll-parallax" lpReveal>
+      <img src="assets/home-hero-food.jpg" alt="Golden pastries, fresh bread and ripe tomatoes arranged on natural linen" loading="lazy" decoding="async" />
+      <figcaption class="lp-image-composition__caption">GOOD THINGS, MADE NEARBY</figcaption>
+      <span class="intro-image-label lp-graphic-label" aria-hidden="true">A SECOND SERVING OF GOOD</span>
+    </figure>
+    <div class="intro-copy lp-editorial-grid__narrow" lpReveal [lpRevealDelay]="100">
+      <p class="lp-editorial-kicker">A MORE THOUGHTFUL FOOD CULTURE</p>
+      <h2 id="market-intro-title" class="intro-title">Still delicious.<br><em>Still worth finding.</em></h2>
+      <p>At the end of the day, local bakeries, kitchens and shops can have good food left to share. Late Plate brings their offers together, so neighbours can discover them, reserve what they love and enjoy food that deserves a place at the table.</p>
+      <div class="intro-meta"><span>GOOD FOOD</span><span>LOCAL SHOPS</span><span>ANOTHER STORY</span></div>
     </div>
   </section>
 
-  <section class="categories" aria-labelledby="category-title">
+  <section class="food-ritual" id="how-it-works" aria-label="How Late Plate works">
     <div class="section-wrap">
-      <div class="section-heading category-heading"><div><p class="eyebrow">A TABLE FULL OF POSSIBILITIES</p><h2 id="category-title">Find your kind of <em>good.</em></h2></div><a class="text-link" routerLink="/explore">Browse every offer <span aria-hidden="true">↗</span></a></div>
-      <div class="category-grid">
-        <a class="category-card bakery" routerLink="/explore" [queryParams]="{ category: 'bakery' }"><span class="category-photo" aria-hidden="true"></span><span class="category-meta"><span>01 / BAKED TODAY</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 4l6 6-6 6"/></svg></span><span class="category-title">Bakeries</span></a>
-        <a class="category-card restaurants" routerLink="/explore" [queryParams]="{ category: 'restaurant' }"><span class="category-photo" aria-hidden="true"></span><span class="category-meta"><span>02 / FROM THE KITCHEN</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 4l6 6-6 6"/></svg></span><span class="category-title">Restaurants</span></a>
-        <a class="category-card groceries" routerLink="/explore" [queryParams]="{ category: 'supermarket' }"><span class="category-photo" aria-hidden="true"></span><span class="category-meta"><span>03 / FRESH & LOCAL</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 4l6 6-6 6"/></svg></span><span class="category-title">Groceries</span></a>
-        <a class="category-card baskets" routerLink="/explore" [queryParams]="{ category: 'surprise_basket' }"><span class="category-photo" aria-hidden="true"></span><span class="category-meta"><span>04 / A HAPPY SURPRISE</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 4l6 6-6 6"/></svg></span><span class="category-title">Surprise baskets</span></a>
+      <div class="ritual-heading">
+        <app-editorial-section-header lpReveal eyebrow="THREE SMALL STEPS" title="Find it. Save it." accent="Savour it." description="A simple way to discover local food and give it the good ending it deserves." />
+        <a class="lp-editorial-link" routerLink="/how-it-works">The full story <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="ritual-steps lp-stagger">
+        <article lpReveal><span class="ritual-number">01</span><h3>Find a good thing</h3><p>See what nearby bakeries, kitchens and shops have ready to enjoy.</p></article>
+        <article lpReveal><span class="ritual-number">02</span><h3>Save your pick</h3><p>Choose an offer and reserve the quantity that works for you.</p></article>
+        <article lpReveal><span class="ritual-number">03</span><h3>Pick up & enjoy</h3><p>Collect your food during the pickup window and savour every bite.</p></article>
       </div>
     </div>
   </section>
 
-  <section class="offers-section" id="offers" aria-labelledby="offers-title">
+  <section class="featured-section" id="offers" aria-labelledby="featured-title">
     <div class="section-wrap">
-      <div class="section-heading offers-heading"><div><p class="eyebrow">A FEW GOOD FINDS</p><h2 id="offers-title">On the table <em>today.</em></h2><p class="section-intro">A little something from the shops around you, ready for a second chance.</p></div><a class="text-link" routerLink="/explore">See all offers <span aria-hidden="true">↗</span></a></div>
+      <header class="featured-heading" lpReveal>
+        <div><p class="lp-editorial-kicker">A FRESH EDIT FROM LOCAL SHOPS</p><h2 id="featured-title">On the table <em>now.</em></h2><p>Real offers, shared by the people who made them.</p></div>
+        <a class="lp-editorial-link" routerLink="/explore">Browse all offers <span aria-hidden="true">↗</span></a>
+      </header>
       @if (isLoading()) {
-        <div class="offers-grid" aria-label="Loading offers">@for (item of [1, 2, 3]; track item) { <div class="offer-skeleton" aria-hidden="true"><span></span><b></b><i></i><i></i></div> }</div>
+        <div class="featured-grid" aria-hidden="true">@for (item of [1, 2, 3]; track item) { <div class="editorial-skeleton"><span></span><i></i><i></i></div> }</div>
         <p class="sr-only" role="status">Loading food offers…</p>
       } @else if (errorMessage()) {
-        <div class="state-card" role="alert"><span class="state-icon state-icon--error" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5m0 3h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.8 3h14.8a2 2 0 0 0 1.8-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/></svg></span><p class="eyebrow">A SMALL PAUSE</p><h3>We couldn’t bring the offers through.</h3><p>{{ errorMessage() }}</p><button class="button button--primary" type="button" (click)="loadListings()">Try again</button></div>
-      } @else if (featuredListings().length === 0) {
-        <div class="state-card"><span class="state-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 5c-8 .3-14 3.2-14 9.7 0 3 2 5 4.8 5C16 19.7 19 13.6 19 5Z"/><path d="M4 21c2.3-5.4 6-9.1 11.3-12"/></svg></span><p class="eyebrow">FRESH FINDS ARRIVE IN THEIR OWN TIME</p><h3>Nothing on the table just yet.</h3><p>There aren’t any offers to show right now. Explore again soon to see what local shops have ready.</p><a class="button button--primary" routerLink="/explore">Explore offers</a></div>
+        <section class="editorial-state editorial-state--error" role="alert"><p class="lp-editorial-kicker">A SMALL PAUSE</p><h3>We couldn’t bring the offers through.</h3><p>{{ errorMessage() }}</p><button class="lp-action" type="button" (click)="loadListings()">Try again <span aria-hidden="true">↻</span></button></section>
+      } @else if (!featuredListings().length) {
+        <section class="editorial-state"><p class="lp-editorial-kicker">FRESH FINDS ARRIVE IN THEIR OWN TIME</p><h3>Nothing on the table just yet.</h3><p>There aren’t offers to show right now. Explore again soon to see what local shops have ready.</p><a class="lp-action" routerLink="/explore">Explore offers <span aria-hidden="true">↗</span></a></section>
       } @else {
-        <div class="offers-grid">@for (listing of featuredListings(); track listing.id) { <app-listing-card [listing]="listing" /> }</div>
+        <div class="featured-grid lp-stagger">
+          @for (listing of featuredListings(); track listing.id; let index = $index) {
+            <app-listing-card lpReveal [lpRevealDelay]="index * 90" [listing]="listing" appearance="editorial" />
+          }
+        </div>
       }
-      <div class="offers-bottom"><span class="offer-promise"><span aria-hidden="true"></span>Every good bite deserves a place.</span><a class="underlined-link" routerLink="/explore">Explore all available offers <span aria-hidden="true">↗</span></a></div>
+      <div class="featured-footnote"><span><i aria-hidden="true"></i> Offers change as local shops share what’s ready</span><a routerLink="/explore">Step into the marketplace <span aria-hidden="true">↗</span></a></div>
     </div>
   </section>
 
-  <section class="mission" id="mission" aria-labelledby="mission-title">
-    <div class="mission-image"><img src="assets/home-mission-bakery.jpg" alt="A neighborhood baker handing a bag of fresh bread and pastries across the counter" loading="lazy" decoding="async"><span class="mission-image-note"><span aria-hidden="true">✳</span> GOOD FOOD, PASSED ALONG</span></div>
-    <div class="mission-copy"><p class="eyebrow">A MORE THOUGHTFUL FOOD CULTURE</p><h2 id="mission-title">Good food deserves<br>a <em>second chance.</em></h2><p>Wonderful food can be left at the end of a day simply because it hasn’t found its person yet. Late Plate gives local shops another way to share it, and gives neighbours a lovely reason to discover somewhere new.</p><p>One offer at a time, we can make enjoying good food and valuing it go hand in hand.</p><a class="mission-link" routerLink="/about">A little more about our mission <span aria-hidden="true">↗</span></a></div>
+  <section class="category-section" aria-labelledby="category-title">
+    <div class="section-wrap">
+      <header class="category-intro"><div><p class="lp-editorial-kicker">A TABLE FULL OF POSSIBILITIES</p><h2 id="category-title">Follow your <em>appetite.</em></h2></div><p>From the first loaf of the morning to something unexpected for later, take the route that sounds good.</p></header>
+      <div class="category-grid lp-stagger" lpReveal>
+        <a class="category-tile category-tile--bakery" routerLink="/explore" [queryParams]="{ category: 'bakery' }"><img src="assets/home-categories-grid.jpg" alt="" loading="lazy" decoding="async"><span class="category-index">01 / BAKED TODAY</span><span class="category-name">Bakeries</span><span class="category-arrow" aria-hidden="true">↗</span></a>
+        <a class="category-tile category-tile--pastry" routerLink="/explore" [queryParams]="{ category: 'pastry' }"><img src="assets/home-hero-food.jpg" alt="" loading="lazy" decoding="async"><span class="category-index">02 / A LITTLE SWEET</span><span class="category-name">Patisseries</span><span class="category-arrow" aria-hidden="true">↗</span></a>
+        <a class="category-tile category-tile--restaurant" routerLink="/explore" [queryParams]="{ category: 'restaurant' }"><img src="assets/home-categories-grid.jpg" alt="" loading="lazy" decoding="async"><span class="category-index">03 / FROM THE KITCHEN</span><span class="category-name">Restaurants</span><span class="category-arrow" aria-hidden="true">↗</span></a>
+        <a class="category-tile category-tile--market" routerLink="/explore" [queryParams]="{ category: 'supermarket' }"><img src="assets/home-categories-grid.jpg" alt="" loading="lazy" decoding="async"><span class="category-index">04 / FRESH & LOCAL</span><span class="category-name">Markets</span><span class="category-arrow" aria-hidden="true">↗</span></a>
+        <a class="category-tile category-tile--basket" routerLink="/explore" [queryParams]="{ category: 'surprise_basket' }"><img src="assets/home-categories-grid.jpg" alt="" loading="lazy" decoding="async"><span class="category-index">05 / SOMETHING UNEXPECTED</span><span class="category-name">Surprise baskets</span><span class="category-arrow" aria-hidden="true">↗</span></a>
+      </div>
+    </div>
   </section>
 
-  <section class="final-cta" aria-labelledby="cta-title">
-    <span class="cta-leaf cta-leaf--one" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M39 8C23 9 11 15 11 28c0 6 4 10 10 10C34 38 39 26 39 8Z"/><path d="M7 42c5-11 12-18 23-25"/></svg></span>
-    <span class="cta-leaf cta-leaf--two" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M39 8C23 9 11 15 11 28c0 6 4 10 10 10C34 38 39 26 39 8Z"/><path d="M7 42c5-11 12-18 23-25"/></svg></span>
-    <p class="eyebrow">SOMETHING GOOD IS CLOSE</p><h2 id="cta-title">Your next good find<br>is <em>waiting nearby.</em></h2><p>Meet the local food that’s ready for a place at your table.</p><a class="button button--accent" routerLink="/explore">Explore offers <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 4l6 6-6 6"/></svg></a>
+  <section class="mission-section" id="mission" aria-labelledby="mission-title">
+    <figure class="mission-photo lp-scroll-parallax" lpReveal><img src="assets/home-mission-bakery.jpg" alt="A local baker sharing a bag of bread and pastries across the counter" loading="lazy" decoding="async"><figcaption>MADE HERE. SHARED HERE.</figcaption></figure>
+    <div class="mission-copy" lpReveal>
+      <p class="lp-editorial-kicker">A BETTER END TO THE DAY</p>
+      <h2 id="mission-title">Good food<br>deserves a<br><em>second story.</em></h2>
+      <p>Food waste is a shared challenge, and the response can begin close to home. Late Plate gives local shops another way to share good food and gives neighbours a reason to discover what’s around them.</p>
+      <p>One offer, one pickup, one more meal enjoyed.</p>
+      <a class="mission-link" routerLink="/about">Meet our mission <span aria-hidden="true">↗</span></a>
+    </div>
+    <span class="mission-aside" aria-hidden="true">KEEP GOOD FOOD IN GOOD COMPANY</span>
   </section>
-</div>
+
+  <section class="closing-cta" aria-labelledby="closing-title" lpReveal>
+    <p class="lp-editorial-kicker">YOUR NEXT GOOD FIND IS NEARBY</p>
+    <h2 id="closing-title">Make room for<br><em>one more story.</em></h2>
+    <p>Explore what local shops have ready to share today.</p>
+    <a class="lp-action lp-action--sage" routerLink="/explore">Enter the marketplace <span aria-hidden="true">↗</span></a>
+    <span class="closing-mark" aria-hidden="true">LP / END</span>
+  </section>
+</main>

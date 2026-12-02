@@ -3,7 +3,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { AlertController, ToastController } from '@ionic/angular';
+import { AlertController, IonIcon, ToastController } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { alertCircleOutline, arrowForwardOutline, bagCheckOutline, bicycleOutline, callOutline, cardOutline, checkmarkCircleOutline, checkmarkDoneOutline, closeCircleOutline, cloudOfflineOutline, compassOutline, fileTrayOutline, locationOutline, navigateOutline, refreshOutline, storefrontOutline, syncOutline, timeOutline } from 'ionicons/icons';
 import { finalize } from 'rxjs';
 import { DeliveriesService } from '../../core/services/deliveries.service';
 import { Delivery, DeliveryStatus } from '../../models/delivery.model';
@@ -11,7 +13,7 @@ import { Delivery, DeliveryStatus } from '../../models/delivery.model';
 @Component({
   selector: 'app-courier-mine',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, RouterLink, SlicePipe, TitleCasePipe],
+  imports: [CurrencyPipe, DatePipe, IonIcon, RouterLink, SlicePipe, TitleCasePipe],
   templateUrl: './courier-mine.component.html',
   styleUrl: './courier-mine.component.scss',
 })
@@ -28,7 +30,12 @@ export class CourierMineComponent implements OnInit {
   readonly actionErrors = signal<Record<string, string>>({});
   readonly successMessage = signal<string | null>(null);
   readonly listNotice = signal<string | null>(null);
+  readonly selectedFilter = signal<'all' | 'in_progress' | 'delivered' | 'cancelled'>('all');
   readonly progressSteps: DeliveryStatus[] = ['requested', 'assigned', 'picked_up', 'delivered'];
+
+  constructor() {
+    addIcons({ alertCircleOutline, arrowForwardOutline, bagCheckOutline, bicycleOutline, callOutline, cardOutline, checkmarkCircleOutline, checkmarkDoneOutline, closeCircleOutline, cloudOfflineOutline, compassOutline, fileTrayOutline, locationOutline, navigateOutline, refreshOutline, storefrontOutline, syncOutline, timeOutline });
+  }
 
   ngOnInit(): void {
     this.load();
@@ -49,6 +56,19 @@ export class CourierMineComponent implements OnInit {
   }
 
   progressIndex(status: DeliveryStatus): number { return this.progressSteps.indexOf(status); }
+
+  filterCount(filter: 'all' | 'in_progress' | 'delivered' | 'cancelled'): number {
+    if (filter === 'all') return this.deliveries().length;
+    if (filter === 'in_progress') return this.deliveries().filter((delivery) => delivery.status === 'assigned' || delivery.status === 'picked_up').length;
+    return this.deliveries().filter((delivery) => delivery.status === filter).length;
+  }
+
+  visibleDeliveries(): Delivery[] {
+    const filter = this.selectedFilter();
+    if (filter === 'all') return this.deliveries();
+    if (filter === 'in_progress') return this.deliveries().filter((delivery) => delivery.status === 'assigned' || delivery.status === 'picked_up');
+    return this.deliveries().filter((delivery) => delivery.status === filter);
+  }
 
   canPickup(delivery: Delivery): boolean { return delivery.status === 'assigned'; }
   canDeliver(delivery: Delivery): boolean { return delivery.status === 'picked_up'; }

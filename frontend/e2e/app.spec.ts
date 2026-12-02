@@ -6,8 +6,8 @@ test('the root route redirects to the Late Plate home page', async ({ page }) =>
   await expect(page).toHaveURL(/\/home$/);
   await expect(page).toHaveTitle('Late Plate');
   await expect(page.locator('.home-page')).toBeVisible();
-  await expect(page.getByRole('heading', { name: /A little less waste/i })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Explore today.s offers/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'LATE PLATE' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Explore offers/i }).first()).toBeVisible();
 });
 
 test('unknown routes show the not-found page when signed out', async ({ page }) => {

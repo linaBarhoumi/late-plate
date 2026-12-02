@@ -93,7 +93,8 @@ test('courier accepts, picks up, and completes a delivery', async ({ page }) => 
   await page.locator('app-courier-available').getByRole('link', { name: 'My Deliveries' }).click();
   await expect(page.getByText('Alex Customer')).toBeVisible();
   await page.getByRole('button', { name: 'Confirm pickup' }).click();
-  await expect(page.getByText('Picked up', { exact: true })).toBeVisible();
+  const pickupProgress = page.getByRole('list', { name: 'Delivery progress: Picked up' });
+  await expect(pickupProgress.locator('[aria-current="step"]')).toHaveText('Picked up');
   await page.getByRole('button', { name: 'Confirm delivery' }).click();
   await page.locator('ion-alert button.alert-button-role-confirm').click();
   await expect(page.locator('app-courier-mine .feedback.success')).toHaveText('Delivery completed.');

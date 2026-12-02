@@ -12,7 +12,7 @@ export interface ListingQuery {
   category?: string;
   diet?: string;
   type?: ListingType;
-  maxPrice?: number;
+  maxPrice?: number | null;
   search?: string;
   sort?: ListingSort;
   lat?: number;
@@ -28,7 +28,7 @@ export class ListingService {
     const params: Record<string, string> = {};
     for (const key of ['category', 'diet', 'type', 'maxPrice', 'search', 'sort', 'lat', 'lng'] as const) {
       const value = filters[key];
-      if (value !== undefined && value !== '') params[key] = String(value);
+      if (value !== undefined && value !== null && value !== '') params[key] = String(value);
     }
     return this.http.get<Listing[]>(this.listingsUrl, { params });
   }

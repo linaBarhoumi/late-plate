@@ -1,34 +1,70 @@
 <main class="courier-page">
   <header class="page-heading">
-    <div><p class="eyebrow">COURIER WORKSPACE</p><h1>Available deliveries</h1><p>Choose a confirmed order to pick up and deliver.</p></div>
-    <a class="button secondary-button" routerLink="/courier/mine">My Deliveries</a>
+    <div class="heading-copy">
+      <p class="eyebrow">LATE PLATE · COURIER</p>
+      <h1>Good food is <em>on the move.</em></h1>
+      <p>Choose a confirmed order, collect it from the shop, and bring it to its new table.</p>
+    </div>
+    <a class="button secondary-button" routerLink="/courier/mine">
+      <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+      My Deliveries
+    </a>
   </header>
 
-  @if (successMessage(); as message) { <p class="feedback success" role="status">{{ message }}</p> }
-  @if (listNotice(); as message) { <p class="feedback error" role="alert">{{ message }}</p> }
+  <div class="section-intro">
+    <div><span class="section-mark" aria-hidden="true"></span><h2>Ready for pickup</h2></div>
+    @if (!loading() && !loadError()) { <span class="result-count">{{ deliveries().length }} {{ deliveries().length === 1 ? 'delivery' : 'deliveries' }}</span> }
+  </div>
+
+  @if (successMessage(); as message) { <p class="feedback success" role="status"><ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>{{ message }}</p> }
+  @if (listNotice(); as message) { <p class="feedback error" role="alert"><ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>{{ message }}</p> }
   @if (loading()) {
-    <section class="state-card" role="status"><span class="spinner" aria-hidden="true"></span><h2>Loading available deliveries…</h2></section>
+    <section class="delivery-list" aria-label="Loading available deliveries" role="status">
+      @for (item of [1, 2, 3]; track item) { <div class="delivery-skeleton"><span></span><span></span><span></span><span></span></div> }
+      <span class="sr-only">Loading available deliveries…</span>
+    </section>
   } @else if (loadError(); as message) {
-    <section class="state-card" role="alert"><h2>Deliveries could not load</h2><p>{{ message }}</p><button class="button primary-button" type="button" (click)="load()">Try again</button></section>
+    <section class="state-card" role="alert">
+      <span class="state-icon state-icon--error"><ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon></span>
+      <p class="eyebrow">CONNECTION ISSUE</p><h2>Deliveries could not load</h2><p>{{ message }}</p>
+      <button class="button primary-button" type="button" (click)="load()"><ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>Try again</button>
+    </section>
   } @else if (!deliveries().length) {
-    <section class="empty-card"><span class="empty-icon" aria-hidden="true">✓</span><p class="eyebrow">ALL CAUGHT UP</p><h2>No deliveries available right now</h2><p>New requests will appear here after a merchant confirms a reservation.</p><button class="button secondary-button" type="button" (click)="load()">Refresh</button></section>
+    <section class="state-card empty-card">
+      <span class="state-icon"><ion-icon name="bicycle-outline" aria-hidden="true"></ion-icon></span>
+      <p class="eyebrow">A QUIET MOMENT</p><h2>No deliveries available right now</h2>
+      <p>New requests will appear here after a merchant confirms a reservation. Check back soon.</p>
+      <button class="button secondary-button" type="button" (click)="load()"><ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>Refresh requests</button>
+    </section>
   } @else {
     <section class="delivery-list" aria-label="Available deliveries">
       @for (delivery of deliveries(); track delivery.id) {
         <article class="delivery-card">
-          <div class="card-header"><div><span class="status-badge requested">Available</span><p class="reference">DELIVERY {{ delivery.id | slice:0:8 }}</p></div><div class="fee"><span>Delivery fee</span><strong>{{ delivery.deliveryFee | currency:'TND':'symbol':'1.0-3' }}</strong></div></div>
-          <h2>{{ delivery.offerTitle }}</h2>
-          <p class="quantity">{{ delivery.quantity }} {{ delivery.quantity === 1 ? 'item' : 'items' }}</p>
-          <div class="details-grid">
-            <div><span>Pickup from</span><strong>{{ delivery.shopName }}</strong><small>{{ delivery.shopAddress }}</small></div>
-            <div><span>Pickup window</span><strong>{{ delivery.pickupStart | date:'EEE, d MMM · shortTime' }}</strong><small>Until {{ delivery.pickupEnd | date:'shortTime' }}</small></div>
-            <div><span>Deliver to</span><strong class="address">{{ delivery.deliveryAddress }}</strong></div>
-            <div><span>Payment method</span><strong>{{ delivery.paymentMethod ? (delivery.paymentMethod | titlecase) : 'Not available' }}</strong>
-              @if (delivery.amountToCollect !== null) { <small>Collect {{ delivery.amountToCollect | currency:'TND':'symbol':'1.0-3' }} from customer</small> }
-            </div>
+          <header class="card-header">
+            <div class="offer-heading"><span class="status-badge"><span aria-hidden="true"></span> Available now</span><p class="reference">REQUEST · {{ delivery.id | slice:0:8 }}</p></div>
+            <div class="fee"><span>Courier fee</span><strong>{{ delivery.deliveryFee | currency:'TND':'symbol':'1.0-3' }}</strong></div>
+          </header>
+          <div class="offer-summary"><div><h3>{{ delivery.offerTitle }}</h3><p>{{ delivery.quantity }} {{ delivery.quantity === 1 ? 'item' : 'items' }} in this order</p></div></div>
+          <div class="route-grid">
+            <section class="route-stop pickup-stop">
+              <span class="route-label"><ion-icon name="storefront-outline" aria-hidden="true"></ion-icon> PICK UP</span>
+              <strong>{{ delivery.shopName }}</strong><p>{{ delivery.shopAddress }}</p>
+              <small>{{ delivery.pickupStart | date:'EEE, d MMM · shortTime' }} – {{ delivery.pickupEnd | date:'shortTime' }}</small>
+            </section>
+              <span class="route-connector" aria-hidden="true"><ion-icon name="arrow-forward-outline"></ion-icon></span>
+            <section class="route-stop destination-stop">
+              <span class="route-label"><ion-icon name="location-outline" aria-hidden="true"></ion-icon> DROP OFF</span>
+              <strong>Delivery destination</strong><p>{{ delivery.deliveryAddress }}</p>
+            </section>
           </div>
-          @if (actionErrors()[delivery.id]; as message) { <p class="feedback error" role="alert">{{ message }}</p> }
-          <button class="button primary-button accept-button" type="button" [disabled]="isBusy(delivery.id)" (click)="accept(delivery)">{{ isBusy(delivery.id) ? 'Refreshing…' : 'Accept delivery' }}</button>
+          <div class="order-note"><ion-icon name="card-outline" aria-hidden="true"></ion-icon><span>{{ delivery.paymentMethod ? (delivery.paymentMethod | titlecase) : 'Payment information unavailable' }}</span>
+            @if (delivery.amountToCollect !== null) { <strong>Collect {{ delivery.amountToCollect | currency:'TND':'symbol':'1.0-3' }}</strong> }
+          </div>
+          @if (actionErrors()[delivery.id]; as message) { <p class="feedback error" role="alert"><ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>{{ message }}</p> }
+          <button class="button primary-button accept-button" type="button" [disabled]="isBusy(delivery.id)" (click)="accept(delivery)">
+            @if (isBusy(delivery.id)) { <ion-icon name="sync-outline" aria-hidden="true"></ion-icon>Accepting… }
+            @else { Accept delivery <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon> }
+          </button>
         </article>
       }
     </section>

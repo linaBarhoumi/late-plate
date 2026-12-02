@@ -61,21 +61,20 @@ textarea,
 }
 
 :focus-visible {
-  outline: 3px solid #78936f;
+  outline: 3px solid var(--lp-sage-deep, #586b39);
   outline-offset: 3px;
 }
 
 ::selection {
-  background: #e7eee1;
-  color: #183d2e;
+  background: var(--lp-electric-sage, #b6c96b);
+  color: var(--lp-ink, #20231f);
 }
 
 /* Shared foundation classes for subsequent page passes. */
 .lp-surface {
   border: 1px solid var(--lp-oat, #e8e3d7);
-  border-radius: var(--lp-radius-md, 1rem);
+  border-radius: 2px;
   background: var(--lp-porcelain, #fffdf8);
-  box-shadow: var(--lp-shadow-card, 0 10px 34px rgb(37 53 44 / 6%));
 }
 
 .lp-badge {
@@ -121,17 +120,20 @@ textarea,
   min-height: 44px;
   padding: 0.65rem 1.05rem;
   border: 1px solid var(--lp-forest, #183d2e);
-  border-radius: var(--lp-radius-pill, 999px);
+  border-radius: 2px;
   background: var(--lp-forest, #183d2e);
   color: var(--lp-porcelain, #fffdf8);
   text-decoration: none;
   font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   cursor: pointer;
   transition: background var(--lp-transition, 180ms ease), border-color var(--lp-transition, 180ms ease), transform var(--lp-transition, 180ms ease);
 }
 .lp-button:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--lp-deep-forest, #24553f); background: var(--lp-deep-forest, #24553f); }
 .lp-button--secondary { border-color: var(--lp-oat, #e8e3d7); background: var(--lp-porcelain, #fffdf8); color: var(--lp-forest, #183d2e); }
-.lp-button--accent { border-color: var(--lp-coral, #d97855); background: var(--lp-coral, #d97855); color: #25352c; }
+.lp-button--accent { border-color: var(--lp-tomato, #9b382f); background: var(--lp-tomato, #9b382f); color: #fffdf8; }
 
 .lp-field { display: grid; gap: 0.4rem; color: var(--lp-ink, #25352c); font-size: 0.86rem; font-weight: 650; }
 .lp-field input, .lp-field select, .lp-field textarea { width: 100%; min-height: 44px; padding: 0.65rem 0.8rem; border: 1px solid var(--lp-oat, #e8e3d7); border-radius: var(--lp-radius-sm, 0.625rem); background: var(--lp-porcelain, #fffdf8); color: var(--lp-ink, #25352c); }

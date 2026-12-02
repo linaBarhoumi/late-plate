@@ -20,8 +20,14 @@ export class ListingCardComponent {
   private readonly router = inject(Router);
 
   readonly listing = input.required<Listing>();
+  readonly appearance = input<'marketplace' | 'editorial' | 'editorial-featured' | 'explore' | 'explore-featured'>('marketplace');
   readonly favoriteLoading = signal(false);
   readonly favoriteError = signal(false);
+  readonly failedImageUrl = signal('');
+  readonly hasImage = computed(() => {
+    const imageUrl = this.listing().imageUrl?.trim() ?? '';
+    return !!imageUrl && imageUrl !== this.failedImageUrl();
+  });
 
   readonly isFavorite = computed(() =>
     this.favorites.isFavorite(this.listing().id),
@@ -64,6 +70,11 @@ export class ListingCardComponent {
         return listing.isAvailable === false ? 'Unavailable' : '';
     }
   });
+
+  onImageError(): void {
+    const imageUrl = this.listing().imageUrl?.trim();
+    if (imageUrl) this.failedImageUrl.set(imageUrl);
+  }
 
   toggleFavorite(event: MouseEvent): void {
     event.preventDefault();

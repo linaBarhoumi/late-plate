@@ -2,13 +2,15 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Listing } from '../../models/listing.model';
 import { ListingCardComponent } from '../../shared/components/listing-card/listing-card.component';
+import { EditorialSectionHeaderComponent } from '../../shared/components/editorial-section-header/editorial-section-header.component';
+import { EditorialRevealDirective } from '../../shared/directives/editorial-reveal.directive';
 import { ListingService } from '../../core/services/listing.service';
 import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [ListingCardComponent, RouterLink],
+  imports: [EditorialRevealDirective, EditorialSectionHeaderComponent, ListingCardComponent, RouterLink],
   templateUrl: './home.component.html',
 })
 export class HomeComponent implements OnInit {

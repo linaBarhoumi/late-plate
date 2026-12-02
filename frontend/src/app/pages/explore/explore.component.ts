@@ -4,6 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { ListingQuery, ListingService, ListingSort, ListingType } from '../../core/services/listing.service';
 import { Listing } from '../../models/listing.model';
 import { ListingCardComponent } from '../../shared/components/listing-card/listing-card.component';
+import { EditorialRevealDirective } from '../../shared/directives/editorial-reveal.directive';
 
 type ExploreFilterKey = 'query' | 'category' | 'diet' | 'offerType' | 'maxPrice' | 'sort' | 'location';
 interface ActiveExploreFilter { key: ExploreFilterKey; label: string; }
@@ -11,7 +12,7 @@ interface ActiveExploreFilter { key: ExploreFilterKey; label: string; }
 @Component({
   selector: 'app-explore',
   standalone: true,
-  imports: [FormsModule, ListingCardComponent],
+  imports: [EditorialRevealDirective, FormsModule, ListingCardComponent],
   templateUrl: './explore.component.html',
   styleUrl: './explore.component.scss',
 })
@@ -67,6 +68,7 @@ export class ExploreComponent implements OnInit, OnDestroy {
   readonly activeFilterCount = computed(() => this.activeFilters().length);
 
   ngOnInit(): void {
+    if (typeof window !== 'undefined') this.filtersExpanded.set(window.innerWidth > 680);
     const category = this.route.snapshot.queryParamMap.get('category') ?? '';
     if (category === 'surprise_basket') this.offerType.set('surprise_basket');
     else if (this.categories.some((item) => item.value === category)) this.category.set(category);
@@ -90,6 +92,12 @@ export class ExploreComponent implements OnInit, OnDestroy {
     }, 300);
   }
 
+  submitSearch(): void {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchPending = false;
+    this.load();
+  }
+
   onFiltersChange(): void {
     this.priceError.set('');
     if (this.searchPending) {
@@ -103,15 +111,20 @@ export class ExploreComponent implements OnInit, OnDestroy {
     this.load();
   }
 
+  onMaxPriceChange(value: string | number | null | undefined): void {
+    this.maxPrice.set(value === null || value === undefined ? '' : String(value));
+    this.onFiltersChange();
+  }
+
   load(): void {
     const version = ++this.requestVersion;
     const maxPriceText = this.maxPrice().trim();
     let maxPrice: number | undefined;
     if (maxPriceText) {
       maxPrice = Number(maxPriceText);
-      if (!Number.isFinite(maxPrice) || maxPrice <= 0) {
+      if (!Number.isFinite(maxPrice) || maxPrice < 0) {
         this.error.set('');
-        this.priceError.set('Enter a maximum price greater than 0 TND.');
+        this.priceError.set('Enter a maximum price of 0 TND or more.');
         this.loading.set(false);
         return;
       }

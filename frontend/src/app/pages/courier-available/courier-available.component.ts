@@ -2,7 +2,9 @@ import { CurrencyPipe, DatePipe, SlicePipe, TitleCasePipe } from '@angular/commo
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ToastController } from '@ionic/angular';
+import { IonIcon, ToastController } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { alertCircleOutline, arrowForwardOutline, bicycleOutline, cardOutline, checkmarkCircleOutline, cloudOfflineOutline, compassOutline, locationOutline, navigateOutline, refreshOutline, storefrontOutline, syncOutline } from 'ionicons/icons';
 import { finalize } from 'rxjs';
 import { DeliveriesService } from '../../core/services/deliveries.service';
 import { Delivery } from '../../models/delivery.model';
@@ -10,7 +12,7 @@ import { Delivery } from '../../models/delivery.model';
 @Component({
   selector: 'app-courier-available',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, RouterLink, SlicePipe, TitleCasePipe],
+  imports: [CurrencyPipe, DatePipe, IonIcon, RouterLink, SlicePipe, TitleCasePipe],
   templateUrl: './courier-available.component.html',
   styleUrl: './courier-available.component.scss',
 })
@@ -25,6 +27,10 @@ export class CourierAvailableComponent implements OnInit {
   readonly actionErrors = signal<Record<string, string>>({});
   readonly successMessage = signal<string | null>(null);
   readonly listNotice = signal<string | null>(null);
+
+  constructor() {
+    addIcons({ alertCircleOutline, arrowForwardOutline, bicycleOutline, cardOutline, checkmarkCircleOutline, cloudOfflineOutline, compassOutline, locationOutline, navigateOutline, refreshOutline, storefrontOutline, syncOutline });
+  }
 
   ngOnInit(): void { this.load(); }
 

@@ -1,9 +1,13 @@
-<article class="listing-card">
+<article class="listing-card" [class.listing-card--editorial]="appearance() === 'editorial' || appearance() === 'editorial-featured'" [class.listing-card--editorial-featured]="appearance() === 'editorial-featured'" [class.listing-card--explore]="appearance() === 'explore' || appearance() === 'explore-featured'" [class.listing-card--explore-featured]="appearance() === 'explore-featured'">
   <a class="listing-card__link" [routerLink]="['/offers', listing().id]" [attr.aria-label]="'View offer: ' + listing().title">
-    <div class="listing-card__image" [class.has-image]="!!listing().imageUrl" [style.background-image]="listing().imageUrl ? 'url(' + listing().imageUrl + ')' : null" role="img" [attr.aria-label]="listing().imageUrl ? listing().title : 'Food offer from ' + (listing().shopName || 'a local shop')">
-      @if (!listing().imageUrl) {
+    <div class="listing-card__image" [class.has-image]="hasImage()" role="img" [attr.aria-label]="listing().title + ' from ' + (listing().shopName || 'a local shop')">
+      @if (hasImage()) {
+        <img class="listing-card__photo" [src]="listing().imageUrl" alt="" aria-hidden="true" decoding="async" (error)="onImageError()">
+      } @else {
         <span class="listing-card__fallback" aria-hidden="true">
-          <svg viewBox="0 0 32 32" focusable="false"><path d="M24.8 5.5C15.3 5.9 8 9.2 8 17.2c0 3.8 2.6 6.4 6.2 6.4 7.6 0 10.8-7.8 10.6-18.1Z"/><path d="M7 27c2.8-7.1 7.4-11.8 14.1-15.2"/></svg>
+          <span class="listing-card__fallback-orbit" aria-hidden="true"></span>
+          <svg viewBox="0 0 120 120" focusable="false"><path d="M89 18C54 20 28 34 28 63c0 16 11 27 25 27 28 0 40-28 36-72Z"/><path d="M23 103c10-25 27-43 52-56"/></svg>
+          <span class="listing-card__fallback-label">LOCAL / READY TO RESCUE</span>
         </span>
       }
       @if (discountPercent() > 0) { <span class="listing-card__discount">{{ discountPercent() }}% less</span> }

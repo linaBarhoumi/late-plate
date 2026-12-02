@@ -45,6 +45,19 @@ describe('ExploreComponent', () => {
     expect(getListings).toHaveBeenCalledWith({ search: 'fresh bread' });
   });
 
+  it('submits the current search immediately when the search action is activated', () => {
+    vi.useFakeTimers();
+    const { fixture, component, getListings } = setup();
+    getListings.mockClear();
+    component.onSearchChange('sourdough');
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.search-enter').click();
+    expect(getListings).toHaveBeenCalledTimes(1);
+    expect(getListings).toHaveBeenCalledWith({ search: 'sourdough' });
+    vi.advanceTimersByTime(300);
+    expect(getListings).toHaveBeenCalledTimes(1);
+  });
+
   it('does not let an earlier response replace newer search results', () => {
     vi.useFakeTimers();
     const oldResponse = new Subject<Listing[]>();
@@ -71,21 +84,56 @@ describe('ExploreComponent', () => {
     expect(getListings).toHaveBeenLastCalledWith({ category: 'bakery', diet: 'vegetarian', type: 'surprise_basket' });
   });
 
-  it('validates positive maximum price and combines it with all other filters', () => {
+  it('accepts zero as a maximum price and combines it with all other filters', () => {
     const { component, getListings } = setup();
     getListings.mockClear();
     component.maxPrice.set('0');
     component.load();
-    expect(component.priceError()).toContain('greater than 0');
-    expect(getListings).not.toHaveBeenCalled();
+    expect(component.priceError()).toBe('');
+    expect(getListings).toHaveBeenCalledWith({ maxPrice: 0 });
+    getListings.mockClear();
     component.category.set('restaurant');
     component.diet.set('halal');
     component.offerType.set('product');
     component.maxPrice.set('9.5');
     component.query.set('meal');
     component.sort.set('price_asc');
+    component.location.set({ lat: 36.8, lng: 10.1 });
     component.load();
-    expect(getListings).toHaveBeenCalledWith({ category: 'restaurant', diet: 'halal', type: 'product', maxPrice: 9.5, search: 'meal', sort: 'price_asc' });
+    expect(getListings).toHaveBeenCalledWith({ category: 'restaurant', diet: 'halal', type: 'product', maxPrice: 9.5, search: 'meal', sort: 'price_asc', lat: 36.8, lng: 10.1 });
+  });
+
+  it('normalizes numeric input, keeps offers at the exact price boundary, and clears the restriction', () => {
+    const { fixture, component, getListings } = setup();
+    getListings.mockClear();
+    const input = fixture.nativeElement.querySelector('[aria-label="Maximum price in TND"]') as HTMLInputElement;
+    input.value = '4';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(component.maxPrice()).toBe('4');
+    expect(getListings).toHaveBeenCalledWith({ maxPrice: 4 });
+    expect(component.listings()).toEqual([result]);
+    expect(component.activeFilters()).toContainEqual({ key: 'maxPrice', label: 'Up to 4 TND' });
+
+    getListings.mockClear();
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(component.maxPrice()).toBe('');
+    expect(getListings).toHaveBeenCalledWith({});
+    expect(component.activeFilters().some((filter) => filter.key === 'maxPrice')).toBe(false);
+  });
+
+  it('removes the maximum price when its active filter chip is cleared', () => {
+    const { component, getListings } = setup();
+    component.maxPrice.set('6.25');
+    component.load();
+    getListings.mockClear();
+    component.removeFilter('maxPrice');
+    expect(component.maxPrice()).toBe('');
+    expect(getListings).toHaveBeenCalledWith({});
+    expect(component.activeFilters()).toEqual([]);
   });
 
   it.each([
