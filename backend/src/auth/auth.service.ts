@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -58,12 +59,19 @@ export class AuthService {
       throw new UnauthorizedException('Email ou mot de passe incorrect');
     }
 
+    // Vérifié après le mot de passe : on ne révèle pas l'état d'un compte
+    // à quelqu'un qui ne connaît pas son mot de passe.
+    if (user.isActive === false) {
+      throw new ForbiddenException('Ce compte est suspendu');
+    }
+
     const payload = { sub: user.id, role: user.role };
     const accessToken = await this.jwtService.signAsync(payload);
 
     return { accessToken, user: this.toAuthUser(user) };
   }
-    getProfile(user: User): AuthUserDto {
+
+  getProfile(user: User): AuthUserDto {
     return this.toAuthUser(user);
   }
 

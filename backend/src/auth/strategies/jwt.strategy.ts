@@ -32,6 +32,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!user) {
       throw new UnauthorizedException();
     }
+    // Compte suspendu : le jeton déjà émis ne donne plus accès à rien
+    if (user.isActive === false) {
+      throw new UnauthorizedException('Compte suspendu');
+    }
     return user;
   }
 }
