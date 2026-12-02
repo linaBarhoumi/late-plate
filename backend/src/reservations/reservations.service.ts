@@ -99,8 +99,21 @@ export class ReservationsService {
           lock: { mode: 'pessimistic_write' },
         });
 
-        if (!offer) {
+                if (!offer) {
           throw new NotFoundException('Offre introuvable');
+        }
+
+        // Les offres d'un marchand suspendu ne sont plus réservables
+        const ownerRows: { isActive: boolean }[] = await manager.query(
+          `SELECT u.is_active AS "isActive"
+           FROM offers o
+           JOIN shops s ON s.id = o.shop_id
+           JOIN users u ON u.id = s.owner_id
+           WHERE o.id = $1`,
+          [offer.id],
+        );
+        if (ownerRows[0]?.isActive === false) {
+          throw new BadRequestException('Cette offre n’est plus disponible');
         }
 
         const availability = resolveOfferAvailability(offer);

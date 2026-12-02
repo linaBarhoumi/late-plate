@@ -20,6 +20,7 @@ describe('ListingsService sorting', () => {
   beforeEach(() => {
     queryBuilder = {
       innerJoinAndSelect: jest.fn().mockReturnThis(),
+      innerJoin: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
       andWhere: jest.fn().mockReturnThis(),
       orderBy: jest.fn().mockReturnThis(),
@@ -80,6 +81,13 @@ describe('ListingsService sorting', () => {
       'oldest',
       'newest',
     ]);
+  });
+
+  it('only lists offers of merchants whose account is active', async () => {
+    await service.findAll();
+
+    expect(queryBuilder.innerJoin).toHaveBeenCalledWith('shop.owner', 'owner');
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith('owner.isActive = true');
   });
 });
 
