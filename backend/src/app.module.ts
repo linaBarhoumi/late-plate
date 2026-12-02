@@ -17,6 +17,7 @@ import { createDatabaseConnectionOptions } from './database/database.config';
 import { MerchantModule } from './merchant/merchant.module';
 import { DeliveriesModule } from './deliveries/deliveries.module';
 import { AdminModule } from './admin/admin.module';
+import { NotificationsModule } from './notifications/notifications.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -50,6 +51,7 @@ import { AdminModule } from './admin/admin.module';
     MerchantModule,
     DeliveriesModule,
         AdminModule,
+        NotificationsModule,
   ],
   controllers: [AppController],
   providers: [
