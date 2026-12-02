@@ -22,10 +22,13 @@ export class ListingsService {
   ): Promise<Listing[]> {
     const now = new Date();
 
-    const query = this.offersRepository
+        const query = this.offersRepository
       .createQueryBuilder('offer')
       .innerJoinAndSelect('offer.shop', 'shop')
+      // Les offres d'un marchand suspendu ne sont plus proposées
+      .innerJoin('shop.owner', 'owner')
       .where('offer.status = :status', { status: OfferStatus.ACTIVE })
+      .andWhere('owner.isActive = true')
       .andWhere('offer.quantityAvailable > 0')
       .andWhere('offer.pickupEnd > :now', { now })
       .orderBy('offer.createdAt', 'DESC');

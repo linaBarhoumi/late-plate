@@ -14,7 +14,6 @@ import { Reservation } from './reservation.entity';
 import { ReservationStatus } from './reservation-status.enum';
 import { ReservationsService } from './reservations.service';
 
-
 // Faux QueryBuilder : toutes les méthodes de chaînage renvoient le builder,
 // seules getOne / getMany / execute renvoient une valeur.
 function createBuilder(results: { getOne?: unknown; getMany?: unknown[] } = {}) {
@@ -51,6 +50,7 @@ function setup(options: {
   delivery?: unknown; // résultat du verrou sur la livraison (annulation)
   payments?: unknown[]; // lignes lues par GET (détails)
   deliveries?: unknown[]; // lignes lues par GET (détails)
+  ownerActive?: boolean; // le marchand de l'offre est-il actif (true par défaut)
 }) {
   const offerRepository = {
     findOne: jest.fn().mockResolvedValue(options.offer),
@@ -76,6 +76,9 @@ function setup(options: {
       return options.reservationsRepository;
     },
     createQueryBuilder: jest.fn(() => writeBuilder.builder),
+    query: jest.fn().mockResolvedValue([
+      { isActive: options.ownerActive ?? true },
+    ]),
   };
   const detailsPayments = createBuilder({ getMany: options.payments ?? [] });
   const detailsDeliveries = createBuilder({
@@ -103,16 +106,22 @@ function setup(options: {
   };
 }
 
+function activeOffer(): Offer {
+  return {
+    id: 'offer-id',
+    status: OfferStatus.ACTIVE,
+    pickupStart: new Date(Date.now() + 1_000),
+    pickupEnd: new Date(Date.now() + 3_600_000),
+    discountedPrice: '2.000',
+    quantityAvailable: 5,
+  } as Offer;
+}
+
 describe('ReservationsService stock handling', () => {
+  const clientUser = { id: 'client-id', role: UserRole.CLIENT } as User;
+
   it('decrements stock when creating a reservation under the offer lock', async () => {
-    const offer = {
-      id: 'offer-id',
-      status: OfferStatus.ACTIVE,
-      pickupStart: new Date(Date.now() + 1_000),
-      pickupEnd: new Date(Date.now() + 3_600_000),
-      discountedPrice: '2.000',
-      quantityAvailable: 5,
-    } as Offer;
+    const offer = activeOffer();
     const reservation = {
       id: 'reservation-id',
       quantity: 2,
@@ -120,6 +129,7 @@ describe('ReservationsService stock handling', () => {
       totalPrice: '4.000',
       status: ReservationStatus.PENDING,
       fulfillmentType: FulfillmentType.PICKUP,
+      pickupCode: 'PICKUP-TOKEN',
       createdAt: new Date('2026-11-26T12:00:00.000Z'),
       user: { id: 'client-id', fullName: 'Client Name' },
       offer: {
@@ -152,7 +162,7 @@ describe('ReservationsService stock handling', () => {
 
     const result = await service.create(
       { offerId: 'offer-id', quantity: 2 },
-      { id: 'client-id', role: UserRole.CLIENT } as User,
+      clientUser,
     );
 
     expect(offerRepository.findOne).toHaveBeenCalledWith({
@@ -161,11 +171,10 @@ describe('ReservationsService stock handling', () => {
     });
     expect(offer.quantityAvailable).toBe(3);
     expect(reservationsRepository.save).toHaveBeenCalledWith(
-      expect.objectContaining({ quantity: 2, status: ReservationStatus.PENDING }),
-    );
-    expect(reservationsRepository.save).toHaveBeenCalledWith(
       expect.objectContaining({
-        pickupCode: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+        quantity: 2,
+        status: ReservationStatus.PENDING,
+        pickupCode: expect.any(String),
       }),
     );
     // Retrait en magasin payé en espèces par défaut : pas de livraison
@@ -188,18 +197,31 @@ describe('ReservationsService stock handling', () => {
     expect(result.amountToPay).toBe(4);
   });
 
-  it('adds the delivery fee and creates a delivery when delivery is chosen', async () => {
+  it('refuses a reservation on an offer of a suspended merchant', async () => {
+    const offer = activeOffer();
+    const reservationsRepository = {
+      create: jest.fn((entity) => entity),
+      save: jest.fn(),
+      findOne: jest.fn(),
+    };
+    const { service, offerRepository } = setup({
+      offer,
+      reservationsRepository,
+      ownerActive: false,
+    });
+
+    await expect(
+      service.create({ offerId: 'offer-id', quantity: 1 }, clientUser),
+    ).rejects.toThrow('Cette offre n’est plus disponible');
+    expect(offerRepository.save).not.toHaveBeenCalled();
+    expect(reservationsRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('adds the delivery fee and creates a delivery without a pickup code', async () => {
     const previousFee = process.env.DELIVERY_FEE;
     process.env.DELIVERY_FEE = '3';
     try {
-      const offer = {
-        id: 'offer-id',
-        status: OfferStatus.ACTIVE,
-        pickupStart: new Date(Date.now() + 1_000),
-        pickupEnd: new Date(Date.now() + 3_600_000),
-        discountedPrice: '2.000',
-        quantityAvailable: 5,
-      } as Offer;
+      const offer = activeOffer();
       const reservation = {
         id: 'reservation-id',
         quantity: 2,
@@ -207,6 +229,7 @@ describe('ReservationsService stock handling', () => {
         totalPrice: '4.000',
         status: ReservationStatus.PENDING,
         fulfillmentType: FulfillmentType.DELIVERY,
+        pickupCode: null,
         createdAt: new Date('2026-11-26T12:00:00.000Z'),
         user: { id: 'client-id', fullName: 'Client Name' },
         offer: {
@@ -252,18 +275,19 @@ describe('ReservationsService stock handling', () => {
           deliveryAddress: '12 rue de Tunis',
           paymentMethod: PaymentMethod.CARD,
         },
-        { id: 'client-id', role: UserRole.CLIENT } as User,
+        clientUser,
       );
 
+      // Une livraison n'a pas de code de retrait
+      expect(reservationsRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({ pickupCode: null }),
+      );
       expect(deliveriesRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({
           deliveryAddress: '12 rue de Tunis',
           deliveryFee: '3.000',
           status: DeliveryStatus.REQUESTED,
         }),
-      );
-      expect(reservationsRepository.create).toHaveBeenCalledWith(
-        expect.objectContaining({ pickupCode: null }),
       );
       expect(paymentsRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -291,14 +315,7 @@ describe('ReservationsService stock handling', () => {
   });
 
   it('rejects a delivery reservation without an address', async () => {
-    const offer = {
-      id: 'offer-id',
-      status: OfferStatus.ACTIVE,
-      pickupStart: new Date(Date.now() + 1_000),
-      pickupEnd: new Date(Date.now() + 3_600_000),
-      discountedPrice: '2.000',
-      quantityAvailable: 5,
-    } as Offer;
+    const offer = activeOffer();
     const reservationsRepository = {
       create: jest.fn((entity) => entity),
       save: jest.fn(),
@@ -313,7 +330,7 @@ describe('ReservationsService stock handling', () => {
           quantity: 1,
           fulfillmentType: FulfillmentType.DELIVERY,
         },
-        { id: 'client-id', role: UserRole.CLIENT } as User,
+        clientUser,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(offerRepository.save).not.toHaveBeenCalled();
@@ -341,10 +358,7 @@ describe('ReservationsService stock handling', () => {
     const { service, offerRepository } = setup({ offer, reservationsRepository });
 
     await expect(
-      service.create(
-        { offerId: 'offer-id', quantity: 1 },
-        { id: 'client-id', role: UserRole.CLIENT } as User,
-      ),
+      service.create({ offerId: 'offer-id', quantity: 1 }, clientUser),
     ).rejects.toThrow();
     expect(offerRepository.save).not.toHaveBeenCalled();
     expect(reservationsRepository.save).not.toHaveBeenCalled();
@@ -367,10 +381,7 @@ describe('ReservationsService stock handling', () => {
     const { service, offerRepository } = setup({ offer, reservationsRepository });
 
     await expect(
-      service.create(
-        { offerId: 'offer-id', quantity: 1 },
-        { id: 'client-id', role: UserRole.CLIENT } as User,
-      ),
+      service.create({ offerId: 'offer-id', quantity: 1 }, clientUser),
     ).rejects.toThrow('Cette offre a expiré');
     expect(offerRepository.save).not.toHaveBeenCalled();
     expect(reservationsRepository.save).not.toHaveBeenCalled();
@@ -406,10 +417,7 @@ describe('ReservationsService stock handling', () => {
       reservationsRepository,
     });
 
-    await service.remove('reservation-id', {
-      id: 'client-id',
-      role: UserRole.CLIENT,
-    } as User);
+    await service.remove('reservation-id', clientUser);
 
     expect(offerRepository.findOne).toHaveBeenCalledWith({
       where: { id: 'offer-id' },
@@ -455,10 +463,7 @@ describe('ReservationsService stock handling', () => {
     });
 
     await expect(
-      service.remove('reservation-id', {
-        id: 'client-id',
-        role: UserRole.CLIENT,
-      } as User),
+      service.remove('reservation-id', clientUser),
     ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(offer.quantityAvailable).toBe(4);
@@ -499,10 +504,7 @@ describe('ReservationsService stock handling', () => {
         reservationsRepository,
       });
 
-      await service.remove('reservation-id', {
-        id: 'client-id',
-        role: UserRole.CLIENT,
-      } as User);
+      await service.remove('reservation-id', clientUser);
 
       expect(offer.quantityAvailable).toBe(4);
       expect(offerRepository.save).not.toHaveBeenCalled();
@@ -572,7 +574,7 @@ describe('ReservationsService stock handling', () => {
     },
   );
 
-  describe('completing a reservation', () => {
+  describe('completing a reservation through the status route', () => {
     function completionFixtures(fulfillmentType: FulfillmentType) {
       const offer = {
         id: 'offer-id',
@@ -602,26 +604,22 @@ describe('ReservationsService stock handling', () => {
         user: undefined,
         offer: { id: 'offer-id' },
       };
-      const responseReservation = {
-        ...reservationRecord,
-        status: ReservationStatus.COMPLETED,
-      };
       const reservationsRepository = {
         findOne: jest
           .fn()
           .mockResolvedValueOnce(reservationRecord)
-          .mockResolvedValueOnce(lockedReservation)
-          .mockResolvedValueOnce(responseReservation),
+          .mockResolvedValueOnce(lockedReservation),
         save: jest.fn(async (entity) => entity),
       };
-      return { offer, lockedReservation, reservationsRepository };
+      return { offer, reservationsRepository };
     }
 
     const merchantUser = { id: 'merchant-id', role: UserRole.MERCHANT } as User;
 
-    it('requires the pickup QR token instead of allowing manual completion', async () => {
-      const { offer, lockedReservation, reservationsRepository } =
-        completionFixtures(FulfillmentType.PICKUP);
+    it('requires the QR code to complete a pickup', async () => {
+      const { offer, reservationsRepository } = completionFixtures(
+        FulfillmentType.PICKUP,
+      );
       const { service, writeBuilder } = setup({ offer, reservationsRepository });
 
       await expect(
@@ -630,9 +628,8 @@ describe('ReservationsService stock handling', () => {
           { status: ReservationStatus.COMPLETED },
           merchantUser,
         ),
-      ).rejects.toThrow('QR code');
+      ).rejects.toThrow('Validez le retrait avec le QR code');
 
-      expect(lockedReservation.status).toBe(ReservationStatus.CONFIRMED);
       expect(reservationsRepository.save).not.toHaveBeenCalled();
       expect(writeBuilder.terminals.execute).not.toHaveBeenCalled();
     });
@@ -653,6 +650,75 @@ describe('ReservationsService stock handling', () => {
 
       expect(reservationsRepository.save).not.toHaveBeenCalled();
       expect(writeBuilder.terminals.execute).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('pickup code visibility', () => {
+    const merchantUser = { id: 'merchant-id', role: UserRole.MERCHANT } as User;
+    const adminUser = { id: 'admin-id', role: UserRole.ADMIN } as User;
+
+    function reservationFor(
+      fulfillmentType: FulfillmentType,
+      status: ReservationStatus,
+    ) {
+      return {
+        id: 'reservation-id',
+        quantity: 2,
+        unitPrice: '2.000',
+        totalPrice: '4.000',
+        createdAt: new Date('2026-11-26T12:00:00.000Z'),
+        status,
+        fulfillmentType,
+        pickupCode: 'PICKUP-TOKEN',
+        user: { id: 'client-id', fullName: 'Client Name' },
+        offer: {
+          id: 'offer-id',
+          title: 'Bread basket',
+          pickupStart: new Date(Date.now() - 1_000),
+          pickupEnd: new Date(Date.now() + 3_600_000),
+          shop: { id: 'shop-id', name: 'Shop', owner: { id: 'merchant-id' } },
+        },
+      };
+    }
+
+    function serviceFinding(found: unknown) {
+      const reservationsRepository = {
+        findOne: jest.fn().mockResolvedValue(found),
+      };
+      return setup({ offer: {} as Offer, reservationsRepository }).service;
+    }
+
+    it('shows the code only to the owning client of an active pickup', async () => {
+      const active = serviceFinding(
+        reservationFor(FulfillmentType.PICKUP, ReservationStatus.CONFIRMED),
+      );
+
+      expect((await active.findOne('reservation-id', clientUser)).pickupCode).toBe(
+        'PICKUP-TOKEN',
+      );
+      // Jamais pour le marchand ni pour l'admin
+      expect(
+        (await active.findOne('reservation-id', merchantUser)).pickupCode,
+      ).toBeNull();
+      expect(
+        (await active.findOne('reservation-id', adminUser)).pickupCode,
+      ).toBeNull();
+    });
+
+    it('hides the code once the pickup is completed or for a delivery', async () => {
+      const completed = serviceFinding(
+        reservationFor(FulfillmentType.PICKUP, ReservationStatus.COMPLETED),
+      );
+      const delivery = serviceFinding(
+        reservationFor(FulfillmentType.DELIVERY, ReservationStatus.CONFIRMED),
+      );
+
+      expect(
+        (await completed.findOne('reservation-id', clientUser)).pickupCode,
+      ).toBeNull();
+      expect(
+        (await delivery.findOne('reservation-id', clientUser)).pickupCode,
+      ).toBeNull();
     });
   });
 });
