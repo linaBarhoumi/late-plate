@@ -30,6 +30,7 @@ describe('ReservationsComponent', () => {
   let loadedItems: Reservation[];
   let loadReservations: ReturnType<typeof vi.fn>;
   let cancel: ReturnType<typeof vi.fn>;
+  let getPickupQrCode: ReturnType<typeof vi.fn>;
   let dismissRole: string;
   const toastPresent = vi.fn(async () => undefined);
   const toastCreate = vi.fn(async () => ({ present: toastPresent }));
@@ -39,11 +40,12 @@ describe('ReservationsComponent', () => {
     dismissRole = 'cancel';
     loadReservations = vi.fn(() => of(loadedItems));
     cancel = vi.fn(() => of(undefined));
+    getPickupQrCode = vi.fn(() => of({ reservationId: pickupCash.id, qrCodeDataUrl: 'data:image/png;base64,qr-image', format: 'image/png' as const }));
     const alertCreate = vi.fn(async () => ({ present: vi.fn(async () => undefined), onDidDismiss: async () => ({ role: dismissRole }) }));
     TestBed.configureTestingModule({
       imports: [ReservationsComponent],
       providers: [
-        { provide: ReservationsService, useValue: { loadReservations, cancel } },
+        { provide: ReservationsService, useValue: { loadReservations, cancel, getPickupQrCode } },
         { provide: AuthService, useValue: { user: () => ({ role: 'client' }) } },
         provideRouter([]),
         { provide: AlertController, useValue: { create: alertCreate } },
@@ -136,5 +138,103 @@ describe('ReservationsComponent', () => {
     expect(component.isCancelable('CONFIRMED')).toBe(true);
     expect(component.isCancelable('COMPLETED')).toBe(false);
     expect(component.isCancelable('CANCELLED')).toBe(false);
+  });
+
+  it('shows the reveal action only for pending or confirmed pickup reservations', () => {
+    loadedItems = [
+      pickupCash,
+      makeReservation('confirmed-pickup', { status: 'CONFIRMED' }),
+      deliveryCash,
+      makeReservation('cancelled-pickup', { status: 'CANCELLED' }),
+      makeReservation('completed-pickup', { status: 'COMPLETED' }),
+    ];
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.pickup-qr-toggle').length).toBe(2);
+  });
+
+  it('shows loading and the returned image, then reuses the retrieved QR after hiding it', () => {
+    const request = new Subject<{ reservationId: string; qrCodeDataUrl: string; format: 'image/png' }>();
+    getPickupQrCode.mockReturnValueOnce(request);
+    fixture.detectChanges();
+
+    component.togglePickupQr(pickupCash);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Loading your pickup QR code');
+    expect(getPickupQrCode).toHaveBeenCalledTimes(1);
+
+    request.next({ reservationId: pickupCash.id, qrCodeDataUrl: 'data:image/png;base64,qr-image', format: 'image/png' });
+    request.complete();
+    fixture.detectChanges();
+    const image = fixture.nativeElement.querySelector('.pickup-qr-image') as HTMLImageElement;
+    expect(image.getAttribute('src')).toBe('data:image/png;base64,qr-image');
+    expect(image.alt).toContain(pickupCash.offer.title);
+
+    component.togglePickupQr(pickupCash);
+    component.togglePickupQr(pickupCash);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.pickup-qr-image')).not.toBeNull();
+    expect(getPickupQrCode).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not issue duplicate requests while a QR request is in progress', () => {
+    const request = new Subject<{ reservationId: string; qrCodeDataUrl: string; format: 'image/png' }>();
+    getPickupQrCode.mockReturnValueOnce(request);
+    fixture.detectChanges();
+
+    component.togglePickupQr(pickupCash);
+    component.togglePickupQr(pickupCash);
+    component.togglePickupQr(pickupCash);
+    expect(getPickupQrCode).toHaveBeenCalledTimes(1);
+    expect(component.pickupQrStates()[pickupCash.id].loading).toBe(true);
+  });
+
+  it('shows a readable failure and retries the QR request', () => {
+    getPickupQrCode
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 409 })))
+      .mockReturnValueOnce(of({ reservationId: pickupCash.id, qrCodeDataUrl: 'data:image/png;base64,retried', format: 'image/png' as const }));
+    fixture.detectChanges();
+    component.togglePickupQr(pickupCash);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('not currently eligible for QR pickup');
+    expect(fixture.nativeElement.querySelector('.pickup-qr-error').getAttribute('role')).toBe('alert');
+
+    component.retryPickupQr(pickupCash);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.pickup-qr-image').getAttribute('src')).toBe('data:image/png;base64,retried');
+    expect(getPickupQrCode).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps QR loading and image state independent between reservations', () => {
+    const second = makeReservation('second-pickup', { status: 'CONFIRMED' });
+    const firstRequest = new Subject<{ reservationId: string; qrCodeDataUrl: string; format: 'image/png' }>();
+    const secondRequest = new Subject<{ reservationId: string; qrCodeDataUrl: string; format: 'image/png' }>();
+    getPickupQrCode.mockImplementation((id: string) => id === pickupCash.id ? firstRequest : secondRequest);
+    fixture.detectChanges();
+
+    component.togglePickupQr(pickupCash);
+    component.togglePickupQr(second);
+    expect(component.pickupQrStates()[pickupCash.id].loading).toBe(true);
+    expect(component.pickupQrStates()[second.id].loading).toBe(true);
+    firstRequest.next({ reservationId: pickupCash.id, qrCodeDataUrl: 'data:image/png;base64,first', format: 'image/png' });
+    firstRequest.complete();
+    expect(component.pickupQrStates()[pickupCash.id].qrCodeDataUrl).toBe('data:image/png;base64,first');
+    expect(component.pickupQrStates()[second.id].loading).toBe(true);
+    secondRequest.next({ reservationId: second.id, qrCodeDataUrl: 'data:image/png;base64,second', format: 'image/png' });
+    secondRequest.complete();
+    expect(component.pickupQrStates()[second.id].qrCodeDataUrl).toBe('data:image/png;base64,second');
+  });
+
+  it.each([
+    [400, 'invalid or unavailable'],
+    [403, 'not authorized'],
+    [404, 'could not find this reservation'],
+    [409, 'not currently eligible'],
+    [429, 'Too many QR requests'],
+    [500, 'could not load the pickup QR code'],
+  ])('maps QR error status %s to an understandable message', (status, message) => {
+    getPickupQrCode.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status })));
+    fixture.detectChanges();
+    component.togglePickupQr(pickupCash);
+    expect(component.pickupQrStates()[pickupCash.id].error).toContain(message as string);
   });
 });

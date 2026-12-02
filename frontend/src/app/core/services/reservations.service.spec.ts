@@ -63,6 +63,17 @@ describe('ReservationsService', () => {
     expect(result?.delivery).toEqual({ status: 'requested', address: '12 Main St', fee: 1.25 });
   });
 
+  it('retrieves the backend generated pickup QR for the requested reservation', () => {
+    let result: { reservationId: string; qrCodeDataUrl: string; format: 'image/png' } | undefined;
+    const reservationId = '7f8b2a2e-8c40-4b4b-b2a8-67ed3120d43b';
+    service.getPickupQrCode(reservationId).subscribe((response) => (result = response));
+    const request = http.expectOne(`${environment.apiUrl}/reservations/${reservationId}/qrcode`);
+    expect(request.request.method).toBe('GET');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer test-token');
+    request.flush({ reservationId, qrCodeDataUrl: 'data:image/png;base64,encoded-image', format: 'image/png' });
+    expect(result).toEqual({ reservationId, qrCodeDataUrl: 'data:image/png;base64,encoded-image', format: 'image/png' });
+  });
+
   it('sends the checkout payload and reads the calculated response amount', () => {
     let result: CreateReservationResponse | undefined;
     const payload = { offerId: 'offer-1', quantity: 2, fulfillmentType: 'delivery' as const, paymentMethod: 'card' as const, deliveryAddress: '12 Main St' };

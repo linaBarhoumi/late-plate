@@ -17,8 +17,11 @@
         <span class="art-coordinate art-coordinate--top" aria-hidden="true">LP / 01</span>
         <span class="art-orbit art-orbit--outer" aria-hidden="true"></span>
         <span class="art-orbit art-orbit--inner" aria-hidden="true"></span>
-        <span class="art-still-life" aria-hidden="true"><img src="assets/home-categories-grid.jpg" alt="" loading="lazy" decoding="async"></span>
-        <img src="assets/hero-tomato-sculpture.png" alt="A surreal heirloom tomato rendered as a floating, glossy food sculpture" fetchpriority="high" decoding="async" />
+        @defer (on viewport) {
+          <app-three-asset-showcase presentation="home-hero" />
+        } @placeholder {
+          <span class="art-model-placeholder" aria-hidden="true"></span>
+        }
         <figcaption><span class="art-caption-mark" aria-hidden="true">✳</span><span>THE BEAUTY OF<br>WHAT REMAINS</span></figcaption>
         <span class="art-coordinate art-coordinate--bottom" aria-hidden="true">RIPE / READY / REIMAGINED</span>
       </figure>
@@ -32,7 +35,11 @@
 
   <section class="market-intro section-wrap lp-editorial-grid" aria-labelledby="market-intro-title">
     <figure class="intro-image lp-editorial-grid__wide lp-image-composition lp-image-composition--cut-corner lp-scroll-parallax" lpReveal>
-      <img src="assets/home-hero-food.jpg" alt="Golden pastries, fresh bread and ripe tomatoes arranged on natural linen" loading="lazy" decoding="async" />
+      @defer (on viewport) {
+        <app-three-asset-showcase presentation="home-bakery" />
+      } @placeholder {
+        <span class="bakery-model-placeholder" aria-hidden="true"></span>
+      }
       <figcaption class="lp-image-composition__caption">GOOD THINGS, MADE NEARBY</figcaption>
       <span class="intro-image-label lp-graphic-label" aria-hidden="true">A SECOND SERVING OF GOOD</span>
     </figure>
@@ -46,7 +53,7 @@
 
   <section class="food-ritual" id="how-it-works" aria-label="How Late Plate works">
     <div class="section-wrap">
-      <div class="ritual-heading">
+      <div class="ritual-heading" lpReveal>
         <app-editorial-section-header lpReveal eyebrow="THREE SMALL STEPS" title="Find it. Save it." accent="Savour it." description="A simple way to discover local food and give it the good ending it deserves." />
         <a class="lp-editorial-link" routerLink="/how-it-works">The full story <span aria-hidden="true">↗</span></a>
       </div>
@@ -78,13 +85,13 @@
           }
         </div>
       }
-      <div class="featured-footnote"><span><i aria-hidden="true"></i> Offers change as local shops share what’s ready</span><a routerLink="/explore">Step into the marketplace <span aria-hidden="true">↗</span></a></div>
+      <div class="featured-footnote" lpReveal><span><i aria-hidden="true"></i> Offers change as local shops share what’s ready</span><a routerLink="/explore">Step into the marketplace <span aria-hidden="true">↗</span></a></div>
     </div>
   </section>
 
   <section class="category-section" aria-labelledby="category-title">
     <div class="section-wrap">
-      <header class="category-intro"><div><p class="lp-editorial-kicker">A TABLE FULL OF POSSIBILITIES</p><h2 id="category-title">Follow your <em>appetite.</em></h2></div><p>From the first loaf of the morning to something unexpected for later, take the route that sounds good.</p></header>
+      <header class="category-intro" lpReveal><div><p class="lp-editorial-kicker">A TABLE FULL OF POSSIBILITIES</p><h2 id="category-title">Follow your <em>appetite.</em></h2></div><p>From the first loaf of the morning to something unexpected for later, take the route that sounds good.</p></header>
       <div class="category-grid lp-stagger" lpReveal>
         <a class="category-tile category-tile--bakery" routerLink="/explore" [queryParams]="{ category: 'bakery' }"><img src="assets/home-categories-grid.jpg" alt="" loading="lazy" decoding="async"><span class="category-index">01 / BAKED TODAY</span><span class="category-name">Bakeries</span><span class="category-arrow" aria-hidden="true">↗</span></a>
         <a class="category-tile category-tile--pastry" routerLink="/explore" [queryParams]="{ category: 'pastry' }"><img src="assets/home-hero-food.jpg" alt="" loading="lazy" decoding="async"><span class="category-index">02 / A LITTLE SWEET</span><span class="category-name">Patisseries</span><span class="category-arrow" aria-hidden="true">↗</span></a>

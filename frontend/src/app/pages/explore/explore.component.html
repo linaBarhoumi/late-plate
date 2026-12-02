@@ -1,38 +1,33 @@
 <main class="explore-page" aria-labelledby="explore-title">
-  <header class="discovery-cover">
-    <div class="cover-inner">
-      <div class="cover-rule"><span>LP / FIELD NOTES 02</span><span>THE MARKETPLACE</span></div>
-      <div class="cover-composition">
-        <div class="cover-copy" lpReveal>
-          <p class="lp-editorial-kicker">GOOD FOOD, WAITING TO BE FOUND</p>
-          <h1 id="explore-title">The good<br>things are<br><em>still here.</em></h1>
-          <p class="cover-intro">A fresh look at what local shops have ready to share. Find something worth bringing home.</p>
-          <div class="cover-count" aria-live="polite">
-            <span class="count-rule" aria-hidden="true"></span>
-            @if (loading()) { <span>LOOKING AROUND…</span> }
-            @else { <strong>{{ listings().length }}</strong><span>{{ listings().length === 1 ? 'OFFER IN THE EDIT' : 'OFFERS IN THE EDIT' }}</span> }
-          </div>
-        </div>
-
-        <figure class="cover-art lp-image-composition lp-image-composition--ellipse lp-scroll-parallax" lpReveal [lpRevealDelay]="120">
-          <img src="assets/hero-tomato-sculpture.png" alt="A sculptural heirloom tomato floating against a deep green background" fetchpriority="high" decoding="async">
-          <span class="art-index" aria-hidden="true">FRESH / FOUND</span>
-          <figcaption>THE MARKET IS ALWAYS IN SEASON</figcaption>
-          <span class="art-frame" aria-hidden="true"></span>
-        </figure>
-
-        <span class="cover-side-note" aria-hidden="true">LOCAL / SEASONAL / STILL DELICIOUS</span>
+  <header class="explore-intro" aria-labelledby="explore-title">
+    <div class="explore-intro__inner">
+      <div class="explore-intro__copy" lpReveal>
+        <p class="lp-editorial-kicker">THE LATE PLATE MARKETPLACE</p>
+        <h1 id="explore-title">Find your<br><em>next good thing.</em></h1>
+        <p class="explore-intro__deck">Browse local food offers, compare prices and find something ready for pickup.</p>
       </div>
-      <div class="cover-bottomline"><span>YOUR NEXT GOOD FIND</span><span class="cover-bottom-rule" aria-hidden="true"></span><span>STARTS WITH A SEARCH</span></div>
-
-      <div class="search-field" role="search">
-        <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></span>
-        <span class="sr-only">Search offers, descriptions or shops</span>
-        <input type="search" aria-label="Search offers, descriptions or shops" [ngModel]="query()" (ngModelChange)="onSearchChange($event)" placeholder="Try bread, pastries, a shop name…" autocomplete="off">
-        @if (query()) { <button class="search-clear" type="button" aria-label="Clear search" (click)="onSearchChange('')"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button> }
-        <button class="search-enter" type="button" (click)="submitSearch()" aria-label="Search offers"><span class="search-label">SEARCH OFFERS</span><span class="search-arrow" aria-hidden="true">↗</span></button>
-      </div>
+      <figure class="explore-model" aria-label="Interactive 3D lamb ribs model">
+        @defer (on viewport) {
+          <app-three-asset-showcase presentation="explore-feature" />
+        } @placeholder {
+          <div class="explore-model__placeholder" aria-hidden="true"><span>PREPARED WITH CARE</span></div>
+        }
+        <figcaption class="explore-model__caption">A closer look <span>Drag to turn · Arrow keys to rotate</span></figcaption>
+      </figure>
     </div>
+    <div class="search-field" role="search">
+      <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></span>
+      <span class="sr-only">Search offers, descriptions or shops</span>
+      <input type="search" aria-label="Search offers, descriptions or shops" [ngModel]="query()" (ngModelChange)="onSearchChange($event)" placeholder="Try bread, pastries, a shop name…" autocomplete="off">
+      @if (query()) { <button class="search-clear" type="button" aria-label="Clear search" (click)="onSearchChange('')"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button> }
+      <button class="search-enter" type="button" (click)="submitSearch()" aria-label="Search offers"><span class="search-label">SEARCH OFFERS</span><span class="search-arrow" aria-hidden="true">↗</span></button>
+    </div>
+    <nav class="category-rail" aria-label="Browse by food category">
+      <span class="category-rail__label">Browse categories</span>
+      @for (item of categories; track item.value) {
+        <button class="category-chip" type="button" [class.is-active]="category() === item.value" [attr.aria-pressed]="category() === item.value" (click)="category.set(item.value); onFiltersChange()">{{ item.label }}</button>
+      }
+    </nav>
   </header>
 
   <div class="market-body">
@@ -70,18 +65,15 @@
 
     <section class="results-section" aria-labelledby="results-title">
       <header class="results-heading" lpReveal>
-        <div class="results-heading__rail"><span>02 / THE CURRENT EDIT</span><span>LOCAL FOOD, FOUND CLOSE TO HOME</span></div>
-        <div class="results-heading__composition">
-          <div class="results-heading__title"><p class="lp-editorial-kicker">A FRESH LOOK AROUND</p><h2 id="results-title">Good things,<br><em>gathered here.</em></h2></div>
-          <div class="results-heading__aside">
-            <p>Browse what local shops have listed today. Find the right food, price, and pickup window for you.</p>
-            <div class="results-meta">
-              <span class="results-index">AVAILABLE IN THIS EDIT</span>
-              @if (!loading() && !error()) { <p class="result-count" aria-live="polite"><strong>{{ listings().length }}</strong><span>{{ listings().length === 1 ? 'OFFER' : 'OFFERS' }}<br>TO DISCOVER</span></p> }
-              @else if (loading()) { <p class="result-count" role="status">Looking for offers...</p> }
-            </div>
-          </div>
+        <div>
+          <p class="lp-editorial-kicker">AVAILABLE NEAR YOU</p>
+          <h2 id="results-title">Good finds,<br><em>ready to go.</em></h2>
         </div>
+        <p class="results-summary" aria-live="polite">
+          @if (loading()) { <span class="results-summary__label">Checking today’s offers…</span> }
+          @else if (!error()) { <strong>{{ listings().length }}</strong><span>{{ listings().length === 1 ? 'offer to explore' : 'offers to explore' }}</span> }
+          @else { <span class="results-summary__label">Offers are temporarily unavailable</span> }
+        </p>
       </header>
 
       @if (loading()) {

@@ -86,6 +86,44 @@
                 </dl>
               </section>
 
+              @if (canRevealPickupQr(reservation)) {
+                <section class="pickup-qr" aria-label="Pickup QR code">
+                  <button
+                    class="pickup-qr-toggle lp-button"
+                    type="button"
+                    [attr.aria-expanded]="expandedPickupQrIds().has(reservation.id)"
+                    [attr.aria-controls]="expandedPickupQrIds().has(reservation.id) ? 'pickup-qr-panel-' + reservation.id : null"
+                    [disabled]="pickupQrStates()[reservation.id]?.loading"
+                    (click)="togglePickupQr(reservation)"
+                  >
+                    {{ expandedPickupQrIds().has(reservation.id) ? 'Hide pickup QR' : 'Reveal pickup QR' }}
+                  </button>
+                  @if (expandedPickupQrIds().has(reservation.id)) {
+                    <div class="pickup-qr-panel" [id]="'pickup-qr-panel-' + reservation.id" aria-live="polite">
+                      @if (pickupQrStates()[reservation.id]; as qrState) {
+                        @if (qrState.loading) {
+                          <p class="pickup-qr-message" role="status">Loading your pickup QR code…</p>
+                        } @else if (qrState.error; as qrError) {
+                          <p class="pickup-qr-error" role="alert">{{ qrError }}</p>
+                          <button class="pickup-qr-retry text-button" type="button" (click)="retryPickupQr(reservation)">Try again</button>
+                        } @else if (qrState.qrCodeDataUrl) {
+                          <div class="pickup-qr-content">
+                            <p class="pickup-qr-caption">Show this code to the shop when you collect your order.</p>
+                            <img
+                              class="pickup-qr-image"
+                              [src]="qrState.qrCodeDataUrl"
+                              [alt]="'Pickup QR code for ' + reservation.offer.title"
+                              width="320"
+                              height="320"
+                            />
+                          </div>
+                        }
+                      }
+                    </div>
+                  }
+                </section>
+              }
+
               <div class="card-footer">
                 <a class="view-offer" [routerLink]="['/offers', reservation.offer.id]">View offer <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-5-6 6 6-6 6"/></svg></a>
                 @if (cancellationErrors()[reservation.id]; as cancelError) { <p class="cancel-error" role="alert">{{ cancelError }}</p> }

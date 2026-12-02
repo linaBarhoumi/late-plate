@@ -1,0 +1,106 @@
+<main class="asset-prototype" aria-labelledby="asset-prototype-title">
+  <a class="prototype-back" routerLink="/home"><span aria-hidden="true">←</span> Late Plate</a>
+
+  <header class="prototype-intro">
+    <p class="prototype-eyebrow"><span aria-hidden="true"></span> A 3D FOOD STUDY · 02</p>
+    <h1 id="asset-prototype-title">Good things,<br /><em>in three dimensions.</em></h1>
+    <p class="prototype-deck">A small collection of real Late Plate models, ready to turn and explore.</p>
+  </header>
+
+  <section class="showcase" aria-label="Interactive 3D food models">
+    <div class="scene-frame" [class.scene-frame--explore]="presentation === 'explore-feature'">
+      @if (webglUnavailable() || ((presentation === 'home-hero' || presentation === 'explore-feature') && allAssetsFailed)) {
+        <div class="webgl-fallback" role="alert">
+          <span aria-hidden="true">◌</span>
+          <h2>{{ presentation === 'home-hero' ? 'Good food, another story.' : presentation === 'explore-feature' ? 'A closer look at what’s on offer.' : 'This study needs WebGL.' }}</h2>
+          <p>{{ presentation === 'home-hero' ? 'Discover the beautiful things local shops have ready to share.' : presentation === 'explore-feature' ? 'Explore the offers below while this model is unavailable.' : 'Enable hardware acceleration or use a browser with WebGL support to view these models.' }}</p>
+        </div>
+      } @else {
+        <canvas
+          #sceneCanvas
+          class="scene-canvas"
+          [attr.aria-label]="presentation === 'home-hero' ? 'Interactive 3D red bell pepper. Drag with a mouse or finger to inspect it from every angle. Arrow keys also rotate it.' : presentation === 'home-bakery' ? 'Interactive 3D baguette bread. Drag with a mouse or finger to inspect it from every angle. Arrow keys also rotate it.' : presentation === 'explore-feature' ? 'Interactive 3D lamb ribs. Drag with a mouse or finger to inspect them from every angle. Arrow keys also rotate them.' : 'Three real 3D food models. Drag any model with a mouse or finger to turn it independently.'"
+          role="img"
+          tabindex="0"
+          >Your browser does not support the canvas element.</canvas
+        >
+        <div class="scene-labels" aria-hidden="true">
+          @for (asset of assetStates(); track asset.id) {
+            <span>{{ asset.name }}</span>
+          }
+        </div>
+        @if (presentation === 'explore-feature' && anyAssetLoading) {
+          <p class="model-loading" role="status">Loading the 3D model…</p>
+        }
+      }
+    </div>
+
+    @if (!webglUnavailable() && presentation === 'showcase') {
+      <p class="interaction-hint" aria-live="polite">
+        @if (prefersReducedMotion()) {
+          Automatic motion is paused by your motion preference. You can still turn each model.
+        } @else {
+          Drag any model to turn it. Each one floats and turns at its own gentle pace.
+        }
+      </p>
+
+      <ul class="asset-controls" aria-label="Model loading status and rotation controls">
+        @for (asset of assetStates(); track asset.id) {
+          <li class="asset-card" [attr.data-model-id]="asset.id" [attr.data-model-status]="asset.status">
+            <div class="asset-heading">
+              <div>
+                <p class="asset-category">{{ asset.category }}</p>
+                <h2>{{ asset.name }}</h2>
+              </div>
+              <span class="asset-status" [class.is-error]="asset.status === 'error'">
+                @switch (asset.status) {
+                  @case ('loading') {
+                    Loading…
+                  }
+                  @case ('loaded') {
+                    Ready
+                  }
+                  @case ('error') {
+                    Could not load
+                  }
+                }
+              </span>
+            </div>
+            @if (asset.error) {
+              <p class="asset-error" role="alert">{{ asset.error }}</p>
+              <button class="retry-button" type="button" (click)="retry(asset.id)">Retry {{ asset.name }}</button>
+            } @else {
+              <div class="asset-actions" role="group" [attr.aria-label]="asset.name + ' rotation controls'">
+                <button
+                  type="button"
+                  [disabled]="asset.status !== 'loaded'"
+                  [attr.aria-label]="'Rotate ' + asset.name + ' left'"
+                  (click)="rotate(asset.id, -0.38)"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  [disabled]="asset.status !== 'loaded'"
+                  [attr.aria-label]="'Rotate ' + asset.name + ' right'"
+                  (click)="rotate(asset.id, 0.38)"
+                >
+                  →
+                </button>
+                <button
+                  class="reset-button"
+                  type="button"
+                  [disabled]="asset.status !== 'loaded'"
+                  (click)="reset(asset.id)"
+                >
+                  Reset view
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+      <p class="prototype-note">Genuine GLB geometry and embedded materials · Late Plate laboratory</p>
+    }
+  </section>
+</main>

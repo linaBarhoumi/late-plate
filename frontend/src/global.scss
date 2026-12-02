@@ -152,6 +152,15 @@ textarea,
 .lp-dialog { width: min(100%, 32rem); padding: clamp(1.25rem, 4vw, 2rem); border: 1px solid var(--lp-oat, #e8e3d7); border-radius: var(--lp-radius-lg, 1.5rem); background: var(--lp-porcelain, #fffdf8); box-shadow: var(--lp-shadow-popover, 0 18px 54px rgb(37 53 44 / 12%)); }
 .lp-dialog h2 { color: var(--lp-forest, #183d2e); }
 
+.pickup-qr { display: grid; justify-items: start; gap: .75rem; padding: .9rem 0; border-bottom: 1px solid #eeece5; }
+.pickup-qr-toggle:disabled { opacity: .7; cursor: wait; }
+.pickup-qr-panel { display: grid; width: 100%; justify-items: start; animation: pickup-qr-reveal 220ms ease both; }
+.pickup-qr-content { display: grid; justify-items: start; gap: .75rem; width: min(100%, 360px); }
+.pickup-qr-caption, .pickup-qr-message, .pickup-qr-error { margin: 0; color: var(--lp-muted, #65685f); font-size: .78rem; line-height: 1.55; }
+.pickup-qr-image { display: block; width: min(100%, 320px); height: auto; aspect-ratio: 1; padding: .65rem; border: 1px solid var(--lp-oat, #d8c8a9); border-radius: .9rem; background: #fff; image-rendering: pixelated; }
+.pickup-qr-error { color: var(--lp-tomato, #9b382f); }
+@keyframes pickup-qr-reveal { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+
 /* Consistent base controls; component styles can specialize their appearance. */
 input:not([type='checkbox']):not([type='radio']),
 select,

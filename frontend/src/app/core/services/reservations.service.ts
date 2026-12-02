@@ -18,6 +18,12 @@ export interface CreateReservationResponse extends Reservation {
   amountToPay: number;
 }
 
+export interface PickupQrCodeResponse {
+  reservationId: string;
+  qrCodeDataUrl: string;
+  format: 'image/png';
+}
+
 @Injectable({ providedIn: 'root' })
 export class ReservationsService {
   private readonly http = inject(HttpClient);
@@ -29,6 +35,10 @@ export class ReservationsService {
 
   getReservation(reservationId: string): Observable<Reservation> {
     return this.http.get<Reservation>(`${this.apiUrl}/${encodeURIComponent(reservationId)}`);
+  }
+
+  getPickupQrCode(reservationId: string): Observable<PickupQrCodeResponse> {
+    return this.http.get<PickupQrCodeResponse>(`${this.apiUrl}/${encodeURIComponent(reservationId)}/qrcode`);
   }
 
   create(request: CreateReservationRequest): Observable<CreateReservationResponse> {

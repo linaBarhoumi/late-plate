@@ -5,6 +5,7 @@ import { ListingQuery, ListingService, ListingSort, ListingType } from '../../co
 import { Listing } from '../../models/listing.model';
 import { ListingCardComponent } from '../../shared/components/listing-card/listing-card.component';
 import { EditorialRevealDirective } from '../../shared/directives/editorial-reveal.directive';
+import { ThreeAssetShowcaseComponent } from '../prototypes/asset-showcase/three-asset-showcase.component';
 
 type ExploreFilterKey = 'query' | 'category' | 'diet' | 'offerType' | 'maxPrice' | 'sort' | 'location';
 interface ActiveExploreFilter { key: ExploreFilterKey; label: string; }
@@ -12,7 +13,7 @@ interface ActiveExploreFilter { key: ExploreFilterKey; label: string; }
 @Component({
   selector: 'app-explore',
   standalone: true,
-  imports: [EditorialRevealDirective, FormsModule, ListingCardComponent],
+  imports: [EditorialRevealDirective, FormsModule, ListingCardComponent, ThreeAssetShowcaseComponent],
   templateUrl: './explore.component.html',
   styleUrl: './explore.component.scss',
 })

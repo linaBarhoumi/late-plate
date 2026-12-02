@@ -10,6 +10,12 @@ import { DeliveryStatus, PaymentStatus, Reservation, ReservationStatus } from '.
 
 type ReservationFilter = 'all' | 'active' | 'completed' | 'cancelled';
 
+interface PickupQrState {
+  loading: boolean;
+  qrCodeDataUrl?: string;
+  error: string | null;
+}
+
 @Component({
   selector: 'app-reservations',
   standalone: true,
@@ -29,6 +35,8 @@ export class ReservationsComponent implements OnInit {
   readonly filter = signal<ReservationFilter>('all');
   readonly cancellingIds = signal<ReadonlySet<string>>(new Set());
   readonly cancellationErrors = signal<Record<string, string>>({});
+  readonly pickupQrStates = signal<Record<string, PickupQrState>>({});
+  readonly expandedPickupQrIds = signal<ReadonlySet<string>>(new Set());
   readonly deliverySteps: DeliveryStatus[] = ['requested', 'assigned', 'picked_up', 'delivered'];
   readonly tabs: { key: ReservationFilter; label: string }[] = [
     { key: 'all', label: 'All' },
@@ -97,6 +105,70 @@ export class ReservationsComponent implements OnInit {
 
   statusLabel(status: ReservationStatus): string {
     return status.charAt(0) + status.slice(1).toLowerCase();
+  }
+
+  canRevealPickupQr(reservation: Reservation): boolean {
+    return reservation.fulfillmentType === 'pickup'
+      && (reservation.status === 'PENDING' || reservation.status === 'CONFIRMED');
+  }
+
+  togglePickupQr(reservation: Reservation): void {
+    if (!this.canRevealPickupQr(reservation)) return;
+
+    const expanded = new Set(this.expandedPickupQrIds());
+    if (expanded.has(reservation.id)) {
+      expanded.delete(reservation.id);
+      this.expandedPickupQrIds.set(expanded);
+      return;
+    }
+
+    expanded.add(reservation.id);
+    this.expandedPickupQrIds.set(expanded);
+    const state = this.pickupQrStates()[reservation.id];
+    if (!state?.qrCodeDataUrl && !state?.loading) this.loadPickupQrCode(reservation.id);
+  }
+
+  retryPickupQr(reservation: Reservation): void {
+    if (this.canRevealPickupQr(reservation) && !this.pickupQrStates()[reservation.id]?.loading) {
+      this.loadPickupQrCode(reservation.id);
+    }
+  }
+
+  private loadPickupQrCode(reservationId: string): void {
+    this.pickupQrStates.update((states) => ({
+      ...states,
+      [reservationId]: { ...states[reservationId], loading: true, error: null },
+    }));
+    this.reservationsService
+      .getPickupQrCode(reservationId)
+      .pipe(finalize(() => this.pickupQrStates.update((states) => ({
+        ...states,
+        [reservationId]: { ...states[reservationId], loading: false },
+      }))))
+      .subscribe({
+        next: (response) => this.pickupQrStates.update((states) => ({
+          ...states,
+          [reservationId]: { ...states[reservationId], qrCodeDataUrl: response.qrCodeDataUrl, error: null },
+        })),
+        error: (error: unknown) => this.pickupQrStates.update((states) => ({
+          ...states,
+          [reservationId]: { ...states[reservationId], error: this.pickupQrErrorMessage(error) },
+        })),
+      });
+  }
+
+  private pickupQrErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      switch (error.status) {
+        case 400: return 'This QR request is invalid or unavailable for this reservation.';
+        case 401: return 'Your session has expired. Please sign in again.';
+        case 403: return 'You are not authorized to view this pickup QR code.';
+        case 404: return 'We could not find this reservation.';
+        case 409: return 'This reservation is not currently eligible for QR pickup.';
+        case 429: return 'Too many QR requests. Please try again later.';
+      }
+    }
+    return 'We could not load the pickup QR code. Please try again.';
   }
 
   async confirmCancellation(reservation: Reservation): Promise<void> {
