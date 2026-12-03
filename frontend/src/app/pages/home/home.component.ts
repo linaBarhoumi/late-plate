@@ -6,12 +6,11 @@ import { EditorialSectionHeaderComponent } from '../../shared/components/editori
 import { EditorialRevealDirective } from '../../shared/directives/editorial-reveal.directive';
 import { ListingService } from '../../core/services/listing.service';
 import { RouterLink } from '@angular/router';
-import { ThreeAssetShowcaseComponent } from '../prototypes/asset-showcase/three-asset-showcase.component';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [EditorialRevealDirective, EditorialSectionHeaderComponent, ListingCardComponent, RouterLink, ThreeAssetShowcaseComponent],
+  imports: [EditorialRevealDirective, EditorialSectionHeaderComponent, ListingCardComponent, RouterLink],
   templateUrl: './home.component.html',
 })
 export class HomeComponent implements OnInit {

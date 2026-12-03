@@ -13,12 +13,11 @@
 }
 .explore-page .explore-intro__inner {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.75fr);
-  align-items: center;
-  gap: clamp(1.5rem, 4vw, 4rem);
-  min-height: 220px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  min-height: 0;
 }
-.explore-page .explore-intro__copy { min-width: 0; padding-block: 0.75rem; }
+.explore-page .explore-intro__copy { min-width: 0; max-width: 54rem; padding-block: 0.35rem; }
 .explore-page .explore-intro__copy .lp-editorial-kicker { margin: 0 0 0.8rem; color: var(--lp-tomato, #9b382f); }
 .explore-page .explore-intro__copy h1 {
   max-width: 13ch;
@@ -30,33 +29,6 @@
 }
 .explore-page .explore-intro__copy h1 em { color: var(--lp-tomato, #9b382f); font-weight: 400; }
 .explore-page .explore-intro__deck { max-width: 32rem; margin: 0.85rem 0 0; color: #59645a; font-size: 0.88rem; line-height: 1.65; }
-.explore-page .explore-model {
-  position: relative;
-  min-width: 0;
-  height: clamp(185px, 21vw, 260px);
-  margin: 0;
-  overflow: hidden;
-  border: 1px solid rgb(24 61 46 / 14%);
-  background: radial-gradient(ellipse at 50% 52%, #fffdf8 0, #f1ebdd 65%, #e9e2d2 100%);
-}
-.explore-page .explore-model::before {
-  position: absolute;
-  inset: 12% 8%;
-  border: 1px solid rgb(24 61 46 / 10%);
-  border-radius: 50%;
-  content: '';
-  transform: rotate(-8deg) scaleY(0.62);
-  pointer-events: none;
-}
-.explore-page .explore-model__placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: rgb(24 61 46 / 55%); font-size: 0.55rem; font-weight: 800; letter-spacing: 0.17em; }
-.explore-page .explore-model__caption { position: absolute; z-index: 2; right: 0.75rem; bottom: 0.6rem; left: 0.75rem; display: flex; align-items: baseline; justify-content: space-between; gap: 0.7rem; color: var(--lp-forest, #183d2e); font: 400 1.05rem/1 var(--lp-font-display, Georgia, serif); pointer-events: none; }
-.explore-page .explore-model__caption span { color: #687166; font: 700 0.53rem/1.4 var(--lp-font-sans, Manrope, sans-serif); letter-spacing: 0.04em; text-align: right; }
-.explore-page .explore-model app-three-asset-showcase { position: absolute; inset: 0; display: block; }
-.explore-page .scene-frame--explore { background: transparent; }
-.explore-page .scene-frame--explore .model-loading { position: absolute; top: 0.65rem; left: 0.75rem; margin: 0; color: #59645a; font-size: 0.57rem; font-weight: 700; letter-spacing: 0.04em; pointer-events: none; }
-.explore-page .scene-frame--explore .webgl-fallback { padding: 1rem 1rem 2rem; }
-.explore-page .scene-frame--explore .webgl-fallback h2 { font-size: 1.4rem; }
-.explore-page .scene-frame--explore .webgl-fallback p { max-width: 18rem; font-size: 0.7rem; }
 .explore-page .search-field {
   position: relative;
   z-index: 3;
@@ -64,7 +36,7 @@
   align-items: center;
   gap: 0.85rem;
   min-height: 62px;
-  margin-top: 0.45rem;
+  margin-top: clamp(1rem, 2vw, 1.5rem);
   padding: 0 1rem;
   border: 1px solid rgb(24 61 46 / 20%);
   background: var(--lp-porcelain, #fffdf8);
@@ -118,22 +90,17 @@
 .explore-page .state-card { border-color: rgb(24 61 46 / 16%); box-shadow: 0 16px 50px rgb(24 61 46 / 5%); }
 
 @media (max-width: 850px) {
-  .explore-page .explore-intro__inner { grid-template-columns: minmax(0, 1fr) minmax(13rem, 0.75fr); gap: 1.4rem; min-height: 200px; }
   .explore-page .explore-intro__copy h1 { font-size: clamp(3.1rem, 7vw, 4.8rem); }
-  .explore-page .explore-model { height: 200px; }
   .explore-page .market-body { width: calc(100% - 2.6rem); }
   .explore-page .filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 680px) {
   .explore-page .explore-intro { padding: 1.15rem 1.1rem 1rem; }
-  .explore-page .explore-intro__inner { grid-template-columns: 1fr; gap: 0.75rem; min-height: 0; }
+  .explore-page .explore-intro__inner { min-height: 0; }
   .explore-page .explore-intro__copy { padding: 0.35rem 0; }
   .explore-page .explore-intro__copy .lp-editorial-kicker { margin-bottom: 0.55rem; font-size: 0.55rem; }
   .explore-page .explore-intro__copy h1 { max-width: 12ch; font-size: clamp(3rem, 12vw, 4.5rem); }
   .explore-page .explore-intro__deck { max-width: 25rem; margin-top: 0.65rem; font-size: 0.78rem; }
-  .explore-page .explore-model { height: 150px; }
-  .explore-page .explore-model__caption { right: 0.55rem; bottom: 0.45rem; left: 0.55rem; font-size: 0.95rem; }
-  .explore-page .explore-model__caption span { font-size: 0.48rem; }
   .explore-page .search-field { min-height: 54px; gap: 0.6rem; margin-top: 0.75rem; padding-inline: 0.7rem; }
   .explore-page .search-field input { height: 50px; font-size: 0.77rem; }
   .explore-page .search-enter { display: grid; place-items: center; width: 2.25rem; min-height: 2.25rem; }

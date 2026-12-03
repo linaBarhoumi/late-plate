@@ -13,15 +13,21 @@
         </div>
       </div>
 
-      <figure class="cover-art lp-3d-stage lp-scroll-parallax" lpReveal [lpRevealDelay]="110">
+      <figure class="cover-art lp-scroll-parallax" lpReveal [lpRevealDelay]="110">
         <span class="art-coordinate art-coordinate--top" aria-hidden="true">LP / 01</span>
         <span class="art-orbit art-orbit--outer" aria-hidden="true"></span>
         <span class="art-orbit art-orbit--inner" aria-hidden="true"></span>
-        @defer (on viewport) {
-          <app-three-asset-showcase presentation="home-hero" />
-        } @placeholder {
-          <span class="art-model-placeholder" aria-hidden="true"></span>
-        }
+        <div class="grocery-bag-art" role="img" aria-label="A paper grocery bag filled with fresh local produce">
+          <span class="grocery-bag-shadow" aria-hidden="true"></span>
+          <span class="grocery-bag-handle" aria-hidden="true"></span>
+          <span class="grocery-produce grocery-produce--pear" aria-hidden="true"></span>
+          <span class="grocery-produce grocery-produce--leaf" aria-hidden="true"></span>
+          <span class="grocery-produce grocery-produce--tomato" aria-hidden="true"></span>
+          <span class="grocery-bag-body" aria-hidden="true">
+            <span class="grocery-bag-fold"></span>
+            <span class="grocery-bag-mark"><strong>LP</strong><small>GOOD THINGS<br>GATHERED HERE</small></span>
+          </span>
+        </div>
         <figcaption><span class="art-caption-mark" aria-hidden="true">✳</span><span>THE BEAUTY OF<br>WHAT REMAINS</span></figcaption>
         <span class="art-coordinate art-coordinate--bottom" aria-hidden="true">RIPE / READY / REIMAGINED</span>
       </figure>
@@ -35,11 +41,7 @@
 
   <section class="market-intro section-wrap lp-editorial-grid" aria-labelledby="market-intro-title">
     <figure class="intro-image lp-editorial-grid__wide lp-image-composition lp-image-composition--cut-corner lp-scroll-parallax" lpReveal>
-      @defer (on viewport) {
-        <app-three-asset-showcase presentation="home-bakery" />
-      } @placeholder {
-        <span class="bakery-model-placeholder" aria-hidden="true"></span>
-      }
+      <img src="assets/home-hero-food.jpg" alt="Golden croissants and rustic bread ready to be shared" loading="lazy" decoding="async">
       <figcaption class="lp-image-composition__caption">GOOD THINGS, MADE NEARBY</figcaption>
       <span class="intro-image-label lp-graphic-label" aria-hidden="true">A SECOND SERVING OF GOOD</span>
     </figure>
