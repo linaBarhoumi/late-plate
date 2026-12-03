@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "8789692070",
+    "project_id": "late-plate-dff59",
+    "storage_bucket": "late-plate-dff59.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:8789692070:android:dbb94bd75cef6ffcd32e67",
+        "android_client_info": {
+          "package_name": "com.lateplate.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCEVPZXDen4GuMmOTGzgEBId6VfQ09GlHk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
