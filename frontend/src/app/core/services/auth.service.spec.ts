@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import { FavoritesService } from './favorites.service';
 import { AuthUser } from '../models/auth.model';
 import { environment } from '../../../environments/environment';
+import { NotificationPushService } from './notification-push.service';
 
 const user = (id: string): AuthUser => ({
   id,
@@ -21,16 +22,33 @@ describe('AuthService favorites synchronization', () => {
   let service: AuthService;
   let httpTesting: HttpTestingController;
   let clearCache: ReturnType<typeof vi.fn>;
+  let authenticatePush: ReturnType<typeof vi.fn>;
+  let signOutPush: ReturnType<typeof vi.fn>;
+  let preparePush: ReturnType<typeof vi.fn>;
+  let markPushReady: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     localStorage.removeItem('late-plate.access-token');
     clearCache = vi.fn();
+    authenticatePush = vi.fn().mockResolvedValue(undefined);
+    signOutPush = vi.fn();
+    preparePush = vi.fn().mockResolvedValue(undefined);
+    markPushReady = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: FavoritesService, useValue: { clearCache } },
+        {
+          provide: NotificationPushService,
+          useValue: {
+            authenticate: authenticatePush,
+            signOut: signOutPush,
+            prepareForStartup: preparePush,
+            markSessionRestored: markPushReady,
+          },
+        },
       ],
     });
     service = TestBed.inject(AuthService);
@@ -52,6 +70,7 @@ describe('AuthService favorites synchronization', () => {
     clearCache.mockClear();
     service.logout(false);
     expect(clearCache).toHaveBeenCalledOnce();
+    expect(signOutPush).toHaveBeenCalledWith('client-a', 'token-client-a');
     expect(service.user()).toBeNull();
   });
 
@@ -61,6 +80,7 @@ describe('AuthService favorites synchronization', () => {
     loginAs('client-b');
     expect(clearCache).toHaveBeenCalledOnce();
     expect(service.user()?.id).toBe('client-b');
+    expect(authenticatePush).toHaveBeenLastCalledWith('client-b', 'token-client-b', true);
   });
 
   it('keeps the same account cache on another login for that account', () => {
@@ -70,13 +90,26 @@ describe('AuthService favorites synchronization', () => {
     expect(clearCache).not.toHaveBeenCalled();
   });
 
-  it('clears favorites when session restoration resolves to another account', () => {
+  it('registers push after login with the authenticated access token', () => {
+    loginAs('client-a');
+    expect(authenticatePush).toHaveBeenCalledWith('client-a', 'token-client-a', true);
+  });
+
+  it('clears favorites when session restoration resolves to another account', async () => {
     loginAs('client-a');
     clearCache.mockClear();
     localStorage.setItem('late-plate.access-token', 'token-client-b');
     service.restoreSession().subscribe();
-    httpTesting.expectOne(`${environment.apiUrl}/auth/me`).flush(user('client-b'));
+    let request: ReturnType<HttpTestingController['match']>[number] | undefined;
+    await vi.waitFor(() => {
+      const matches = httpTesting.match(`${environment.apiUrl}/auth/me`);
+      if (!matches.length) throw new Error('waiting for session request');
+      request = matches[0];
+    });
+    request!.flush(user('client-b'));
+    await vi.waitFor(() => expect(markPushReady).toHaveBeenCalledOnce());
     expect(clearCache).toHaveBeenCalledOnce();
     expect(service.user()?.id).toBe('client-b');
+    expect(authenticatePush).toHaveBeenLastCalledWith('client-b', 'token-client-b', false);
   });
 });

@@ -1,12 +1,15 @@
-<main class="reservations-page" aria-labelledby="reservations-title">
+﻿<main class="reservations-page" aria-labelledby="reservations-title">
   <div class="reservations-inner">
     <header class="page-heading">
       <div><p class="eyebrow">MERCHANT WORKSPACE</p><h1 id="reservations-title">Incoming<br><em>Reservations.</em></h1><p>Review customer orders and keep each reservation moving smoothly.</p></div>
-      <button type="button" class="lp-button lp-button--secondary" (click)="load()" [disabled]="loading() || !!busyId()"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 7V3m0 0h-4m4 0-3 3a6 6 0 1 0 1.8 6"/></svg>Refresh</button>
+      <div class="heading-actions"><button type="button" class="lp-button" (click)="startPickupQrScan()" [disabled]="scanState() !== 'idle' || loading() || !!busyId()">Scan pickup QR</button><button type="button" class="lp-button lp-button--secondary" (click)="load()" [disabled]="loading() || !!busyId()"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 7V3m0 0h-4m4 0-3 3a6 6 0 1 0 1.8 6"/></svg>Refresh</button></div>
     </header>
 
     @if (notice()) { <p class="feedback success" role="status"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>{{ notice() }}</p> }
     @if (actionError()) { <p class="feedback error" role="alert"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 6v5m0 3h.01M2 10a8 8 0 1 0 16 0 8 8 0 0 0-16 0Z"/></svg>{{ actionError() }}</p> }
+    @if (scanError()) { <div class="feedback error scan-feedback" role="alert"><span>{{ scanError() }}</span>@if (cameraPermissionDenied()) { <button type="button" class="text-button" (click)="openCameraSettings()">Open camera settings</button> } @else if (scanState() === 'idle') { <button type="button" class="text-button" (click)="startPickupQrScan()">Scan another code</button> }</div> }
+    @if (scanState() === 'validating') { <p class="feedback scan-progress" role="status">Checking pickup code…</p> }
+    @if (scannerVisible()) { <section class="barcode-scanner-modal" role="dialog" aria-modal="true" aria-labelledby="scanner-title"><div class="scanner-instructions"><p class="eyebrow">MERCHANT PICKUP</p><h2 id="scanner-title">Scan customer QR</h2><p>Center the customer’s Late Plate pickup code in the camera frame.</p>@if (scanState() === 'starting') { <p role="status">Starting camera…</p> } @else { <p role="status">Camera is ready. Hold the QR code inside the frame.</p> }<button type="button" class="lp-button lp-button--secondary" (click)="cancelPickupQrScan()">Cancel scan</button></div><div class="scanner-frame" aria-hidden="true"></div></section> }
 
     @if (loading()) {
       <section class="reservations-loading" role="status" aria-label="Loading your reservations"><span class="sr-only">Loading your reservations…</span>@for (item of [1, 2, 3]; track item) { <div class="reservation-skeleton" aria-hidden="true"><i></i><div><b></b><i></i><i></i></div></div> }</section>

@@ -292,9 +292,10 @@ export class ReservationsService {
       );
     }
     if (
-      reservation.status === ReservationStatus.CANCELLED ||
-      reservation.status === ReservationStatus.COMPLETED ||
-      !reservation.pickupCode
+      reservation.status !== ReservationStatus.CONFIRMED ||
+      !reservation.pickupCode ||
+      reservation.pickupCode.length !== PICKUP_CODE_LENGTH ||
+      !/^[A-Za-z0-9_-]+$/.test(reservation.pickupCode)
     ) {
       throw new ConflictException('Le QR code de cette réservation n’est plus disponible');
     }

@@ -1,10 +1,14 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -17,13 +21,37 @@ import {
   UpdateNotificationSettingsDto,
 } from './dto/notifications.dto';
 import { NotificationsService } from './notifications.service';
+import { NotificationDevicesService } from './notification-devices.service';
+import { RegisterNotificationDeviceDto } from './dto/register-notification-device.dto';
 
 @ApiTags('Notifications')
 @ApiBearerAuth()
 @Controller('notifications')
 @UseGuards(JwtAuthGuard)
 export class NotificationsController {
-  constructor(private readonly notificationsService: NotificationsService) {}
+  constructor(
+    private readonly notificationsService: NotificationsService,
+    private readonly devicesService: NotificationDevicesService,
+  ) {}
+
+  @Post('devices')
+  @ApiOperation({ summary: "Register or refresh this user's push device" })
+  registerDevice(
+    @CurrentUser() user: User,
+    @Body() dto: RegisterNotificationDeviceDto,
+  ) {
+    return this.devicesService.register(user, dto);
+  }
+
+  @Delete('devices/:deviceId')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Unregister one of this user's push devices" })
+  unregisterDevice(
+    @CurrentUser() user: User,
+    @Param('deviceId') deviceId: string,
+  ) {
+    return this.devicesService.unregister(user, deviceId);
+  }
 
   @Get()
   @ApiOperation({ summary: 'Mes notifications (paginées)' })
@@ -60,10 +88,7 @@ export class NotificationsController {
 
   @Patch(':id/read')
   @ApiOperation({ summary: 'Marquer une notification comme lue' })
-  markRead(
-    @CurrentUser() user: User,
-    @Param('id', ParseUUIDPipe) id: string,
-  ) {
+  markRead(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     return this.notificationsService.markRead(user, id);
   }
 }

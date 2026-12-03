@@ -1,8 +1,10 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { MerchantService } from '../../core/services/merchant.service';
 import { Reservation, ReservationStatus } from '../../models/reservation.model';
+import { PickupQrScannerService } from '../../core/services/pickup-qr-scanner.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 type ReservationFilter = 'ALL' | ReservationStatus;
 
@@ -15,6 +17,8 @@ type ReservationFilter = 'ALL' | ReservationStatus;
 })
 export class MerchantReservationsComponent {
   private readonly merchantService = inject(MerchantService);
+  private readonly qrScanner = inject(PickupQrScannerService);
+  private readonly destroyRef = inject(DestroyRef);
   readonly reservations = signal<Reservation[]>([]);
   readonly loading = signal(true);
   readonly loadError = signal('');
@@ -22,6 +26,10 @@ export class MerchantReservationsComponent {
   readonly actionError = signal('');
   readonly filter = signal<ReservationFilter>('ALL');
   readonly busyId = signal<string | null>(null);
+  readonly scanState = signal<'idle' | 'starting' | 'scanning' | 'validating'>('idle');
+  readonly scannerVisible = signal(false);
+  readonly scanError = signal('');
+  readonly cameraPermissionDenied = signal(false);
   readonly filters: { value: ReservationFilter; label: string }[] = [
     { value: 'ALL', label: 'All' },
     { value: 'PENDING', label: 'Pending' },
@@ -29,31 +37,160 @@ export class MerchantReservationsComponent {
     { value: 'COMPLETED', label: 'Completed' },
     { value: 'CANCELLED', label: 'Cancelled' },
   ];
-  readonly visibleReservations = computed(() => this.filter() === 'ALL'
-    ? this.reservations()
-    : this.reservations().filter((reservation) => reservation.status === this.filter()));
+  readonly visibleReservations = computed(() =>
+    this.filter() === 'ALL'
+      ? this.reservations()
+      : this.reservations().filter((reservation) => reservation.status === this.filter()),
+  );
 
-  constructor() { this.load(); }
+  constructor() {
+    this.destroyRef.onDestroy(() => void this.qrScanner.stop());
+    this.load();
+  }
 
   load(): void {
     this.loading.set(true);
     this.loadError.set('');
     this.merchantService.getIncomingReservations().subscribe({
-      next: (reservations) => { this.reservations.set(reservations); this.loading.set(false); },
-      error: () => { this.loadError.set('We could not load reservations. Check your connection and try again.'); this.loading.set(false); },
+      next: (reservations) => {
+        this.reservations.set(reservations);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loadError.set('We could not load reservations. Check your connection and try again.');
+        this.loading.set(false);
+      },
     });
   }
 
   availableActions(reservation: Reservation): { status: ReservationStatus; label: string; confirm: string }[] {
-    if (reservation.status === 'PENDING') return [
-      { status: 'CONFIRMED', label: 'Confirm reservation', confirm: 'Confirm this reservation?' },
-      { status: 'CANCELLED', label: 'Cancel reservation', confirm: 'Cancel this reservation? This will release its quantity if the offer is still available.' },
-    ];
-    if (reservation.status === 'CONFIRMED') return [
-      ...(reservation.fulfillmentType === 'delivery' ? [] : [{ status: 'COMPLETED' as const, label: 'Mark completed', confirm: 'Mark this reservation as completed?' }]),
-      { status: 'CANCELLED', label: 'Cancel reservation', confirm: 'Cancel this reservation? This will release its quantity if the offer is still available.' },
-    ];
+    if (reservation.status === 'PENDING')
+      return [
+        { status: 'CONFIRMED', label: 'Confirm reservation', confirm: 'Confirm this reservation?' },
+        {
+          status: 'CANCELLED',
+          label: 'Cancel reservation',
+          confirm: 'Cancel this reservation? This will release its quantity if the offer is still available.',
+        },
+      ];
+    if (reservation.status === 'CONFIRMED')
+      return [
+        {
+          status: 'CANCELLED',
+          label: 'Cancel reservation',
+          confirm: 'Cancel this reservation? This will release its quantity if the offer is still available.',
+        },
+      ];
     return [];
+  }
+
+  async startPickupQrScan(): Promise<void> {
+    if (this.scanState() !== 'idle') return;
+    this.scanError.set('');
+    this.cameraPermissionDenied.set(false);
+    this.scanState.set('starting');
+    this.scannerVisible.set(true);
+    try {
+      const result = await this.qrScanner.start(
+        (token) => this.validatePickupToken(token),
+        () => this.handleScannerFailure(),
+      );
+      if (this.scanState() !== 'starting') return;
+      if (result === 'started') {
+        this.scanState.set('scanning');
+      } else {
+        this.scannerVisible.set(false);
+        this.scanState.set('idle');
+        if (result === 'permission-denied') {
+          this.cameraPermissionDenied.set(true);
+          this.scanError.set('Camera access is off. Allow camera access in app settings to scan pickup codes.');
+        } else if (result === 'unsupported') {
+          this.scanError.set('This device does not have a supported camera for QR scanning.');
+        } else if (result === 'busy') {
+          this.scanError.set('The scanner is already running. Close it before starting another scan.');
+        }
+      }
+    } catch {
+      this.scannerVisible.set(false);
+      this.scanState.set('idle');
+      this.scanError.set('We could not start the camera. Check camera access and try again.');
+    }
+  }
+
+  async cancelPickupQrScan(): Promise<void> {
+    this.scannerVisible.set(false);
+    this.scanState.set('idle');
+    await this.qrScanner.stop();
+  }
+
+  async openCameraSettings(): Promise<void> {
+    try {
+      await this.qrScanner.openSettings();
+    } catch {
+      this.scanError.set('Camera settings could not be opened. Update app permissions in your device settings.');
+    }
+  }
+
+  private validatePickupToken(token: string): void {
+    this.scannerVisible.set(false);
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+      this.scanState.set('idle');
+      this.scanError.set('That QR code is not a valid Late Plate pickup code. Scan the customer’s pickup QR.');
+      return;
+    }
+    if (this.scanState() === 'validating') return;
+    this.scanState.set('validating');
+    this.scanError.set('');
+    this.merchantService
+      .validatePickupQrCode(token)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (reservation) => {
+          this.reservations.update((items) => items.map((item) => (item.id === reservation.id ? reservation : item)));
+          this.notice.set(
+            reservation.payment?.status === 'paid'
+              ? `Pickup confirmed for reservation ${this.shortId(reservation.id)}. Cash payment is marked paid.`
+              : `Pickup confirmed for reservation ${this.shortId(reservation.id)}.`,
+          );
+          this.scanState.set('idle');
+          this.load();
+        },
+        error: (error: unknown) => {
+          this.scanError.set(this.pickupValidationError(error));
+          this.scanState.set('idle');
+        },
+      });
+  }
+
+  private handleScannerFailure(): void {
+    this.scannerVisible.set(false);
+    this.scanState.set('idle');
+    this.scanError.set('The camera stopped unexpectedly. You can try scanning again.');
+  }
+
+  private pickupValidationError(error: unknown): string {
+    if (!(error instanceof HttpErrorResponse)) return 'We could not validate this code. Please try again.';
+    const body = error.error as { message?: string | string[] } | null;
+    const responseMessage = Array.isArray(body?.message) ? body.message.join(' ') : (body?.message ?? '');
+    switch (error.status) {
+      case 400:
+        return responseMessage.toLowerCase().includes('retrait')
+          ? 'This QR code is for delivery or is not a pickup code.'
+          : 'This QR code is invalid. Ask the customer to reveal their Late Plate pickup code.';
+      case 401:
+      case 403:
+        return 'Your merchant session is not authorized to validate pickup codes. Sign in again and retry.';
+      case 404:
+        return 'This code is not recognized for your shop. Check that it belongs to a reservation at one of your shops.';
+      case 409:
+        return 'This reservation is not confirmed, or its pickup code has already been used or is no longer active.';
+      case 429:
+        return 'Too many scan attempts. Wait a moment before trying again.';
+      default:
+        return error.status === 0 || error.status >= 500
+          ? 'Pickup validation is temporarily unavailable. Check your connection and try again.'
+          : 'We could not validate this code. Please try again.';
+    }
   }
 
   requestStatusChange(reservation: Reservation, status: ReservationStatus): void {
@@ -73,17 +210,31 @@ export class MerchantReservationsComponent {
         const response = error instanceof HttpErrorResponse ? error : null;
         const body = response?.error as { message?: string | string[] } | null;
         const message = body?.message;
-        this.actionError.set(Array.isArray(message) ? message.join(' ') : typeof message === 'string' ? message
-          : response?.status === 400 ? 'This status change is no longer allowed. The reservation may have changed; refresh the list.'
-          : response?.status === 403 ? 'You are not allowed to manage this reservation.'
-          : response?.status === 404 ? 'This reservation could not be found. Refresh the list.'
-          : 'The reservation could not be updated. Please try again.');
+        this.actionError.set(
+          Array.isArray(message)
+            ? message.join(' ')
+            : typeof message === 'string'
+              ? message
+              : response?.status === 400
+                ? 'This status change is no longer allowed. The reservation may have changed; refresh the list.'
+                : response?.status === 403
+                  ? 'You are not allowed to manage this reservation.'
+                  : response?.status === 404
+                    ? 'This reservation could not be found. Refresh the list.'
+                    : 'The reservation could not be updated. Please try again.',
+        );
         this.busyId.set(null);
       },
     });
   }
 
-  shortId(id: string): string { return id.slice(0, 8).toUpperCase(); }
-  label(status: string): string { return status.charAt(0) + status.slice(1).toLowerCase(); }
-  countFor(status: ReservationStatus): number { return this.reservations().filter((reservation) => reservation.status === status).length; }
+  shortId(id: string): string {
+    return id.slice(0, 8).toUpperCase();
+  }
+  label(status: string): string {
+    return status.charAt(0) + status.slice(1).toLowerCase();
+  }
+  countFor(status: ReservationStatus): number {
+    return this.reservations().filter((reservation) => reservation.status === status).length;
+  }
 }

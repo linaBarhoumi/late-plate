@@ -1,10 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
+import { Observable, catchError, finalize, from, map, of, shareReplay, switchMap, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthUser, LoginRequest, LoginResponse, RegisterRequest } from '../models/auth.model';
 import { FavoritesService } from './favorites.service';
+import { NotificationPushService } from './notification-push.service';
 
 const TOKEN_KEY = 'late-plate.access-token';
 
@@ -13,6 +14,7 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly favorites = inject(FavoritesService);
+  private readonly pushNotifications = inject(NotificationPushService);
   private readonly apiUrl = `${environment.apiUrl.replace(/\/$/, '')}/auth`;
   private readonly usersApiUrl = `${environment.apiUrl.replace(/\/$/, '')}/users`;
   private readonly currentUserSignal = signal<AuthUser | null>(null);
@@ -33,20 +35,34 @@ export class AuthService {
       tap(({ accessToken, user }) => {
         this.syncUser(user);
         localStorage.setItem(TOKEN_KEY, accessToken);
+        void this.pushNotifications.authenticate(user.id, accessToken, true);
       }),
     );
   }
 
   restoreSession(): Observable<AuthUser | null> {
-    if (!this.readToken()) return of(null);
     if (!this.restoreRequest) {
-      this.restoreRequest = this.http.get<AuthUser>(`${this.apiUrl}/me`).pipe(
-        tap((user) => this.syncUser(user)),
-        catchError(() => {
-          this.clearSession();
-          return of(null);
+      const sessionRequest = this.readToken()
+        ? this.http.get<AuthUser>(`${this.apiUrl}/me`).pipe(
+            tap((user) => {
+              this.syncUser(user);
+              const accessToken = this.readToken();
+              if (accessToken) void this.pushNotifications.authenticate(user.id, accessToken, false);
+            }),
+            catchError(() => {
+              this.clearSession();
+              return of(null);
+            }),
+          )
+        : of(null);
+
+      this.restoreRequest = from(this.pushNotifications.prepareForStartup()).pipe(
+        catchError(() => of(undefined)),
+        switchMap(() => sessionRequest),
+        finalize(() => {
+          this.pushNotifications.markSessionRestored();
+          this.restoreRequest = undefined;
         }),
-        finalize(() => (this.restoreRequest = undefined)),
         shareReplay({ bufferSize: 1, refCount: false }),
       );
     }
@@ -54,9 +70,9 @@ export class AuthService {
   }
 
   updateProfile(request: UpdateProfileRequest): Observable<AuthUser> {
-    return this.http.patch<AuthUser>(`${this.usersApiUrl}/me`, request).pipe(
-      tap((user) => this.currentUserSignal.set(user)),
-    );
+    return this.http
+      .patch<AuthUser>(`${this.usersApiUrl}/me`, request)
+      .pipe(tap((user) => this.currentUserSignal.set(user)));
   }
 
   changePassword(request: ChangePasswordRequest): Observable<void> {
@@ -69,6 +85,7 @@ export class AuthService {
   }
 
   clearSession(): void {
+    this.pushNotifications.signOut(this.currentUserSignal()?.id ?? null, this.readToken());
     localStorage.removeItem(TOKEN_KEY);
     this.currentUserSignal.set(null);
     this.favorites.clearCache();

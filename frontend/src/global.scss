@@ -1,4 +1,4 @@
-/* Ionic foundations */
+﻿/* Ionic foundations */
 @import "@ionic/angular/css/core.css";
 @import "@ionic/angular/css/normalize.css";
 @import "@ionic/angular/css/structure.css";
@@ -35,6 +35,9 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+
+body.barcode-scanner-active { visibility: hidden; --ion-background-color: transparent; }
+body.barcode-scanner-active .barcode-scanner-modal { visibility: visible; }
 
 button,
 input,

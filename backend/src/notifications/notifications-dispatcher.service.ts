@@ -1,8 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { OfferStatus } from '../offers/offer-status.enum';
 import { UserRole } from '../users/user-role.enum';
 import { NotificationType } from './notification-type.enum';
+import {
+  CreatedNotificationForPush,
+  FirebasePushDeliveryService,
+} from './firebase-push-delivery.service';
 
 const NEW_OFFER_SQL = `
   WITH new_offer AS (
@@ -46,9 +50,9 @@ const NEW_OFFER_SQL = `
         WHERE x.user_id = u.id AND x.offer_id = n.offer_id
       )
     ON CONFLICT DO NOTHING
-    RETURNING 1
+    RETURNING id, user_id, type, title, body, offer_id, shop_id
   )
-  SELECT COUNT(*)::int AS count FROM inserted
+  SELECT id, user_id, type, title, body, offer_id, shop_id FROM inserted
 `;
 
 const NEW_SHOP_SQL = `
@@ -76,18 +80,23 @@ const NEW_SHOP_SQL = `
         WHERE x.user_id = u.id AND x.shop_id = n.shop_id AND x.type = $3
       )
     ON CONFLICT DO NOTHING
-    RETURNING 1
+    RETURNING id, user_id, type, title, body, offer_id, shop_id
   )
-  SELECT COUNT(*)::int AS count FROM inserted
+  SELECT id, user_id, type, title, body, offer_id, shop_id FROM inserted
 `;
 
 @Injectable()
 export class NotificationsDispatcher {
-  constructor(private readonly dataSource: DataSource) {}
+  private readonly logger = new Logger(NotificationsDispatcher.name);
+
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly pushDelivery: FirebasePushDeliveryService,
+  ) {}
 
   // Retourne le nombre de notifications créées
   async notifyNewOffer(offerId: string): Promise<number> {
-    const rows: { count: number }[] = await this.dataSource.query(
+    const rows: CreatedNotificationForPush[] = await this.dataSource.query(
       NEW_OFFER_SQL,
       [
         offerId,
@@ -97,14 +106,28 @@ export class NotificationsDispatcher {
         NotificationType.NEW_OFFER,
       ],
     );
-    return rows[0]?.count ?? 0;
+    await this.deliverPushBestEffort(rows);
+    return rows.length;
   }
 
   async notifyNewShop(shopId: string): Promise<number> {
-    const rows: { count: number }[] = await this.dataSource.query(
+    const rows: CreatedNotificationForPush[] = await this.dataSource.query(
       NEW_SHOP_SQL,
       [shopId, UserRole.CLIENT, NotificationType.NEW_SHOP],
     );
-    return rows[0]?.count ?? 0;
+    await this.deliverPushBestEffort(rows);
+    return rows.length;
+  }
+
+  private async deliverPushBestEffort(
+    notifications: CreatedNotificationForPush[],
+  ): Promise<void> {
+    try {
+      await this.pushDelivery.deliverCreatedNotifications(notifications);
+    } catch {
+      this.logger.warn(
+        'FCM delivery failed; in-app notifications are preserved.',
+      );
+    }
   }
 }

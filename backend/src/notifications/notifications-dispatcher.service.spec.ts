@@ -3,17 +3,31 @@ import { OfferStatus } from '../offers/offer-status.enum';
 import { UserRole } from '../users/user-role.enum';
 import { NotificationType } from './notification-type.enum';
 import { NotificationsDispatcher } from './notifications-dispatcher.service';
+import { FirebasePushDeliveryService } from './firebase-push-delivery.service';
 
 describe('NotificationsDispatcher', () => {
   const dataSource = { query: jest.fn() };
-  const dispatcher = new NotificationsDispatcher(dataSource as unknown as DataSource);
+  const pushDelivery = { deliverCreatedNotifications: jest.fn() };
+  const dispatcher = new NotificationsDispatcher(
+    dataSource as unknown as DataSource,
+    pushDelivery as unknown as FirebasePushDeliveryService,
+  );
 
-  beforeEach(() => dataSource.query.mockReset());
+  beforeEach(() => {
+    dataSource.query.mockReset();
+    pushDelivery.deliverCreatedNotifications.mockReset();
+  });
 
   it('creates one similar/general notification per active, opted-in client for an active offer', async () => {
-    dataSource.query.mockResolvedValue([{ count: 7 }]);
+    dataSource.query.mockResolvedValue(
+      Array.from({ length: 7 }, (_, index) => ({
+        id: `n${index}`,
+        user_id: `u${index}`,
+      })),
+    );
 
     await expect(dispatcher.notifyNewOffer('offer-id')).resolves.toBe(7);
+    expect(pushDelivery.deliverCreatedNotifications).toHaveBeenCalledTimes(1);
 
     const [sql, params] = dataSource.query.mock.calls[0];
     expect(sql).toContain('INSERT INTO notifications');
@@ -34,9 +48,15 @@ describe('NotificationsDispatcher', () => {
   });
 
   it('creates a new-shop notification for active, opted-in clients', async () => {
-    dataSource.query.mockResolvedValue([{ count: 3 }]);
+    dataSource.query.mockResolvedValue(
+      Array.from({ length: 3 }, (_, index) => ({
+        id: `n${index}`,
+        user_id: `u${index}`,
+      })),
+    );
 
     await expect(dispatcher.notifyNewShop('shop-id')).resolves.toBe(3);
+    expect(pushDelivery.deliverCreatedNotifications).toHaveBeenCalledTimes(1);
 
     const [sql, params] = dataSource.query.mock.calls[0];
     expect(sql).toContain('INSERT INTO notifications');
@@ -51,9 +71,17 @@ describe('NotificationsDispatcher', () => {
     ]);
   });
 
-  it('returns zero if the query returns no count row', async () => {
+  it('returns zero if the query inserts no notifications', async () => {
     dataSource.query.mockResolvedValue([]);
 
     await expect(dispatcher.notifyNewShop('shop-id')).resolves.toBe(0);
+  });
+
+  it('preserves successful in-app dispatch when push delivery throws', async () => {
+    dataSource.query.mockResolvedValue([{ id: 'n1', user_id: 'u1' }]);
+    pushDelivery.deliverCreatedNotifications.mockRejectedValue(
+      new Error('firebase unavailable'),
+    );
+    await expect(dispatcher.notifyNewShop('shop-id')).resolves.toBe(1);
   });
 });

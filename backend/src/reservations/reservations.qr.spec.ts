@@ -129,6 +129,27 @@ describe('ReservationsService pickup QR', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it('does not provide a QR before a pickup reservation is confirmed', async () => {
+    const { service } = createService(
+      makeReservation({ status: ReservationStatus.PENDING }),
+    );
+    await expect(
+      service.getPickupQrCode('reservation-1', client),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it.each([null, 'not-a-valid-token'])(
+    'does not provide a QR when the confirmed pickup token is ineligible (%s)',
+    async (pickupCode) => {
+      const { service } = createService(
+        makeReservation({ pickupCode: pickupCode as string | null }),
+      );
+      await expect(
+        service.getPickupQrCode('reservation-1', client),
+      ).rejects.toBeInstanceOf(ConflictException);
+    },
+  );
+
   it.each([ReservationStatus.CANCELLED, ReservationStatus.COMPLETED])(
     'does not provide a usable QR for a %s reservation',
     async (status) => {

@@ -1,13 +1,24 @@
-:host { display: block; color: var(--lp-ink, #25352c); }
+﻿:host { display: block; color: var(--lp-ink, #25352c); }
 .reservations-page { min-height: 100%; padding: clamp(2.2rem, 5vw, 4.5rem) var(--lp-page-gutter, 5vw) 4.5rem; background: var(--lp-ivory, #faf8f2); }
 .reservations-inner { width: min(1120px, 100%); margin: 0 auto; }
 .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem; margin-bottom: 1.8rem; }
+.heading-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
 .eyebrow { margin: 0 0 .5rem; color: #627b5b; font-size: .67rem; font-weight: 800; letter-spacing: .13em; }
 .page-heading h1 { margin: 0; color: var(--lp-forest, #183d2e); font-size: clamp(2.4rem, 5.5vw, 4rem); font-weight: 600; letter-spacing: -.075em; line-height: .98; }
 .page-heading h1 em { color: #748b69; font-family: var(--lp-font-display, Georgia, serif); font-weight: 400; }
 .page-heading p:last-child { margin: .8rem 0 0; color: var(--lp-muted, #6f786f); font-size: .9rem; }
 .lp-button svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .feedback { display: flex; align-items: flex-start; gap: .55rem; margin: 0 0 .85rem; padding: .75rem .9rem; border: 1px solid; border-radius: .75rem; font-size: .78rem; line-height: 1.45; }
+.scan-feedback { align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.scan-progress { border-color: #d9e3d2; background: #f2f5ef; color: #496447; }
+.text-button { padding: .2rem; border: 0; background: transparent; color: currentColor; font: inherit; font-weight: 750; text-decoration: underline; cursor: pointer; }
+.barcode-scanner-modal { position: fixed; z-index: 2000; inset: 0; display: grid; place-items: center; padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(1.25rem, env(safe-area-inset-bottom)); color: #fffdf8; text-align: center; }
+.scanner-instructions { position: relative; z-index: 1; display: grid; justify-items: center; gap: .75rem; width: min(100%, 30rem); padding: 1.25rem; border-radius: 1.25rem; background: rgb(18 37 28 / 82%); }
+.scanner-instructions .eyebrow { color: #d6e5b0; }
+.scanner-instructions h2, .scanner-instructions p { margin: 0; }
+.scanner-instructions h2 { font-size: clamp(1.5rem, 5vw, 2.2rem); }
+.scanner-instructions p:not(.eyebrow) { color: #e9eee4; font-size: .88rem; }
+.scanner-frame { position: absolute; width: min(68vw, 19rem); aspect-ratio: 1; border: 3px solid #d8e7aa; border-radius: 1.2rem; box-shadow: 0 0 0 100vmax rgb(10 22 16 / 40%); }
 .feedback svg { width: 1.05rem; height: 1.05rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .success { border-color: #d2e4ca; background: #f0f5ec; color: #41643d; }
 .error { border-color: #efd6cf; background: #fff7f4; color: #945044; }
@@ -73,5 +84,5 @@
 .reservation-skeleton div i:last-child { width: 68%; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 @media (max-width: 850px) { .details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fulfillment-card { grid-template-columns: 1fr; } .fulfillment-heading { padding-bottom: .7rem; border-bottom: 1px solid #e8e6de; } }
-@media (max-width: 650px) { .reservations-page { padding: 2rem 1.1rem 3rem; } .page-heading { align-items: flex-start; flex-direction: column; gap: 1rem; } .page-heading > .lp-button { width: 100%; } .filter-row { border-radius: 1rem; } .filter-chip { flex: 1 0 auto; } .reservation-main { padding: 1rem; } .fulfillment-facts { grid-template-columns: 1fr 1fr; } .card-actions { flex-direction: column; } .card-actions .lp-button { width: 100%; } .reservations-loading { grid-template-columns: 1fr; } }
+@media (max-width: 650px) { .reservations-page { padding: 2rem 1.1rem 3rem; } .page-heading { align-items: flex-start; flex-direction: column; gap: 1rem; } .heading-actions { width: 100%; } .heading-actions .lp-button { flex: 1; } .filter-row { border-radius: 1rem; } .filter-chip { flex: 1 0 auto; } .reservation-main { padding: 1rem; } .fulfillment-facts { grid-template-columns: 1fr 1fr; } .card-actions { flex-direction: column; } .card-actions .lp-button { width: 100%; } .reservations-loading { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .filter-chip, .reservation-card { transition: none; } }

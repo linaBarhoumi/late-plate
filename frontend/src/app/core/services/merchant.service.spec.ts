@@ -50,11 +50,18 @@ describe('MerchantService offers', () => {
   it('emits a dashboard refresh after an offer is created successfully', () => {
     const refresh = vi.fn();
     service.dashboardRefresh$.subscribe(refresh);
-    service.createOffer({
-      shopId: 'shop-1', type: 'product', title: 'Fresh bread', discountedPrice: 2,
-      originalPrice: 4, quantityAvailable: 5, pickupStart: '2026-12-01T17:00:00Z',
-      pickupEnd: '2026-12-01T19:00:00Z',
-    }).subscribe();
+    service
+      .createOffer({
+        shopId: 'shop-1',
+        type: 'product',
+        title: 'Fresh bread',
+        discountedPrice: 2,
+        originalPrice: 4,
+        quantityAvailable: 5,
+        pickupStart: '2026-12-01T17:00:00Z',
+        pickupEnd: '2026-12-01T19:00:00Z',
+      })
+      .subscribe();
 
     const request = http.expectOne(`${environment.apiUrl}/offers`);
     expect(request.request.method).toBe('POST');
@@ -72,5 +79,18 @@ describe('MerchantService offers', () => {
     expect(request.request.body).toEqual({ status: 'CONFIRMED' });
     request.flush({});
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('validates a pickup QR with the backend token contract', () => {
+    const refresh = vi.fn();
+    service.dashboardRefresh$.subscribe(refresh);
+    const qrToken = 'uHxuVzuXgLpyT0H7Xz3l9bLt5gZrwrzrYBS7Wv3HqYo';
+    service.validatePickupQrCode(qrToken).subscribe();
+
+    const request = http.expectOne(`${environment.apiUrl}/reservations/validate-qrcode`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ qrToken });
+    request.flush({ id: 'reservation-1', status: 'COMPLETED', fulfillmentType: 'pickup' });
+    expect(refresh).toHaveBeenCalledOnce();
   });
 });

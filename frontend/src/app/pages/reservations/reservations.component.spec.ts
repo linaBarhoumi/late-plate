@@ -10,20 +10,42 @@ import { DeliveryStatus, PaymentStatus, Reservation } from '../../models/reserva
 import { ReservationsComponent } from './reservations.component';
 
 const makeReservation = (id: string, overrides: Partial<Reservation> = {}): Reservation => ({
-  id, quantity: 2, unitPrice: 5, totalPrice: 10, status: 'PENDING', fulfillmentType: 'pickup',
+  id,
+  quantity: 2,
+  unitPrice: 5,
+  totalPrice: 10,
+  status: 'PENDING',
+  fulfillmentType: 'pickup',
   createdAt: '2026-01-01T10:00:00Z',
   payment: { method: 'cash', status: 'pending', amount: 10, paidAt: null },
   delivery: null,
   client: { id: 'client-1', fullName: 'Client' },
-  offer: { id: `offer-${id}`, title: 'Food box', pickupStart: '2026-01-01T17:00:00Z', pickupEnd: '2026-01-01T19:00:00Z', shop: { id: 'shop-1', name: 'Shop' } },
+  offer: {
+    id: `offer-${id}`,
+    title: 'Food box',
+    pickupStart: '2026-01-01T17:00:00Z',
+    pickupEnd: '2026-01-01T19:00:00Z',
+    shop: { id: 'shop-1', name: 'Shop' },
+  },
   ...overrides,
 });
 
 describe('ReservationsComponent', () => {
-  const pickupCash = makeReservation('pickup-cash');
-  const pickupCard = makeReservation('pickup-card', { payment: { method: 'card', status: 'paid', amount: 10, paidAt: '2026-01-01T12:00:00Z' } });
-  const deliveryCash = makeReservation('delivery-cash', { fulfillmentType: 'delivery', payment: { method: 'cash', status: 'pending', amount: 11.25, paidAt: null }, delivery: { status: 'requested', address: '12 Main Street', fee: 1.25 } });
-  const deliveryCard = makeReservation('delivery-card', { fulfillmentType: 'delivery', payment: { method: 'card', status: 'paid', amount: 11.25, paidAt: '2026-01-01T12:00:00Z' }, delivery: { status: 'picked_up', address: '24 Market Road', fee: 1.25 } });
+  const pickupCash = makeReservation('pickup-cash', { status: 'CONFIRMED' });
+  const pickupCard = makeReservation('pickup-card', {
+    status: 'CONFIRMED',
+    payment: { method: 'card', status: 'paid', amount: 10, paidAt: '2026-01-01T12:00:00Z' },
+  });
+  const deliveryCash = makeReservation('delivery-cash', {
+    fulfillmentType: 'delivery',
+    payment: { method: 'cash', status: 'pending', amount: 11.25, paidAt: null },
+    delivery: { status: 'requested', address: '12 Main Street', fee: 1.25 },
+  });
+  const deliveryCard = makeReservation('delivery-card', {
+    fulfillmentType: 'delivery',
+    payment: { method: 'card', status: 'paid', amount: 11.25, paidAt: '2026-01-01T12:00:00Z' },
+    delivery: { status: 'picked_up', address: '24 Market Road', fee: 1.25 },
+  });
   const initialItems = [pickupCash, pickupCard, deliveryCash, deliveryCard];
   let fixture: ComponentFixture<ReservationsComponent>;
   let component: ReservationsComponent;
@@ -40,8 +62,17 @@ describe('ReservationsComponent', () => {
     dismissRole = 'cancel';
     loadReservations = vi.fn(() => of(loadedItems));
     cancel = vi.fn(() => of(undefined));
-    getPickupQrCode = vi.fn(() => of({ reservationId: pickupCash.id, qrCodeDataUrl: 'data:image/png;base64,qr-image', format: 'image/png' as const }));
-    const alertCreate = vi.fn(async () => ({ present: vi.fn(async () => undefined), onDidDismiss: async () => ({ role: dismissRole }) }));
+    getPickupQrCode = vi.fn(() =>
+      of({
+        reservationId: pickupCash.id,
+        qrCodeDataUrl: 'data:image/png;base64,qr-image',
+        format: 'image/png' as const,
+      }),
+    );
+    const alertCreate = vi.fn(async () => ({
+      present: vi.fn(async () => undefined),
+      onDidDismiss: async () => ({ role: dismissRole }),
+    }));
     TestBed.configureTestingModule({
       imports: [ReservationsComponent],
       providers: [
@@ -73,14 +104,19 @@ describe('ReservationsComponent', () => {
     expect(component.paymentStatusLabel(status)).toBe(status[0].toUpperCase() + status.slice(1));
   });
 
-  it.each(['requested', 'assigned', 'picked_up', 'delivered', 'cancelled'] as DeliveryStatus[])('labels delivery status %s', (status) => {
-    expect(component.deliveryStatusLabel(status)).toBe(status.replace('_', ' ').replace(/^./, (letter) => letter.toUpperCase()));
-  });
+  it.each(['requested', 'assigned', 'picked_up', 'delivered', 'cancelled'] as DeliveryStatus[])(
+    'labels delivery status %s',
+    (status) => {
+      expect(component.deliveryStatusLabel(status)).toBe(
+        status.replace('_', ' ').replace(/^./, (letter) => letter.toUpperCase()),
+      );
+    },
+  );
 
   it('supports null delivery and filters active, completed and cancelled reservations', () => {
     expect(pickupCash.delivery).toBeNull();
     component.reservations.set([
-      pickupCash,
+      makeReservation('pending-pickup', { status: 'PENDING' }),
       makeReservation('confirmed', { status: 'CONFIRMED' }),
       makeReservation('complete', { status: 'COMPLETED' }),
       makeReservation('cancelled', { status: 'CANCELLED' }),
@@ -95,13 +131,25 @@ describe('ReservationsComponent', () => {
 
   it('keeps cancellation available for delivery and displays the backend 400 message', async () => {
     dismissRole = 'destructive';
-    cancel.mockImplementationOnce(() => throwError(() => new HttpErrorResponse({ status: 400, error: { message: 'Delivery is already in progress and cannot be cancelled' } })));
+    cancel.mockImplementationOnce(() =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { message: 'Delivery is already in progress and cannot be cancelled' },
+          }),
+      ),
+    );
     fixture.detectChanges();
     expect(component.isCancelable(deliveryCard.status)).toBe(true);
     await component.confirmCancellation(deliveryCard);
     expect(cancel).toHaveBeenCalledWith(deliveryCard.id);
-    expect(component.cancellationErrors()[deliveryCard.id]).toBe('Delivery is already in progress and cannot be cancelled');
-    expect(toastCreate).toHaveBeenCalledWith(expect.objectContaining({ message: 'Delivery is already in progress and cannot be cancelled', color: 'danger' }));
+    expect(component.cancellationErrors()[deliveryCard.id]).toBe(
+      'Delivery is already in progress and cannot be cancelled',
+    );
+    expect(toastCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Delivery is already in progress and cannot be cancelled', color: 'danger' }),
+    );
   });
 
   it('refreshes the reservation list after successful cancellation', async () => {
@@ -140,16 +188,22 @@ describe('ReservationsComponent', () => {
     expect(component.isCancelable('CANCELLED')).toBe(false);
   });
 
-  it('shows the reveal action only for pending or confirmed pickup reservations', () => {
+  it('shows the reveal action only for confirmed pickup reservations', () => {
     loadedItems = [
-      pickupCash,
+      makeReservation('pending-pickup', { status: 'PENDING' }),
       makeReservation('confirmed-pickup', { status: 'CONFIRMED' }),
       deliveryCash,
       makeReservation('cancelled-pickup', { status: 'CANCELLED' }),
       makeReservation('completed-pickup', { status: 'COMPLETED' }),
     ];
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('.pickup-qr-toggle').length).toBe(2);
+    expect(fixture.nativeElement.querySelectorAll('.pickup-qr-toggle').length).toBe(1);
+  });
+
+  it('allows a confirmed pickup QR and denies pending or delivery reservations', () => {
+    expect(component.canRevealPickupQr(pickupCash)).toBe(true);
+    expect(component.canRevealPickupQr(makeReservation('pending-pickup', { status: 'PENDING' }))).toBe(false);
+    expect(component.canRevealPickupQr(deliveryCash)).toBe(false);
   });
 
   it('shows loading and the returned image, then reuses the retrieved QR after hiding it', () => {
@@ -162,7 +216,11 @@ describe('ReservationsComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Loading your pickup QR code');
     expect(getPickupQrCode).toHaveBeenCalledTimes(1);
 
-    request.next({ reservationId: pickupCash.id, qrCodeDataUrl: 'data:image/png;base64,qr-image', format: 'image/png' });
+    request.next({
+      reservationId: pickupCash.id,
+      qrCodeDataUrl: 'data:image/png;base64,qr-image',
+      format: 'image/png',
+    });
     request.complete();
     fixture.detectChanges();
     const image = fixture.nativeElement.querySelector('.pickup-qr-image') as HTMLImageElement;
@@ -189,9 +247,13 @@ describe('ReservationsComponent', () => {
   });
 
   it('shows a readable failure and retries the QR request', () => {
-    getPickupQrCode
-      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 409 })))
-      .mockReturnValueOnce(of({ reservationId: pickupCash.id, qrCodeDataUrl: 'data:image/png;base64,retried', format: 'image/png' as const }));
+    getPickupQrCode.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 409 }))).mockReturnValueOnce(
+      of({
+        reservationId: pickupCash.id,
+        qrCodeDataUrl: 'data:image/png;base64,retried',
+        format: 'image/png' as const,
+      }),
+    );
     fixture.detectChanges();
     component.togglePickupQr(pickupCash);
     fixture.detectChanges();
@@ -200,7 +262,9 @@ describe('ReservationsComponent', () => {
 
     component.retryPickupQr(pickupCash);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.pickup-qr-image').getAttribute('src')).toBe('data:image/png;base64,retried');
+    expect(fixture.nativeElement.querySelector('.pickup-qr-image').getAttribute('src')).toBe(
+      'data:image/png;base64,retried',
+    );
     expect(getPickupQrCode).toHaveBeenCalledTimes(2);
   });
 
@@ -208,18 +272,26 @@ describe('ReservationsComponent', () => {
     const second = makeReservation('second-pickup', { status: 'CONFIRMED' });
     const firstRequest = new Subject<{ reservationId: string; qrCodeDataUrl: string; format: 'image/png' }>();
     const secondRequest = new Subject<{ reservationId: string; qrCodeDataUrl: string; format: 'image/png' }>();
-    getPickupQrCode.mockImplementation((id: string) => id === pickupCash.id ? firstRequest : secondRequest);
+    getPickupQrCode.mockImplementation((id: string) => (id === pickupCash.id ? firstRequest : secondRequest));
     fixture.detectChanges();
 
     component.togglePickupQr(pickupCash);
     component.togglePickupQr(second);
     expect(component.pickupQrStates()[pickupCash.id].loading).toBe(true);
     expect(component.pickupQrStates()[second.id].loading).toBe(true);
-    firstRequest.next({ reservationId: pickupCash.id, qrCodeDataUrl: 'data:image/png;base64,first', format: 'image/png' });
+    firstRequest.next({
+      reservationId: pickupCash.id,
+      qrCodeDataUrl: 'data:image/png;base64,first',
+      format: 'image/png',
+    });
     firstRequest.complete();
     expect(component.pickupQrStates()[pickupCash.id].qrCodeDataUrl).toBe('data:image/png;base64,first');
     expect(component.pickupQrStates()[second.id].loading).toBe(true);
-    secondRequest.next({ reservationId: second.id, qrCodeDataUrl: 'data:image/png;base64,second', format: 'image/png' });
+    secondRequest.next({
+      reservationId: second.id,
+      qrCodeDataUrl: 'data:image/png;base64,second',
+      format: 'image/png',
+    });
     secondRequest.complete();
     expect(component.pickupQrStates()[second.id].qrCodeDataUrl).toBe('data:image/png;base64,second');
   });

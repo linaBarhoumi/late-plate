@@ -33,9 +33,9 @@ export class MerchantService {
   }
 
   createOffer(request: CreateOfferRequest): Observable<OfferDetail> {
-    return this.http.post<OfferDetail>(`${this.apiUrl}/offers`, request).pipe(
-      tap(() => this.dashboardRefreshSubject.next()),
-    );
+    return this.http
+      .post<OfferDetail>(`${this.apiUrl}/offers`, request)
+      .pipe(tap(() => this.dashboardRefreshSubject.next()));
   }
 
   getMyOffers(status?: MerchantOfferStatus): Observable<MerchantOffer[]> {
@@ -58,9 +58,15 @@ export class MerchantService {
   }
 
   updateReservationStatus(reservationId: string, status: Reservation['status']): Observable<Reservation> {
-    return this.http.patch<Reservation>(`${this.apiUrl}/reservations/${encodeURIComponent(reservationId)}/status`, { status }).pipe(
-      tap(() => this.dashboardRefreshSubject.next()),
-    );
+    return this.http
+      .patch<Reservation>(`${this.apiUrl}/reservations/${encodeURIComponent(reservationId)}/status`, { status })
+      .pipe(tap(() => this.dashboardRefreshSubject.next()));
+  }
+
+  validatePickupQrCode(qrToken: string): Observable<Reservation> {
+    return this.http
+      .post<Reservation>(`${this.apiUrl}/reservations/validate-qrcode`, { qrToken })
+      .pipe(tap(() => this.dashboardRefreshSubject.next()));
   }
 }
 

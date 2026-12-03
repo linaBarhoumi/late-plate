@@ -76,7 +76,8 @@ export class ReservationsComponent implements OnInit {
   }
 
   countFor(filter: ReservationFilter): number {
-    if (filter === 'active') return this.reservations().filter((item) => item.status === 'PENDING' || item.status === 'CONFIRMED').length;
+    if (filter === 'active')
+      return this.reservations().filter((item) => item.status === 'PENDING' || item.status === 'CONFIRMED').length;
     if (filter === 'completed') return this.reservations().filter((item) => item.status === 'COMPLETED').length;
     if (filter === 'cancelled') return this.reservations().filter((item) => item.status === 'CANCELLED').length;
     return this.reservations().length;
@@ -108,8 +109,7 @@ export class ReservationsComponent implements OnInit {
   }
 
   canRevealPickupQr(reservation: Reservation): boolean {
-    return reservation.fulfillmentType === 'pickup'
-      && (reservation.status === 'PENDING' || reservation.status === 'CONFIRMED');
+    return reservation.fulfillmentType === 'pickup' && reservation.status === 'CONFIRMED';
   }
 
   togglePickupQr(reservation: Reservation): void {
@@ -141,31 +141,43 @@ export class ReservationsComponent implements OnInit {
     }));
     this.reservationsService
       .getPickupQrCode(reservationId)
-      .pipe(finalize(() => this.pickupQrStates.update((states) => ({
-        ...states,
-        [reservationId]: { ...states[reservationId], loading: false },
-      }))))
+      .pipe(
+        finalize(() =>
+          this.pickupQrStates.update((states) => ({
+            ...states,
+            [reservationId]: { ...states[reservationId], loading: false },
+          })),
+        ),
+      )
       .subscribe({
-        next: (response) => this.pickupQrStates.update((states) => ({
-          ...states,
-          [reservationId]: { ...states[reservationId], qrCodeDataUrl: response.qrCodeDataUrl, error: null },
-        })),
-        error: (error: unknown) => this.pickupQrStates.update((states) => ({
-          ...states,
-          [reservationId]: { ...states[reservationId], error: this.pickupQrErrorMessage(error) },
-        })),
+        next: (response) =>
+          this.pickupQrStates.update((states) => ({
+            ...states,
+            [reservationId]: { ...states[reservationId], qrCodeDataUrl: response.qrCodeDataUrl, error: null },
+          })),
+        error: (error: unknown) =>
+          this.pickupQrStates.update((states) => ({
+            ...states,
+            [reservationId]: { ...states[reservationId], error: this.pickupQrErrorMessage(error) },
+          })),
       });
   }
 
   private pickupQrErrorMessage(error: unknown): string {
     if (error instanceof HttpErrorResponse) {
       switch (error.status) {
-        case 400: return 'This QR request is invalid or unavailable for this reservation.';
-        case 401: return 'Your session has expired. Please sign in again.';
-        case 403: return 'You are not authorized to view this pickup QR code.';
-        case 404: return 'We could not find this reservation.';
-        case 409: return 'This reservation is not currently eligible for QR pickup.';
-        case 429: return 'Too many QR requests. Please try again later.';
+        case 400:
+          return 'This QR request is invalid or unavailable for this reservation.';
+        case 401:
+          return 'Your session has expired. Please sign in again.';
+        case 403:
+          return 'You are not authorized to view this pickup QR code.';
+        case 404:
+          return 'We could not find this reservation.';
+        case 409:
+          return 'This reservation is not currently eligible for QR pickup.';
+        case 429:
+          return 'Too many QR requests. Please try again later.';
       }
     }
     return 'We could not load the pickup QR code. Please try again.';
@@ -196,11 +208,15 @@ export class ReservationsComponent implements OnInit {
     this.cancellingIds.update((ids) => new Set(ids).add(reservation.id));
     this.reservationsService
       .cancel(reservation.id)
-      .pipe(finalize(() => this.cancellingIds.update((ids) => {
-        const updated = new Set(ids);
-        updated.delete(reservation.id);
-        return updated;
-      })))
+      .pipe(
+        finalize(() =>
+          this.cancellingIds.update((ids) => {
+            const updated = new Set(ids);
+            updated.delete(reservation.id);
+            return updated;
+          }),
+        ),
+      )
       .subscribe({
         next: () => {
           void this.showToast('Reservation cancelled successfully.', 'success');
