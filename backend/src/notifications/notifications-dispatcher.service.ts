@@ -18,7 +18,7 @@ const NEW_OFFER_SQL = `
     JOIN users owner ON owner.id = s.owner_id
     WHERE o.id = $1 AND o.status = $2 AND owner.is_active = true
   ),
-  similar AS (
+  matched_favorites AS (
     SELECT DISTINCT f.user_id
     FROM favorites f
     JOIN offers fo ON fo.id = f.offer_id
@@ -40,7 +40,7 @@ const NEW_OFFER_SQL = `
            n.shop_id
     FROM users u
     CROSS JOIN new_offer n
-    LEFT JOIN similar sim ON sim.user_id = u.id
+    LEFT JOIN matched_favorites sim ON sim.user_id = u.id
     WHERE u.role = $3
       AND u.is_active = true
       AND u.notifications_enabled = true
