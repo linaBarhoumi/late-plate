@@ -32,6 +32,8 @@ describe('NotificationsDispatcher', () => {
     const [sql, params] = dataSource.query.mock.calls[0];
     expect(sql).toContain('INSERT INTO notifications');
     expect(sql).toContain('favorites f');
+    expect(sql).toContain('matched_favorites AS');
+    expect(sql).not.toContain('similar AS');
     expect(sql).toContain('LOWER(fs.category) = LOWER(n.shop_category)');
     expect(sql).toContain('LOWER(fo.diet) = LOWER(n.diet)');
     expect(sql).toContain('u.is_active = true');
