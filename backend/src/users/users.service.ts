@@ -42,6 +42,10 @@ export class UsersService {
   ): Promise<void> {
     const user = await this.findById(userId);
 
+    if (!user.passwordHash) {
+      throw new BadRequestException('Mot de passe actuel incorrect');
+    }
+
     const currentOk = await compare(dto.currentPassword, user.passwordHash);
     if (!currentOk) {
       throw new BadRequestException('Mot de passe actuel incorrect');

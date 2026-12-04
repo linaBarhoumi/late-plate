@@ -1,4 +1,5 @@
 import { JwtService } from '@nestjs/jwt';
+import { UnauthorizedException } from '@nestjs/common';
 import { compare, hash } from 'bcryptjs';
 import { Repository } from 'typeorm';
 import { User } from '../users/user.entity';
@@ -13,6 +14,7 @@ describe('AuthService', () => {
     create: jest.Mock;
     save: jest.Mock;
   };
+  let identitiesRepository: { findOne: jest.Mock };
   let jwtService: { signAsync: jest.Mock };
 
   beforeEach(() => {
@@ -30,9 +32,13 @@ describe('AuthService', () => {
       })),
     };
     jwtService = { signAsync: jest.fn().mockResolvedValue('test-access-token') };
+    identitiesRepository = { findOne: jest.fn() };
     service = new AuthService(
       usersRepository as unknown as Repository<User>,
+      identitiesRepository as never,
+      { transaction: jest.fn() } as never,
       jwtService as unknown as JwtService,
+      { verify: jest.fn() } as never,
     );
   });
 
@@ -99,5 +105,23 @@ describe('AuthService', () => {
         createdAt: '2026-11-26T12:00:00.000Z',
       },
     });
+  });
+
+  it('returns generic invalid credentials for an account without a password hash', async () => {
+    usersRepository.findOne.mockResolvedValue({
+      id: 'google-user-id',
+      email: 'sara@example.com',
+      passwordHash: null,
+      fullName: 'Sara Ben Ali',
+      phone: null,
+      role: UserRole.CLIENT,
+      isActive: true,
+      createdAt: new Date('2026-11-26T12:00:00.000Z'),
+    });
+
+    await expect(
+      service.login({ email: 'sara@example.com', password: 'any-password' }),
+    ).rejects.toThrow('Email ou mot de passe incorrect');
+    expect(jwtService.signAsync).not.toHaveBeenCalled();
   });
 });
