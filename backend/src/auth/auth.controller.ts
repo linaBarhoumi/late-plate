@@ -15,6 +15,7 @@ import {
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
@@ -25,6 +26,7 @@ import { AuthUserDto } from './dto/auth-user.dto';
 import { LoginResponseDto } from './dto/login-response.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { GoogleLoginDto } from './dto/google-login.dto';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { User } from '../users/user.entity';
@@ -60,6 +62,19 @@ export class AuthController {
   @ApiTooManyRequestsResponse({ description: 'Trop de tentatives, réessayez plus tard' })
   async login(@Body() dto: LoginDto): Promise<LoginResponseDto> {
     return this.authService.login(dto);
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('google')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Se connecter avec un jeton Google' })
+  @ApiOkResponse({ type: LoginResponseDto })
+  @ApiBadRequestResponse({ description: 'DonnÃ©es invalides' })
+  @ApiUnauthorizedResponse({ description: 'Jeton Google invalide' })
+  @ApiConflictResponse({ description: 'Un compte existe déjà pour cet email' })
+  @ApiServiceUnavailableResponse({ description: 'Google Sign-In is not configured' })
+  async googleLogin(@Body() dto: GoogleLoginDto): Promise<LoginResponseDto> {
+    return this.authService.signInWithGoogle(dto);
   }
 
   @Get('me')

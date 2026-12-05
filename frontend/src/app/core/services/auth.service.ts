@@ -32,12 +32,14 @@ export class AuthService {
 
   login(request: LoginRequest): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${this.apiUrl}/login`, request).pipe(
-      tap(({ accessToken, user }) => {
-        this.syncUser(user);
-        localStorage.setItem(TOKEN_KEY, accessToken);
-        void this.pushNotifications.authenticate(user.id, accessToken, true);
-      }),
+      tap((response) => this.acceptLogin(response)),
     );
+  }
+
+  signInWithGoogle(idToken: string): Observable<LoginResponse> {
+    return this.http
+      .post<LoginResponse>(`${this.apiUrl}/google`, { idToken })
+      .pipe(tap((response) => this.acceptLogin(response)));
   }
 
   restoreSession(): Observable<AuthUser | null> {
@@ -94,6 +96,12 @@ export class AuthService {
   private syncUser(user: AuthUser): void {
     if (this.currentUserSignal()?.id !== user.id) this.favorites.clearCache();
     this.currentUserSignal.set(user);
+  }
+
+  private acceptLogin({ accessToken, user }: LoginResponse): void {
+    this.syncUser(user);
+    localStorage.setItem(TOKEN_KEY, accessToken);
+    void this.pushNotifications.authenticate(user.id, accessToken, true);
   }
 
   private readToken(): string | null {

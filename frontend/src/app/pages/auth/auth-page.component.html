@@ -19,6 +19,35 @@
       }
       <button class="submit-button" type="submit" [disabled]="submitting() || authForm.invalid">{{ submitting() ? 'Please wait…' : (isRegister() ? 'Create account' : 'Log in') }} <span aria-hidden="true">↗</span></button>
     </form>
+    <div class="auth-divider" aria-hidden="true"><span>or</span></div>
+    @if (googleConfigured && isAndroidNative) {
+      <button
+        class="google-button-fallback"
+        type="button"
+        [disabled]="submitting()"
+        [attr.aria-busy]="submitting()"
+        (click)="startNativeGoogleSignIn()"
+      >
+        <span class="google-mark" aria-hidden="true">G</span>
+        {{ submitting() ? 'Please wait…' : 'Continue with Google' }}
+      </button>
+    } @else if (googleConfigured && isWebPlatform) {
+      <div
+        #googleButton
+        class="google-button"
+        [class.google-button--busy]="submitting()"
+        [attr.aria-busy]="submitting()"
+        aria-label="Continue with Google"
+      ></div>
+    } @else {
+      <button class="google-button-fallback" type="button" disabled>
+        <span class="google-mark" aria-hidden="true">G</span>
+        Continue with Google
+      </button>
+      <p class="google-config-note" role="status">
+        {{ googleConfigured ? 'Google sign-in is unavailable on this platform.' : 'Google sign-in is not configured for this app yet.' }}
+      </p>
+    }
     @if (error()) { <p class="feedback feedback--error" role="alert">{{ error() }}</p> }
     @if (message()) { <p class="feedback" role="status">{{ message() }}</p> }
     <p class="switch-auth">{{ isRegister() ? 'Already have an account?' : 'New to Late Plate?' }} <a [routerLink]="isRegister() ? '/login' : '/register'">{{ isRegister() ? 'Log in' : 'Register' }}</a></p>

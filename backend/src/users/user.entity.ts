@@ -7,6 +7,7 @@ import {
 } from 'typeorm';
 import { Shop } from '../shops/shop.entity';
 import { UserRole } from './user-role.enum';
+import { UserIdentity } from './user-identity.entity';
 
 @Entity('users')
 export class User {
@@ -16,8 +17,8 @@ export class User {
   @Column({ unique: true })
   email: string;
 
-  @Column({ name: 'password_hash' })
-  passwordHash: string;
+  @Column({ name: 'password_hash', type: 'varchar', nullable: true })
+  passwordHash: string | null;
 
   @Column({ name: 'full_name' })
   fullName: string;
@@ -37,6 +38,9 @@ export class User {
 
   @OneToMany(() => Shop, (shop) => shop.owner)
   shops: Shop[];
+
+  @OneToMany(() => UserIdentity, (identity) => identity.user)
+  identities: UserIdentity[];
     @Column({ name: 'notifications_enabled', type: 'boolean', default: true })
   notificationsEnabled: boolean;
 }

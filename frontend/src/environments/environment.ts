@@ -4,7 +4,8 @@
 
 export const environment = {
   production: false,
-  apiUrl: 'http://localhost:3000/api'
+  apiUrl: 'http://localhost:3000/api',
+  googleOAuthWebClientId: '310322658028-i03q5mhmqqt96vpd22gvts5f1ap44at8.apps.googleusercontent.com',
 };
 
 /*

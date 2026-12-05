@@ -95,6 +95,22 @@ describe('AuthService favorites synchronization', () => {
     expect(authenticatePush).toHaveBeenCalledWith('client-a', 'token-client-a', true);
   });
 
+  it('sends only the Google ID token and stores the normal authenticated session', () => {
+    service.signInWithGoogle('opaque-google-id-token').subscribe();
+    const request = httpTesting.expectOne(`${environment.apiUrl}/auth/google`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ idToken: 'opaque-google-id-token' });
+    request.flush({ accessToken: 'google-jwt', user: user('google-client') });
+
+    expect(localStorage.getItem('late-plate.access-token')).toBe('google-jwt');
+    expect(service.user()?.id).toBe('google-client');
+    expect(authenticatePush).toHaveBeenCalledWith(
+      'google-client',
+      'google-jwt',
+      true,
+    );
+  });
+
   it('clears favorites when session restoration resolves to another account', async () => {
     loginAs('client-a');
     clearCache.mockClear();

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Subject, of, throwError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { AuthPageComponent } from './auth-page.component';
 
@@ -9,6 +10,7 @@ describe('AuthPageComponent registration', () => {
   let authService: {
     register: ReturnType<typeof vi.fn>;
     login: ReturnType<typeof vi.fn>;
+    signInWithGoogle: ReturnType<typeof vi.fn>;
   };
   let router: Router;
 
@@ -16,6 +18,7 @@ describe('AuthPageComponent registration', () => {
     authService = {
       register: vi.fn().mockReturnValue(of({})),
       login: vi.fn().mockReturnValue(of({})),
+      signInWithGoogle: vi.fn().mockReturnValue(of({})),
     };
 
     await TestBed.configureTestingModule({
@@ -58,5 +61,44 @@ describe('AuthPageComponent registration', () => {
       phone: '+21612345678',
     });
     expect(authService.login).not.toHaveBeenCalled();
+  });
+
+  it('completes Google sign-in through the same post-login navigation', () => {
+    const component = fixture.componentInstance;
+    component.handleGoogleCredential('google-id-token');
+
+    expect(authService.signInWithGoogle).toHaveBeenCalledWith('google-id-token');
+    expect(component.submitting()).toBe(false);
+    expect(router.navigate).toHaveBeenCalledWith(['/home']);
+  });
+
+  it('keeps Google authentication busy and ignores duplicate credentials in flight', () => {
+    const response = new Subject<unknown>();
+    authService.signInWithGoogle.mockReturnValue(response);
+    const component = fixture.componentInstance;
+
+    component.handleGoogleCredential('first-token');
+    component.handleGoogleCredential('duplicate-token');
+
+    expect(component.submitting()).toBe(true);
+    expect(authService.signInWithGoogle).toHaveBeenCalledTimes(1);
+    response.next({});
+    expect(component.submitting()).toBe(false);
+  });
+
+  it.each([
+    [409, 'existing method before linking Google'],
+    [503, 'not configured on the service'],
+    [401, 'Please try again'],
+    [0, 'Check your connection'],
+  ])('shows an appropriate Google sign-in message for HTTP %i', (status, text) => {
+    authService.signInWithGoogle.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status })),
+    );
+
+    fixture.componentInstance.handleGoogleCredential('google-id-token');
+
+    expect(fixture.componentInstance.submitting()).toBe(false);
+    expect(fixture.componentInstance.error()).toContain(text);
   });
 });
