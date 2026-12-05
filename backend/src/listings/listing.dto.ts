@@ -42,6 +42,9 @@ export class ListingDto implements Listing {
   @ApiProperty({ example: 'surprise_basket', enum: ['surprise_basket', 'product'] })
   type: string;
 
+  @ApiProperty({ nullable: true })
+  diet: string | null;
+
   @ApiProperty({ description: 'Paniers encore disponibles', example: 5 })
   quantityAvailable: number;
     @ApiProperty({

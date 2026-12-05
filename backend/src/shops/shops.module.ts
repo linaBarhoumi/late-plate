@@ -9,6 +9,6 @@ import { ShopsService } from './shops.service';
   imports: [TypeOrmModule.forFeature([Shop, Reservation])],
   controllers: [ShopsController],
   providers: [ShopsService],
-  exports: [TypeOrmModule],
+  exports: [ShopsService],
 })
 export class ShopsModule {}

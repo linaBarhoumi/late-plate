@@ -9,22 +9,26 @@
       <a routerLink="/merchant/shop" routerLinkActive="is-active" (click)="closeMenu()">My Shop</a>
       <a routerLink="/merchant/offers" routerLinkActive="is-active" (click)="closeMenu()">My Offers</a>
       <a routerLink="/merchant/reservations" routerLinkActive="is-active" (click)="closeMenu()">Incoming Reservations</a>
+      <a routerLink="/chatbot" routerLinkActive="is-active" (click)="closeMenu()">Help assistant</a>
       <a routerLink="/profile" routerLinkActive="is-active" (click)="closeMenu()">Profile</a>
     } @else if (auth.user()?.role === 'client') {
       <a routerLink="/home" fragment="top" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">Home</a>
       <a routerLink="/explore" routerLinkActive="is-active" (click)="closeMenu()">Explore</a>
       <a routerLink="/favorites" routerLinkActive="is-active" (click)="closeMenu()">Favorites</a>
       <a routerLink="/reservations" routerLinkActive="is-active" (click)="closeMenu()">My Reservations</a>
+      <a routerLink="/chatbot" routerLinkActive="is-active" (click)="closeMenu()">Help assistant</a>
       <a routerLink="/profile" routerLinkActive="is-active" (click)="closeMenu()">Profile</a>
     } @else if (auth.user()?.role === 'courier') {
       <a routerLink="/courier/available" routerLinkActive="is-active" (click)="closeMenu()">Available Deliveries</a>
       <a routerLink="/courier/mine" routerLinkActive="is-active" (click)="closeMenu()">My Deliveries</a>
+      <a routerLink="/chatbot" routerLinkActive="is-active" (click)="closeMenu()">Help assistant</a>
       <a routerLink="/profile" routerLinkActive="is-active" (click)="closeMenu()">Profile</a>
     } @else if (auth.user()) {
       <a routerLink="/home" fragment="top" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">Home</a>
       <a routerLink="/explore" routerLinkActive="is-active" (click)="closeMenu()">Explore</a>
       <a routerLink="/about" routerLinkActive="is-active" (click)="closeMenu()">About</a>
       <a routerLink="/favorites" routerLinkActive="is-active" (click)="closeMenu()">Favorites</a>
+      <a routerLink="/chatbot" routerLinkActive="is-active" (click)="closeMenu()">Help assistant</a>
       <a routerLink="/profile" routerLinkActive="is-active" (click)="closeMenu()">Profile</a>
     } @else {
       <a routerLink="/home" fragment="top" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">Home</a>

@@ -1,0 +1,46 @@
+<section class="chatbot-page" aria-labelledby="chatbot-title">
+  <div class="chatbot-shell">
+    <header class="chatbot-heading">
+      <p class="eyebrow">LATE PLATE · AIDE</p>
+      <h1 id="chatbot-title">Comment puis-je t’aider ?</h1>
+      <p class="chatbot-intro">Pose une question sur les offres, les réservations ou le fonctionnement de Late Plate.</p>
+      <button type="button" (click)="clearConversation()">Nouvelle discussion</button>
+    </header>
+
+    <div class="conversation" aria-live="polite" aria-relevant="additions text">
+      @for (message of messages(); track $index) {
+        <article class="message" [class.message--user]="message.role === 'user'" [class.message--assistant]="message.role === 'assistant'">
+          <span class="message-label">{{ message.role === 'user' ? 'Toi' : 'Late Plate' }}</span>
+          <p>{{ message.content }}</p>
+        </article>
+      }
+      @if (loading()) {
+        <p class="loading-message" role="status">L’assistant prépare sa réponse…</p>
+      }
+      @if (error()) {
+        <p class="error-message" role="alert">{{ error() }}</p>
+      }
+    </div>
+
+    <form class="chat-form" (ngSubmit)="sendMessage()">
+      <label for="chat-question">Ta question</label>
+      <textarea
+        id="chat-question"
+        name="question"
+        rows="3"
+        maxlength="500"
+        [ngModel]="question()"
+        (ngModelChange)="question.set($event)"
+        placeholder="Ex. : Comment réserver une offre ?"
+        [disabled]="loading()"
+        required
+      ></textarea>
+      <div class="form-footer">
+        <span>{{ question().length }}/500 · N’envoie pas de mot de passe ou d’informations personnelles.</span>
+        <button type="submit" [disabled]="loading() || !question().trim()">
+          {{ loading() ? 'Envoi…' : 'Envoyer' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</section>

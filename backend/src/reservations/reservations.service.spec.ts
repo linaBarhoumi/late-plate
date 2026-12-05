@@ -721,4 +721,22 @@ describe('ReservationsService stock handling', () => {
       ).toBeNull();
     });
   });
+
+describe('ReservationsService read access', () => {
+  it('adds the authenticated client id to the reservation query', async () => {
+    const { builder, methods } = createBuilder({ getMany: [] });
+    const repo = { createQueryBuilder: jest.fn(() => builder) };
+    const service = new ReservationsService(
+      repo as unknown as Repository<Reservation>,
+      { getRepository: jest.fn() } as unknown as DataSource,
+    );
+    const signedInClient = { id: 'client-one', role: UserRole.CLIENT } as User;
+
+    await service.findAll(signedInClient);
+
+    expect(methods.where).toHaveBeenCalledWith('user.id = :userId', { userId: 'client-one' });
+    expect(methods.where).not.toHaveBeenCalledWith('user.id = :userId', { userId: 'client-two' });
+  });
+});
+
 });
