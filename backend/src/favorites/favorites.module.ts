@@ -10,6 +10,6 @@ import { FavoritesService } from './favorites.service';
   imports: [TypeOrmModule.forFeature([Favorite, Offer]), ListingsModule],
   controllers: [FavoritesController],
   providers: [FavoritesService],
-  exports: [TypeOrmModule],
+  exports: [FavoritesService],
 })
 export class FavoritesModule {}

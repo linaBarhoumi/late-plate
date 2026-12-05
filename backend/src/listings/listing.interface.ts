@@ -13,6 +13,7 @@ export interface Listing {
   shopCategory: string | null;
   imageUrl: string | null;
   type: string;
+  diet: string | null;
   quantityAvailable: number;
     distanceKm: number | null;
   status: OfferStatus;

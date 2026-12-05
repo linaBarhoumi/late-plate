@@ -31,6 +31,29 @@ export class ShopsService {
     private readonly eventEmitter: EventEmitter2,
   ) {}
 
+  async findRecent(): Promise<Array<Pick<Shop, 'name' | 'category'>>> {
+    const shops = await this.shopsRepository.find({
+      where: { owner: { isActive: true } },
+      relations: { owner: true },
+      order: { createdAt: 'DESC' },
+      take: 8,
+    });
+    return shops.map(({ name, category }) => ({ name, category }));
+  }
+
+  async findCreatedBetween(start: Date, end: Date): Promise<Array<Pick<Shop, 'name' | 'category' | 'createdAt'>>> {
+    const shops = await this.shopsRepository
+      .createQueryBuilder('shop')
+      .innerJoin('shop.owner', 'owner')
+      .where('owner.isActive = :isActive', { isActive: true })
+      .andWhere('shop.createdAt >= :start AND shop.createdAt < :end', { start, end })
+      .select(['shop.name', 'shop.category', 'shop.createdAt'])
+      .orderBy('shop.createdAt', 'DESC')
+      .take(5)
+      .getMany();
+    return shops.map(({ name, category, createdAt }) => ({ name, category, createdAt }));
+  }
+
   // 1. Créer un commerce (le propriétaire est l'utilisateur connecté)
   async create(dto: CreateShopDto, user: User): Promise<ShopDetailDto> {
     const rows: { id: string }[] = await this.shopsRepository.query(

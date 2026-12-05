@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsDateString,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -16,6 +17,17 @@ export enum ListingSort {
 }
 
 export class ListingFiltersDto {
+  /** Optional lower creation bound, also used by the chatbot's Tunisian day filter. */
+  @ApiPropertyOptional({ description: 'Date minimale de création (ISO 8601)' })
+  @IsOptional()
+  @IsDateString()
+  createdAfter?: Date | string;
+
+  @ApiPropertyOptional({ description: 'Date maximale de création exclue (ISO 8601)' })
+  @IsOptional()
+  @IsDateString()
+  createdBefore?: Date | string;
+
   @ApiPropertyOptional({ example: 'bakery', description: 'Catégorie du commerce' })
   @IsOptional()
   @IsString()

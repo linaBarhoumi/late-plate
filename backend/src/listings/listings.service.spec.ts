@@ -24,6 +24,8 @@ describe('ListingsService sorting', () => {
       where: jest.fn().mockReturnThis(),
       andWhere: jest.fn().mockReturnThis(),
       orderBy: jest.fn().mockReturnThis(),
+      addOrderBy: jest.fn().mockReturnThis(),
+      take: jest.fn().mockReturnThis(),
       getMany: jest.fn().mockResolvedValue(offers),
     };
     repository = {
@@ -88,6 +90,26 @@ describe('ListingsService sorting', () => {
 
     expect(queryBuilder.innerJoin).toHaveBeenCalledWith('shop.owner', 'owner');
     expect(queryBuilder.andWhere).toHaveBeenCalledWith('owner.isActive = true');
+  });
+
+  it('applies validated chatbot filters and a maximum result limit in the listing query', async () => {
+    const createdAfter = new Date('2026-03-05T23:00:00.000Z');
+    const createdBefore = new Date('2026-03-06T23:00:00.000Z');
+    await service.findAll(undefined, undefined, {
+      createdAfter,
+      createdBefore,
+      diet: 'vegetarian',
+      category: 'bakery',
+      maxPrice: 8,
+      sort: ListingSort.PRICE_ASC,
+    }, 5);
+
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith('offer.createdAt >= :createdAfter', { createdAfter });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith('offer.createdAt < :createdBefore', { createdBefore });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith('LOWER(offer.diet) = LOWER(:diet)', { diet: 'vegetarian' });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith('LOWER(shop.category) = LOWER(:category)', { category: 'bakery' });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith('offer.discountedPrice <= :maxPrice', { maxPrice: 8 });
+    expect(queryBuilder.take).toHaveBeenCalledWith(5);
   });
 });
 

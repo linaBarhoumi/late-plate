@@ -19,10 +19,11 @@ export class ListingsService {
     lat?: number,
     lng?: number,
     filters: ListingFiltersDto = {},
+    resultLimit?: number,
   ): Promise<Listing[]> {
     const now = new Date();
 
-        const query = this.offersRepository
+    const query = this.offersRepository
       .createQueryBuilder('offer')
       .innerJoinAndSelect('offer.shop', 'shop')
       // Les offres d'un marchand suspendu ne sont plus proposées
@@ -31,7 +32,32 @@ export class ListingsService {
       .andWhere('owner.isActive = true')
       .andWhere('offer.quantityAvailable > 0')
       .andWhere('offer.pickupEnd > :now', { now })
-      .orderBy('offer.createdAt', 'DESC');
+      .andWhere('offer.pickupStart < offer.pickupEnd')
+      .orderBy(
+        filters.sort === ListingSort.PRICE_ASC
+          ? 'offer.discountedPrice'
+          : filters.sort === ListingSort.PRICE_DESC
+            ? 'offer.discountedPrice'
+            : 'offer.createdAt',
+        filters.sort === ListingSort.PRICE_ASC ? 'ASC' : 'DESC',
+      )
+      .addOrderBy('offer.createdAt', 'DESC');
+
+    if (filters.createdAfter) {
+      query.andWhere('offer.createdAt >= :createdAfter', {
+        createdAfter: filters.createdAfter,
+      });
+    }
+
+    if (filters.createdBefore) {
+      query.andWhere('offer.createdAt < :createdBefore', {
+        createdBefore: filters.createdBefore,
+      });
+    }
+
+    if (resultLimit !== undefined) {
+      query.take(resultLimit);
+    }
 
     if (filters.category) {
       query.andWhere('LOWER(shop.category) = LOWER(:category)', {
@@ -161,6 +187,7 @@ export class ListingsService {
       shopCategory: offer.shop.category,
       imageUrl: offer.imageUrl,
       type: offer.type,
+      diet: offer.diet,
       quantityAvailable: offer.quantityAvailable,
       distanceKm,
       status: availability.status,
