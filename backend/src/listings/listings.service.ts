@@ -181,6 +181,7 @@ export class ListingsService {
       price: Number(offer.discountedPrice),
       originalPrice: Number(offer.originalPrice),
       pickupTime: formatPickup(offer.pickupStart, offer.pickupEnd),
+      pickupEnd: offer.pickupEnd.toISOString(),
       location: `${offer.shop.name}, ${offer.shop.address}`,
       shopName: offer.shop.name,
       shopLogoUrl: offer.shop.imageUrl,

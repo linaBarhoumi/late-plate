@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ListingQuery, ListingService, ListingSort, ListingType } from '../../core/services/listing.service';
 import { Listing } from '../../models/listing.model';
 import { ListingCardComponent } from '../../shared/components/listing-card/listing-card.component';
@@ -9,10 +10,23 @@ import { EditorialRevealDirective } from '../../shared/directives/editorial-reve
 type ExploreFilterKey = 'query' | 'category' | 'diet' | 'offerType' | 'maxPrice' | 'sort' | 'location';
 interface ActiveExploreFilter { key: ExploreFilterKey; label: string; }
 
+interface FlashDealView {
+  listing: Listing;
+  deadline: number;
+  countdown: string;
+  discountPercent: number;
+  savings: number;
+  endingSoon: boolean;
+}
+
+const FLASH_WINDOW_MS = 24 * 60 * 60 * 1000;
+const ENDING_SOON_MS = 3 * 60 * 60 * 1000;
+const MAX_FLASH_DEALS = 4;
+
 @Component({
   selector: 'app-explore',
   standalone: true,
-  imports: [EditorialRevealDirective, FormsModule, ListingCardComponent],
+  imports: [CurrencyPipe, EditorialRevealDirective, FormsModule, ListingCardComponent, RouterLink],
   templateUrl: './explore.component.html',
   styleUrl: './explore.component.scss',
 })
@@ -20,12 +34,15 @@ export class ExploreComponent implements OnInit, OnDestroy {
   private readonly listingService = inject(ListingService);
   private readonly route = inject(ActivatedRoute);
   private searchTimer?: ReturnType<typeof setTimeout>;
+  private clockTimer?: ReturnType<typeof setInterval>;
   private requestVersion = 0;
   private searchPending = false;
 
   readonly listings = signal<Listing[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
+  readonly flashRefreshError = signal('');
+  readonly clockNow = signal(Date.now());
   readonly query = signal('');
   readonly category = signal('');
   readonly diet = signal('');
@@ -66,9 +83,29 @@ export class ExploreComponent implements OnInit, OnDestroy {
     return active;
   });
   readonly activeFilterCount = computed(() => this.activeFilters().length);
+  readonly flashDeals = computed<FlashDealView[]>(() => {
+    const now = this.clockNow();
+    return this.listings()
+      .filter((listing) => this.isFlashEligible(listing, now))
+      .map((listing) => {
+        const deadline = Date.parse(listing.pickupEnd!);
+        const remaining = Math.max(0, deadline - now);
+        return {
+          listing,
+          deadline,
+          countdown: this.formatCountdown(remaining),
+          discountPercent: Math.round((1 - listing.price / listing.originalPrice) * 100),
+          savings: listing.originalPrice - listing.price,
+          endingSoon: remaining <= ENDING_SOON_MS,
+        };
+      })
+      .sort((a, b) => a.deadline - b.deadline)
+      .slice(0, MAX_FLASH_DEALS);
+  });
 
   ngOnInit(): void {
     if (typeof window !== 'undefined') this.filtersExpanded.set(window.innerWidth > 680);
+    this.clockTimer = setInterval(() => this.updateClock(), 1_000);
     const category = this.route.snapshot.queryParamMap.get('category') ?? '';
     if (category === 'surprise_basket') this.offerType.set('surprise_basket');
     else if (this.categories.some((item) => item.value === category)) this.category.set(category);
@@ -77,6 +114,7 @@ export class ExploreComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.searchTimer) clearTimeout(this.searchTimer);
+    if (this.clockTimer) clearInterval(this.clockTimer);
     this.requestVersion++;
   }
 
@@ -116,16 +154,16 @@ export class ExploreComponent implements OnInit, OnDestroy {
     this.onFiltersChange();
   }
 
-  load(): void {
+  load(silent = false): void {
     const version = ++this.requestVersion;
     const maxPriceText = this.maxPrice().trim();
     let maxPrice: number | undefined;
     if (maxPriceText) {
       maxPrice = Number(maxPriceText);
       if (!Number.isFinite(maxPrice) || maxPrice < 0) {
-        this.error.set('');
+        if (!silent) this.error.set('');
         this.priceError.set('Enter a maximum price of 0 TND or more.');
-        this.loading.set(false);
+        if (!silent) this.loading.set(false);
         return;
       }
     }
@@ -139,20 +177,66 @@ export class ExploreComponent implements OnInit, OnDestroy {
       ...(this.sort() ? { sort: this.sort() as ListingSort } : {}),
       ...(this.location() ? { lat: this.location()!.lat, lng: this.location()!.lng } : {}),
     };
-    this.loading.set(true);
-    this.error.set('');
+    if (!silent) {
+      this.loading.set(true);
+      this.error.set('');
+    }
     this.listingService.getListings(filters).subscribe({
       next: (listings) => {
         if (version !== this.requestVersion) return;
         this.listings.set(listings);
         this.loading.set(false);
+        this.error.set('');
+        this.flashRefreshError.set('');
       },
       error: () => {
         if (version !== this.requestVersion) return;
-        this.error.set('Offers did not load. Check your connection and try again.');
-        this.loading.set(false);
+        if (silent) {
+          this.flashRefreshError.set('Flash deals could not refresh. Try again to check availability.');
+        } else {
+          this.error.set('Offers did not load. Check your connection and try again.');
+          this.loading.set(false);
+        }
       },
     });
+  }
+
+  private updateClock(): void {
+    const previous = this.clockNow();
+    const now = Date.now();
+    const dealExpired = this.listings().some((listing) => {
+      if (!this.hasDiscountAndAvailability(listing)) return false;
+      const deadline = Date.parse(listing.pickupEnd ?? '');
+      return Number.isFinite(deadline) && deadline > previous && deadline <= now;
+    });
+    this.clockNow.set(now);
+    if (dealExpired) this.load(true);
+  }
+
+  private isFlashEligible(listing: Listing, now: number): boolean {
+    if (!this.hasDiscountAndAvailability(listing)) return false;
+    const deadline = Date.parse(listing.pickupEnd ?? '');
+    return Number.isFinite(deadline) && deadline > now && deadline - now <= FLASH_WINDOW_MS;
+  }
+
+  private hasDiscountAndAvailability(listing: Listing): boolean {
+    return (
+      listing.originalPrice > listing.price &&
+      listing.isAvailable === true &&
+      listing.status === 'active' &&
+      typeof listing.quantityAvailable === 'number' &&
+      listing.quantityAvailable > 0
+    );
+  }
+
+  private formatCountdown(milliseconds: number): string {
+    const seconds = Math.floor(milliseconds / 1_000);
+    const hours = Math.floor(seconds / 3_600);
+    const minutes = Math.floor((seconds % 3_600) / 60);
+    const remainder = seconds % 60;
+    return [hours, minutes, remainder]
+      .map((part) => String(part).padStart(2, '0'))
+      .join(':');
   }
 
   resetFilters(): void {
@@ -217,5 +301,9 @@ export class ExploreComponent implements OnInit, OnDestroy {
     this.location.set(null);
     this.locationMessage.set('Location sorting is off.');
     this.load();
+  }
+
+  onFlashImageError(event: Event): void {
+    (event.target as HTMLImageElement).hidden = true;
   }
 }

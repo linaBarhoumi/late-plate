@@ -55,6 +55,75 @@
       }
     </section>
 
+    <section class="flash-deals" aria-labelledby="flash-deals-title">
+      <header class="flash-deals__heading">
+        <div>
+          <p class="flash-deals__eyebrow">THE GOOD STUFF HAS A CLOCK</p>
+          <h2 id="flash-deals-title">Flash <em>deals.</em></h2>
+        </div>
+        <p>Real offers with a pickup window closing in the next 24 hours.</p>
+      </header>
+
+      @if (flashRefreshError()) {
+        <div class="flash-deals__refresh-error" role="status">
+          <span>{{ flashRefreshError() }}</span>
+          <button type="button" (click)="load(true)">Retry</button>
+        </div>
+      }
+
+      @if (loading()) {
+        <div class="flash-deals__grid flash-deals__grid--skeleton" aria-hidden="true">
+          @for (item of [1, 2, 3, 4]; track item) {
+            <div class="flash-skeleton"><span></span><i></i><i></i><b></b></div>
+          }
+        </div>
+        <p class="sr-only" role="status">Checking for discounted offers with active pickup windows…</p>
+      } @else if (error()) {
+        <div class="flash-deals__state" role="alert">
+          <p>We couldn’t check the deals just now.</p>
+          <button type="button" (click)="load()">Try again</button>
+        </div>
+      } @else if (flashDeals().length) {
+        <div class="flash-deals__grid">
+          @for (deal of flashDeals(); track deal.listing.id) {
+            <article class="flash-card" [class.flash-card--urgent]="deal.endingSoon">
+              <a class="flash-card__main" [routerLink]="['/offers', deal.listing.id]" [attr.aria-label]="'View and reserve ' + deal.listing.title + ' from ' + (deal.listing.shopName || 'a local shop')">
+                <div class="flash-card__image">
+                  <span class="flash-card__image-fallback" aria-hidden="true">{{ (deal.listing.shopName || 'LP').slice(0, 2).toUpperCase() }}</span>
+                  @if (deal.listing.imageUrl) {
+                    <img [src]="deal.listing.imageUrl" [alt]="deal.listing.title" loading="lazy" decoding="async" (error)="onFlashImageError($event)">
+                  }
+                  <span class="flash-card__discount">{{ deal.discountPercent }}% OFF</span>
+                </div>
+                <div class="flash-card__content">
+                  <p class="flash-card__shop">{{ deal.listing.shopName || 'Local shop' }}</p>
+                  <h3>{{ deal.listing.title }}</h3>
+                  <div class="flash-card__prices">
+                    <strong>{{ deal.listing.price | currency: 'TND' : 'symbol' : '1.0-2' }}</strong>
+                    <s>{{ deal.listing.originalPrice | currency: 'TND' : 'symbol' : '1.0-2' }}</s>
+                    <span>Save {{ deal.savings | currency: 'TND' : 'symbol' : '1.0-2' }}</span>
+                  </div>
+                </div>
+              </a>
+              <div class="flash-card__footer">
+                <div class="flash-card__quantity">{{ deal.listing.quantityAvailable }} available to reserve</div>
+                <div class="flash-card__timer" [class.flash-card__timer--urgent]="deal.endingSoon">
+                  <span>{{ deal.endingSoon ? 'Closing soon' : 'Pickup closes in' }}</span>
+                  <time [attr.datetime]="deal.listing.pickupEnd" [attr.aria-label]="'Pickup window closes in ' + deal.countdown">{{ deal.countdown }}</time>
+                </div>
+                <a class="flash-card__action" [routerLink]="['/offers', deal.listing.id]">View &amp; reserve <span aria-hidden="true">↗</span></a>
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <div class="flash-deals__state flash-deals__state--empty">
+          <span>NO RUSH / NO FLASH</span>
+          <p>No discounted offers are closing in the next 24 hours. Browse all available finds below.</p>
+        </div>
+      }
+    </section>
+
     <section class="results-section" aria-labelledby="results-title">
       <header class="results-heading" lpReveal>
         <div>

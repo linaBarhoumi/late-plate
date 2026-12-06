@@ -5,6 +5,7 @@ export interface Listing {
   price: number;
   originalPrice: number;
   pickupTime: string;
+  pickupEnd?: string;
   location: string;
   shopName?: string | null;
   shopCategory?: string | null;

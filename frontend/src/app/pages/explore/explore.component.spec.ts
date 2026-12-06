@@ -9,7 +9,17 @@ import { ExploreComponent } from './explore.component';
 const result: Listing = { id: 'offer-1', title: 'Fresh bread', description: 'A loaf', price: 4, originalPrice: 8, pickupTime: '17:00', location: 'Main Road', shopName: 'Daily Bakery', shopCategory: 'bakery', type: 'product' };
 const originalGeolocation = Object.getOwnPropertyDescriptor(navigator, 'geolocation');
 
-function setup(getListings = vi.fn((): Observable<Listing[]> => of([result]))) {
+function flashListing(pickupEnd: string): Listing {
+  return {
+    ...result,
+    pickupEnd,
+    quantityAvailable: 3,
+    status: 'active',
+    isAvailable: true,
+  };
+}
+
+function setup(getListings: ReturnType<typeof vi.fn> = vi.fn(() => of([result]))) {
   TestBed.configureTestingModule({
     imports: [ExploreComponent],
     providers: [provideRouter([]), { provide: ListingService, useValue: { getListings } }],
@@ -30,6 +40,54 @@ describe('ExploreComponent', () => {
     const { component, getListings } = setup();
     expect(getListings).toHaveBeenCalledWith({});
     expect(component.listings()).toEqual([result]);
+  });
+
+  it('shows only discounted, active, available deals with a real pickup deadline', () => {
+    const now = new Date('2026-12-04T12:00:00.000Z');
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    const eligible = flashListing(new Date(now.getTime() + 2 * 60 * 60 * 1000).toISOString());
+    const getListings = vi.fn((): Observable<Listing[]> => of([
+      eligible,
+      { ...eligible, id: 'no-discount', price: eligible.originalPrice },
+      { ...eligible, id: 'sold-out', quantityAvailable: 0 },
+      { ...eligible, id: 'inactive', status: 'expired' },
+      { ...eligible, id: 'unavailable', isAvailable: false },
+      { ...eligible, id: 'missing-deadline', pickupEnd: undefined },
+      { ...eligible, id: 'expired-deadline', pickupEnd: new Date(now.getTime() - 1).toISOString() },
+      { ...eligible, id: 'too-far', pickupEnd: new Date(now.getTime() + 25 * 60 * 60 * 1000).toISOString() },
+    ]));
+    const { component, fixture } = setup(getListings);
+
+    expect(component.flashDeals().map((deal) => deal.listing.id)).toEqual(['offer-1']);
+    expect(component.flashDeals()[0]).toMatchObject({
+      countdown: '02:00:00',
+      discountPercent: 50,
+      savings: 4,
+      endingSoon: true,
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.flash-card__action')?.getAttribute('href')).toContain('/offers/offer-1');
+    expect(fixture.nativeElement.textContent).toContain('3 available to reserve');
+  });
+
+  it('updates the countdown each second and refreshes listings when a deal expires', () => {
+    vi.useFakeTimers();
+    const now = new Date('2026-12-04T12:00:00.000Z');
+    vi.setSystemTime(now);
+    const closingDeal = flashListing(new Date(now.getTime() + 1_000).toISOString());
+    const getListings = vi.fn<() => Observable<Listing[]>>()
+      .mockReturnValueOnce(of([closingDeal]))
+      .mockReturnValue(of([]));
+    const { component, fixture } = setup(getListings);
+
+    expect(component.flashDeals()[0].countdown).toBe('00:00:01');
+    vi.advanceTimersByTime(1_000);
+    fixture.detectChanges();
+
+    expect(getListings).toHaveBeenCalledTimes(2);
+    expect(component.flashDeals()).toEqual([]);
+    expect(fixture.nativeElement.textContent).toContain('No discounted offers are closing');
   });
 
   it('debounces search for 300ms and sends it to the backend', () => {

@@ -7,6 +7,7 @@ export interface Listing {
   price: number;
   originalPrice: number;
   pickupTime: string;
+  pickupEnd: string;
   location: string;
   shopName: string;
   shopLogoUrl: string | null;

@@ -111,6 +111,13 @@ describe('ListingsService sorting', () => {
     expect(queryBuilder.andWhere).toHaveBeenCalledWith('offer.discountedPrice <= :maxPrice', { maxPrice: 8 });
     expect(queryBuilder.take).toHaveBeenCalledWith(5);
   });
+
+  it('returns the pickup availability deadline as an ISO timestamp', async () => {
+    const result = await service.findAll();
+
+    expect(result[0].pickupEnd).toBe(offers[0].pickupEnd.toISOString());
+    expect(Number.isNaN(Date.parse(result[0].pickupEnd))).toBe(false);
+  });
 });
 
 function makeOffer(id: string, discountedPrice: string, createdAt: Date): Offer {
