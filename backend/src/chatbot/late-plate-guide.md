@@ -4,7 +4,7 @@ Late Plate helps shops offer surplus food to customers at reduced prices. Only d
 
 ## Customer
 - Open **Explore** to browse currently visible offers. Open an offer card to see its price and pickup details.
-- Use **Favorites** to view saved offers.
+- Use **Favorites** to view saved offers. The assistant can list only favorites belonging to the signed-in account, with offer title, shop, price, and pickup time.
 - Open **My Reservations** to see the signed-in customer's own reservations and their current status.
 - Open **Profile** to view account settings. The **Help assistant** is in the navigation menu.
 - A customer can reserve a visible offer for pickup or delivery when that option is available. A pickup QR code is private; never disclose its value.
@@ -25,6 +25,8 @@ Late Plate helps shops offer surplus food to customers at reduced prices. Only d
 
 ## Live information
 - Live offer results come from the same visible, active, available offers shown to customers.
+- Searches by shop or offer name use those visible offers and can return the matching offer title, shop, price, and pickup time. Shops without a currently visible offer are not returned by this search.
 - Shop results for "today" use the Africa/Tunis calendar day and include only shops with active owners.
+- The assistant can return a small aggregate platform summary to an authenticated administrator: active offers, reservations by status, shops, and users by role. This data is unavailable to customers, merchants, and couriers; the server checks the authenticated role before reading it.
 - Reservation results are scoped by the authenticated account on the server. Only use the safe summary fields supplied to the assistant; never reveal names, emails, phone numbers, addresses, payment details, or pickup codes.
 - If this context and the supplied FAQ/results do not answer a question, say the information is not available. Never invent prices, shops, support channels, or app features.

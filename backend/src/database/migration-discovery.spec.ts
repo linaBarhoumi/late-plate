@@ -7,9 +7,17 @@ import { migrationImplementationGlob } from './migration-discovery';
 describe('migration implementation discovery', () => {
   const migrationsDirectory = join(__dirname, '..', 'migrations');
 
+  function relativeGlob(directory: string): string {
+    const normalizedDirectory = directory.replace(/\\/g, '/');
+    return migrationImplementationGlob(directory).slice(
+      normalizedDirectory.length + 1,
+    );
+  }
+
   it('includes every existing migration implementation and excludes specs', () => {
     const discovered = globSync(
-      migrationImplementationGlob(migrationsDirectory),
+      relativeGlob(migrationsDirectory),
+      { cwd: migrationsDirectory },
     )
       .map((file) => basename(file))
       .sort();
@@ -44,7 +52,7 @@ describe('migration implementation discovery', () => {
       }
 
       expect(
-        globSync(migrationImplementationGlob(fixtureDirectory))
+        globSync(relativeGlob(fixtureDirectory), { cwd: fixtureDirectory })
           .map((file) => basename(file))
           .sort(),
       ).toEqual([
