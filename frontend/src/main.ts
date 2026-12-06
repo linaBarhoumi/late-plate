@@ -15,13 +15,17 @@ import { AppComponent } from './app/app.component';
 import { routes } from './app/app.routes';
 import { authInterceptor } from './app/core/auth.interceptor';
 import { AuthService } from './app/core/services/auth.service';
+import { HealthService } from './app/core/services/health.service';
 
 bootstrapApplication(AppComponent, {
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideIonicAngular(),
     provideHttpClient(withInterceptors([authInterceptor])),
-    provideAppInitializer(() => inject(AuthService).restoreSession()),
+    provideAppInitializer(() => {
+      inject(HealthService).wake();
+      return inject(AuthService).restoreSession();
+    }),
     provideRouter(routes, withPreloading(PreloadAllModules), withComponentInputBinding(), withInMemoryScrolling({ anchorScrolling: 'enabled' })),
   ],
 });

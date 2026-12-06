@@ -1,7 +1,8 @@
-import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { createHash } from 'node:crypto';
+import { mkdir } from 'node:fs/promises';
 import { DataSource } from 'typeorm';
 
 const DEFAULT_MODEL = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2';
@@ -54,7 +55,7 @@ export interface FaqIndexingResult {
 }
 
 @Injectable()
-export class ChatbotEmbeddingService implements OnApplicationBootstrap {
+export class ChatbotEmbeddingService {
   private readonly logger = new Logger(ChatbotEmbeddingService.name);
   private readonly modelName: string;
   private readonly dimensions: number;
@@ -83,13 +84,6 @@ export class ChatbotEmbeddingService implements OnApplicationBootstrap {
     if (this.dimensions !== EXPECTED_DIMENSIONS) {
       throw new Error(`CHATBOT_EMBEDDING_DIMENSIONS must be ${EXPECTED_DIMENSIONS} for the configured posts.embedding column.`);
     }
-  }
-
-  onApplicationBootstrap(): void {
-    const started = performance.now();
-    void this.loadPipeline()
-      .then(() => this.logger.log(`step=embedding_model_preload duration_ms=${Math.round(performance.now() - started)} result=ready`))
-      .catch(() => this.logger.error(`step=embedding_model_preload duration_ms=${Math.round(performance.now() - started)} result=failed`));
   }
 
   async indexFaqs(): Promise<FaqIndexingResult> {
@@ -178,6 +172,7 @@ export class ChatbotEmbeddingService implements OnApplicationBootstrap {
 
   protected async createPipeline(): Promise<FeaturePipeline> {
     const modelStarted = performance.now();
+    await mkdir(this.cacheDir, { recursive: true });
     const transformers = await this.loadTransformersRuntime();
     transformers.env.cacheDir = this.cacheDir;
     const pipeline = await transformers.pipeline('feature-extraction', this.modelName, {

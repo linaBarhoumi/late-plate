@@ -18,7 +18,7 @@ import { ShopsService } from '../shops/shops.service';
 import { User } from '../users/user.entity';
 import { ChatbotKnowledgeService } from './chatbot-knowledge.service';
 
-const REQUEST_TIMEOUT_MS = 20_000;
+const REQUEST_TIMEOUT_MS = 50_000;
 const MAX_TOOL_ROUNDS = 3;
 const MAX_HISTORY_MESSAGES = 6;
 const RESULT_LIMIT = 8;

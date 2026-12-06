@@ -19,4 +19,8 @@ describe('AppController', () => {
       expect(appController.getHello()).toBe('Hello World!');
     });
   });
+
+  it('returns a cheap health response without querying application data', () => {
+    expect(appController.getHealth()).toEqual({ status: 'ok' });
+  });
 });

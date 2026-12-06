@@ -1,5 +1,8 @@
 import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
+import { access, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   ChatbotEmbeddingService,
   ChatbotEmbeddingTimeoutError,
@@ -29,13 +32,15 @@ describe('ChatbotEmbeddingService', () => {
     expect((service as any).createPipeline).toHaveBeenCalledTimes(1);
   });
 
-  it('uses the configured cache directory and q8 dtype for model loading', async () => {
+  it('creates and uses a writable configured cache directory and q8 dtype', async () => {
+    const temporaryDirectory = await mkdtemp(join(tmpdir(), 'late-plate-hf-cache-'));
+    const cacheDir = join(temporaryDirectory, 'model-cache');
     const runtime = {
       env: { cacheDir: 'unset' },
       pipeline: jest.fn().mockResolvedValue(jest.fn()),
     };
     const environment: Record<string, string> = {
-      HF_CACHE_DIR: 'D:/hf-cache',
+      HF_CACHE_DIR: cacheDir,
       CHATBOT_EMBEDDING_DTYPE: 'q8',
     };
     const configuredService = new ChatbotEmbeddingService(
@@ -44,14 +49,19 @@ describe('ChatbotEmbeddingService', () => {
     );
     jest.spyOn(configuredService as any, 'loadTransformersRuntime').mockResolvedValue(runtime);
 
-    await (configuredService as any).createPipeline();
+    try {
+      await (configuredService as any).createPipeline();
 
-    expect(runtime.env.cacheDir).toBe('D:/hf-cache');
-    expect(runtime.pipeline).toHaveBeenCalledWith(
-      'feature-extraction',
-      'Xenova/paraphrase-multilingual-MiniLM-L12-v2',
-      expect.objectContaining({ dtype: 'q8' }),
-    );
+      expect(runtime.env.cacheDir).toBe(cacheDir);
+      expect(runtime.pipeline).toHaveBeenCalledWith(
+        'feature-extraction',
+        'Xenova/paraphrase-multilingual-MiniLM-L12-v2',
+        expect.objectContaining({ dtype: 'q8' }),
+      );
+      await expect(access(cacheDir)).resolves.toBeUndefined();
+    } finally {
+      await rm(temporaryDirectory, { recursive: true, force: true });
+    }
   });
 
   it('uses the same cached pipeline and q8 settings for question embeddings', async () => {
@@ -60,8 +70,8 @@ describe('ChatbotEmbeddingService', () => {
     expect((service as any).createPipeline).toHaveBeenCalledTimes(1);
   });
 
-  it('starts loading the embedding model at application startup and reuses it', async () => {
-    service.onApplicationBootstrap();
+  it('does not load the embedding model at startup and loads it for the first FAQ embedding', async () => {
+    expect((service as any).createPipeline).not.toHaveBeenCalled();
     await service.embedQuestion('Question');
     expect((service as any).createPipeline).toHaveBeenCalledTimes(1);
   });
