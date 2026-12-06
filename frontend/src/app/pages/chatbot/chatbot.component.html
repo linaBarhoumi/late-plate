@@ -15,7 +15,9 @@
         </article>
       }
       @if (loading()) {
-        <p class="loading-message" role="status">L’assistant prépare sa réponse…</p>
+        <p class="loading-message" role="status">
+          {{ wakingUp() ? 'Le serveur met du temps à démarrer, peut-être après une période d’inactivité. Merci de patienter…' : 'L’assistant prépare sa réponse…' }}
+        </p>
       }
       @if (error()) {
         <p class="error-message" role="alert">{{ error() }}</p>

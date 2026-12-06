@@ -17,7 +17,7 @@ import { ShopsService } from '../shops/shops.service';
 import { User } from '../users/user.entity';
 import { ChatbotKnowledgeService } from './chatbot-knowledge.service';
 
-const REQUEST_TIMEOUT_MS = 20_000;
+const REQUEST_TIMEOUT_MS = 50_000;
 const MAX_TOOL_ROUNDS = 3;
 const MAX_HISTORY_MESSAGES = 6;
 const RESULT_LIMIT = 8;
@@ -195,7 +195,8 @@ ${this.guide}`;
       text = await response.text();
     } catch (error) {
       const name = error instanceof Error ? error.name : 'unknown';
-      this.logger.warn(`groq duration_ms=${Date.now() - started} error=${name}`);
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`groq duration_ms=${Date.now() - started} error=${name} message=${JSON.stringify(message)}`);
       if (name === 'TimeoutError') {
         throw new GatewayTimeoutException("L'assistant met trop de temps à répondre.");
       }
@@ -204,7 +205,7 @@ ${this.guide}`;
 
     this.logger.log(`groq duration_ms=${Date.now() - started} status=${status}`);
     if (status < 200 || status >= 300) {
-      this.logger.warn(`groq error: ${this.mask(text).slice(0, 400)}`);
+      this.logger.error(`groq error status=${status} message=${JSON.stringify(text)}`);
       if (status === 429) {
         throw new HttpException('Trop de demandes, réessaie dans une minute.', HttpStatus.TOO_MANY_REQUESTS);
       }
