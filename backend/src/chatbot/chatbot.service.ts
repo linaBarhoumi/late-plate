@@ -227,7 +227,8 @@ ${this.guide}`;
       text = await response.text();
     } catch (error) {
       const name = error instanceof Error ? error.name : 'unknown';
-      this.logger.warn(`groq duration_ms=${Date.now() - started} error=${name}`);
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`groq duration_ms=${Date.now() - started} error=${name} message=${JSON.stringify(this.mask(message).slice(0, 400))}`);
       if (name === 'TimeoutError') {
         throw new GatewayTimeoutException("L'assistant met trop de temps à répondre.");
       }
@@ -236,7 +237,7 @@ ${this.guide}`;
 
     this.logger.log(`groq duration_ms=${Date.now() - started} status=${status}`);
     if (status < 200 || status >= 300) {
-      this.logger.warn(`groq error: ${this.mask(text).slice(0, 400)}`);
+      this.logger.error(`groq error status=${status} message=${JSON.stringify(this.mask(text).slice(0, 400))}`);
       if (status === 429) {
         throw new HttpException('Trop de demandes, réessaie dans une minute.', HttpStatus.TOO_MANY_REQUESTS);
       }

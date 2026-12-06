@@ -37,6 +37,9 @@ describe('ChatbotController', () => {
 
     await controller.stream({ question: 'Hello.' }, user, response as any);
 
+    expect(response.setHeader).toHaveBeenCalledWith('Content-Type', 'text/event-stream; charset=utf-8');
+    expect(response.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-cache, no-transform');
+    expect(response.setHeader).toHaveBeenCalledWith('Connection', 'keep-alive');
     expect(response.setHeader).toHaveBeenCalledWith('X-Accel-Buffering', 'no');
     expect(response.flushHeaders.mock.invocationCallOrder[0]).toBeLessThan(response.write.mock.invocationCallOrder[0]);
     expect(response.write).toHaveBeenCalledWith(': connected\n\n');

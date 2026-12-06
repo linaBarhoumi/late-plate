@@ -177,4 +177,27 @@ describe('ChatbotService', () => {
     expect(sent).toContain('Panier');
   });
 
+
+  it('logs provider status with a masked and bounded response message', async () => {
+    const responseBody = JSON.stringify({ error: { message: 'Invalid key sk-supersecretcredential123456789' } });
+    fetchMock.mockResolvedValueOnce(new Response(responseBody, { status: 400 }));
+    const loggerError = jest.spyOn((service as any).logger, 'error');
+
+    await expect(service.ask('Question', client)).rejects.toBeInstanceOf(BadGatewayException);
+
+    expect(loggerError).toHaveBeenCalledWith(expect.stringContaining('groq error status=400'));
+    expect(loggerError.mock.calls.join(' ')).not.toContain('supersecretcredential');
+  });
+
+  it('masks sensitive details in provider network errors while preserving Render diagnostics', async () => {
+    const error = new Error('connection failed for sk-supersecretcredential123456789');
+    fetchMock.mockRejectedValueOnce(error);
+    const loggerWarn = jest.spyOn((service as any).logger, 'warn');
+
+    await expect(service.ask('Question', client)).rejects.toBeInstanceOf(BadGatewayException);
+
+    expect(loggerWarn).toHaveBeenCalledWith(expect.stringContaining('error=Error'));
+    expect(loggerWarn.mock.calls.join(' ')).not.toContain('supersecretcredential');
+  });
+
 });

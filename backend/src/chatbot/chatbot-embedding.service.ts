@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { createHash } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { DataSource } from 'typeorm';
 
 const DEFAULT_MODEL = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2';
@@ -173,6 +174,7 @@ export class ChatbotEmbeddingService {
   protected async createPipeline(): Promise<FeaturePipeline> {
     const modelStarted = performance.now();
     await mkdir(this.cacheDir, { recursive: true });
+    this.logger.log(`step=embedding_cache_ready path=${resolve(this.cacheDir)}`);
     const transformers = await this.loadTransformersRuntime();
     transformers.env.cacheDir = this.cacheDir;
     const pipeline = await transformers.pipeline('feature-extraction', this.modelName, {
