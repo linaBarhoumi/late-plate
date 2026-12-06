@@ -3,16 +3,20 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
+import { RouterLink } from '@angular/router';
+import { LoyaltyImpactService, PointsData } from '../../core/services/loyalty-impact.service';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [FormsModule, TitleCasePipe],
+  imports: [FormsModule, TitleCasePipe, RouterLink],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
 export class ProfileComponent {
   readonly auth = inject(AuthService);
+  private readonly impactApi = inject(LoyaltyImpactService);
+  readonly pointsSummary = signal<PointsData | null>(null);
   readonly loading = signal(!this.auth.user());
   readonly loadError = signal('');
   readonly user = this.auth.user;
@@ -44,6 +48,7 @@ export class ProfileComponent {
       next: (user) => {
         this.loading.set(false);
         if (!user) this.loadError.set('We could not load your profile. Please sign in again.');
+        else if (user.role === 'client') this.impactApi.getPoints().subscribe({ next: (data) => this.pointsSummary.set(data) });
       },
       error: () => { this.loading.set(false); this.loadError.set('We could not load your profile. Please try again.'); },
     });

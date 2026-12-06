@@ -9,5 +9,5 @@ config({ path: join(__dirname, '..', '..', '.env') });
 export default new DataSource({
   ...createDatabaseConnectionOptions(),
   entities: [join(__dirname, '**', '*.entity.{ts,js}')],
-  migrations: [migrationImplementationGlob(join(__dirname, 'migrations'))],
+  migrations: [join(__dirname, 'migrations', migrationImplementationGlob())],
 });

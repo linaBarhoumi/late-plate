@@ -9,7 +9,8 @@ describe('migration implementation discovery', () => {
 
   it('includes every existing migration implementation and excludes specs', () => {
     const discovered = globSync(
-      migrationImplementationGlob(migrationsDirectory),
+      migrationImplementationGlob(),
+      { cwd: migrationsDirectory },
     )
       .map((file) => basename(file))
       .sort();
@@ -44,7 +45,7 @@ describe('migration implementation discovery', () => {
       }
 
       expect(
-        globSync(migrationImplementationGlob(fixtureDirectory))
+        globSync(migrationImplementationGlob(), { cwd: fixtureDirectory })
           .map((file) => basename(file))
           .sort(),
       ).toEqual([

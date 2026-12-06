@@ -97,6 +97,12 @@ export const routes: Routes = [
     children: [{ path: '', component: ReservationsComponent }],
   },
   {
+    path: 'impact',
+    component: WebLayoutComponent,
+    canActivate: [roleGuard(['client'])],
+    children: [{ path: '', loadComponent: () => import('./pages/impact/impact.component').then((module) => module.ImpactComponent) }],
+  },
+  {
     path: 'chatbot',
     component: WebLayoutComponent,
     canActivate: [authGuard],

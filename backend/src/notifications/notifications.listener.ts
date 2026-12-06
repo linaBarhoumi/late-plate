@@ -9,6 +9,8 @@ import type {
   OfferCreatedEvent,
   ShopCreatedEvent,
 } from './notification-events';
+import { LOYALTY_POINTS_EARNED } from '../points/points-events';
+import type { PointsEarnedEvent } from '../points/points-events';
 
 @Injectable()
 export class NotificationsListener {
@@ -39,6 +41,16 @@ export class NotificationsListener {
         `Notifications du commerce ${event.shopId} impossibles`,
         error instanceof Error ? error.stack : String(error),
       );
+    }
+  }
+
+  @OnEvent(LOYALTY_POINTS_EARNED, { async: true })
+  async handlePointsEarned(event: PointsEarnedEvent): Promise<void> {
+    try {
+      const count = await this.dispatcher.notifyPointsEarned(event.userId, event.points);
+      this.logger.log(`Points notification for ${event.userId}: ${count}`);
+    } catch (error) {
+      this.logger.error('Points notification failed', error instanceof Error ? error.stack : String(error));
     }
   }
 }
