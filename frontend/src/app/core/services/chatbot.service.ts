@@ -4,6 +4,8 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
 
+const CHATBOT_REQUEST_TIMEOUT_MS = 60_000;
+
 export interface ChatbotResponse {
   answer: string;
 }
@@ -39,7 +41,7 @@ export class ChatbotService {
       }
 
       const abort = new AbortController();
-      const timeout = setTimeout(() => abort.abort(), 25_000);
+      const timeout = setTimeout(() => abort.abort(), CHATBOT_REQUEST_TIMEOUT_MS);
       void fetch(`${this.apiUrl}/stream`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'text/event-stream' },

@@ -14,6 +14,7 @@ export class ChatbotComponent {
 
   readonly question = this.store.question;
   readonly loading = this.store.loading;
+  readonly wakingUp = this.store.wakingUp;
   readonly error = this.store.error;
   readonly messages = this.store.messages;
 

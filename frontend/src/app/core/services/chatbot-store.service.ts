@@ -14,6 +14,7 @@ const WELCOME: ChatMessage = {
   content: "Bonjour ! Je peux t'aider avec les offres et le fonctionnement de Late Plate. Que souhaites-tu savoir ?",
 };
 const MAX_SAVED_MESSAGES = 50;
+const SERVER_WAKE_MESSAGE_DELAY_MS = 5_000;
 
 // Lives as long as the app, so the conversation survives page changes.
 @Injectable({ providedIn: 'root' })
@@ -23,11 +24,13 @@ export class ChatbotStoreService {
 
   readonly question = signal('');
   readonly loading = signal(false);
+  readonly wakingUp = signal(false);
   readonly error = signal('');
   readonly messages = signal<ChatMessage[]>([WELCOME]);
 
   private key: string | null | undefined;
   private request?: Subscription;
+  private wakeMessageTimer?: ReturnType<typeof setTimeout>;
 
   /** Loads the conversation of the signed-in account. */
   sync(): void {
@@ -64,10 +67,19 @@ export class ChatbotStoreService {
     this.question.set('');
     this.error.set('');
     this.loading.set(true);
+    this.wakingUp.set(false);
+    this.wakeMessageTimer = setTimeout(
+      () => this.wakingUp.set(true),
+      SERVER_WAKE_MESSAGE_DELAY_MS,
+    );
 
     this.request = this.chatbot
       .askStream(question, history)
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(finalize(() => {
+        if (this.wakeMessageTimer) clearTimeout(this.wakeMessageTimer);
+        this.wakingUp.set(false);
+        this.loading.set(false);
+      }))
       .subscribe({
         next: (event) => {
           this.messages.update((messages) => {
@@ -123,7 +135,7 @@ export class ChatbotStoreService {
       return "Une erreur inattendue s'est produite. Réessaie.";
     }
     if (error.status === 0) return 'Connexion impossible : vérifie le réseau et que le backend est démarré.';
-    if (error.status === 408 || error.status === 504) return 'La réponse a pris trop de temps. Réessaie dans un instant.';
+    if (error.status === 408 || error.status === 504) return 'Le serveur met trop de temps \u00e0 r\u00e9pondre. Il est peut-\u00eatre en train de se r\u00e9veiller ; attends un instant puis r\u00e9essaie.';
     if (error.status === 429) return 'Tu as envoyé trop de questions. Attends un peu avant de réessayer.';
     if (error.status >= 500) return 'Le serveur du chatbot rencontre un problème. Réessaie plus tard.';
     if (error.status === 401) return 'Ta session a expiré. Reconnecte-toi pour continuer.';

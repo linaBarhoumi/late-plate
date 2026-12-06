@@ -47,7 +47,9 @@ export class ChatbotController {
     response.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     response.setHeader('Cache-Control', 'no-cache, no-transform');
     response.setHeader('Connection', 'keep-alive');
+    response.setHeader('X-Accel-Buffering', 'no');
     response.flushHeaders();
+    response.write(': connected\n\n');
     try {
       const result = await this.chatbotService.ask(dto.question, user, dto.history, (delta) => {
         response.write(`event: delta\ndata: ${JSON.stringify({ delta })}\n\n`);
