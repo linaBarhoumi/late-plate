@@ -16,6 +16,7 @@
       <a routerLink="/explore" routerLinkActive="is-active" (click)="closeMenu()">Explore</a>
       <a routerLink="/favorites" routerLinkActive="is-active" (click)="closeMenu()">Favorites</a>
       <a routerLink="/reservations" routerLinkActive="is-active" (click)="closeMenu()">My Reservations</a>
+      <a routerLink="/impact" routerLinkActive="is-active" (click)="closeMenu()">My Impact</a>
       <a routerLink="/chatbot" routerLinkActive="is-active" (click)="closeMenu()">Help assistant</a>
       <a routerLink="/profile" routerLinkActive="is-active" (click)="closeMenu()">Profile</a>
     } @else if (auth.user()?.role === 'courier') {

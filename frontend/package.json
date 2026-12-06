@@ -37,6 +37,7 @@
     "@capgo/capacitor-social-login": "^8.7.13",
     "@ionic/angular": "^9.0.0",
     "@types/three": "0.187.0",
+    "barcode-detector": "^3.2.5",
     "ionicons": "^8.1.0",
     "rxjs": "~7.8.0",
     "three": "0.187.0",

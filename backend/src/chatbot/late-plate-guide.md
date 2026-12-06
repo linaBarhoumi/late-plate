@@ -7,6 +7,8 @@ Late Plate helps shops offer surplus food to customers at reduced prices. Only d
 - Use **Favorites** to view saved offers.
 - Open **My Reservations** to see the signed-in customer's own reservations and their current status.
 - Open **Profile** to view account settings. The **Help assistant** is in the navigation menu.
+- Open **My Impact** to see estimated food, CO₂e and water saved, completed portions, milestones and loyalty points. Loyalty history and balance are private to the signed-in client.
+- Points are awarded only after a reservation is completed, based on its paid amount. An estimate shown before booking is not a guaranteed final balance.
 - A customer can reserve a visible offer for pickup or delivery when that option is available. A pickup QR code is private; never disclose its value.
 
 ## Merchant

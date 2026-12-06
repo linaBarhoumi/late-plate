@@ -8,6 +8,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ListingService } from '../../core/services/listing.service';
 import { CreateReservationResponse, ReservationsService } from '../../core/services/reservations.service';
 import { OfferDetail } from '../../models/offer-detail.model';
+import { LoyaltyImpactService } from '../../core/services/loyalty-impact.service';
 
 @Component({
   selector: 'app-offer-detail',
@@ -20,6 +21,7 @@ export class OfferDetailComponent implements OnInit {
   private readonly listingService = inject(ListingService);
   private readonly route = inject(ActivatedRoute);
   private readonly reservationsService = inject(ReservationsService);
+  private readonly loyaltyImpact = inject(LoyaltyImpactService);
   private readonly alertController = inject(AlertController);
   private readonly toastController = inject(ToastController);
   readonly auth = inject(AuthService);
@@ -33,6 +35,9 @@ export class OfferDetailComponent implements OnInit {
   readonly bookingError = signal<string | null>(null);
   readonly fulfillmentType = signal<'pickup' | 'delivery'>('pickup');
   readonly paymentMethod = signal<'cash' | 'card'>('cash');
+  readonly pointsEstimate = signal<number | null>(null);
+  readonly redemption = signal<{ balance: number; pointsPerRedemption: number; discountPerRedemption: number; redeemablePoints: number; maxDiscountTnd: number } | null>(null);
+  readonly redeemPoints = signal(false);
   readonly cardPaymentsAvailable = false;
   readonly deliveryAddress = signal('');
   readonly deliveryAddressError = computed(() => {
@@ -42,6 +47,8 @@ export class OfferDetailComponent implements OnInit {
     return null;
   });
   readonly basketTotal = computed(() => (this.offer()?.price ?? 0) * this.quantity());
+  readonly loyaltyDiscount = computed(() => this.redeemPoints() ? (this.redemption()?.maxDiscountTnd ?? 0) : 0);
+  readonly estimatedPayable = computed(() => Math.max(0, this.basketTotal() - this.loyaltyDiscount()));
   readonly discount = computed(() => {
     const offer = this.offer();
     return offer && offer.originalPrice > 0
@@ -97,6 +104,7 @@ export class OfferDetailComponent implements OnInit {
       next: (offer) => {
         this.offer.set(offer);
         this.quantity.set(offer.quantityAvailable > 0 ? 1 : 0);
+        this.refreshPointsEstimate();
         this.loading.set(false);
       },
       error: () => {
@@ -114,6 +122,8 @@ export class OfferDetailComponent implements OnInit {
       ? Math.min(requestedQuantity, available)
       : 0;
     this.quantity.set(nextQuantity);
+    this.redeemPoints.set(false);
+    this.refreshPointsEstimate();
     this.bookingError.set(null);
     this.reservationSuccess.set(null);
     if (requestedQuantity > available) input.value = String(available);
@@ -127,6 +137,8 @@ export class OfferDetailComponent implements OnInit {
   setFulfillmentType(value: string): void {
     if (value !== 'pickup' && value !== 'delivery') return;
     this.fulfillmentType.set(value);
+    this.redeemPoints.set(false);
+    this.refreshPointsEstimate();
     this.bookingError.set(null);
     this.reservationSuccess.set(null);
   }
@@ -137,6 +149,23 @@ export class OfferDetailComponent implements OnInit {
     this.paymentMethod.set(value);
     this.bookingError.set(null);
     this.reservationSuccess.set(null);
+  }
+
+  private refreshPointsEstimate(): void {
+    const offer = this.offer();
+    if (!offer || !this.isClient() || this.quantity() < 1) { this.pointsEstimate.set(null); return; }
+    this.loyaltyImpact.estimate(offer.id, this.quantity(), this.fulfillmentType()).subscribe({
+      next: (result) => {
+        this.pointsEstimate.set(result.estimatedPoints);
+        this.redemption.set(result.redemption);
+        if (result.redemption.redeemablePoints === 0) this.redeemPoints.set(false);
+      },
+      error: () => { this.pointsEstimate.set(null); this.redemption.set(null); this.redeemPoints.set(false); },
+    });
+  }
+
+  setRedeemPoints(enabled: boolean): void {
+    this.redeemPoints.set(enabled && (this.redemption()?.redeemablePoints ?? 0) > 0);
   }
 
   setDeliveryAddress(value: string): void {
@@ -155,7 +184,7 @@ export class OfferDetailComponent implements OnInit {
     try {
       const alert = await this.alertController.create({
         header: 'Confirm your reservation',
-        message: `Reserve ${this.quantity()} ${this.quantity() === 1 ? 'item' : 'items'} from ${offer.title}? ${this.fulfillmentType() === 'pickup' ? `Pickup: ${offer.pickupTime}.` : 'Delivery to your address.'} Payment: ${this.paymentMethod()}.`,
+        message: `Reserve ${this.quantity()} ${this.quantity() === 1 ? 'item' : 'items'} from ${offer.title}?${this.redeemPoints() ? ` Use ${this.redemption()?.redeemablePoints} points for ${this.loyaltyDiscount()} TND off.` : ''} ${this.fulfillmentType() === 'pickup' ? `Pickup: ${offer.pickupTime}.` : 'Delivery to your address.'} Payment: ${this.paymentMethod()}.`,
         buttons: [
           { text: 'Go back', role: 'cancel' },
           { text: 'Confirm reservation', role: 'confirm' },
@@ -178,6 +207,7 @@ export class OfferDetailComponent implements OnInit {
       quantity: this.quantity(),
       fulfillmentType: this.fulfillmentType(),
       paymentMethod: this.paymentMethod(),
+      ...(this.redeemPoints() ? { redeemPoints: true } : {}),
       ...(this.fulfillmentType() === 'delivery' ? { deliveryAddress: this.deliveryAddress().trim() } : {}),
     };
     this.reservationsService

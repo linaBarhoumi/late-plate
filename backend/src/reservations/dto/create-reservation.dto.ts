@@ -5,9 +5,11 @@ import {
   IsInt,
   IsNotEmpty,
   IsOptional,
+  IsIn,
   IsPositive,
   IsString,
   IsUUID,
+  IsBoolean,
   MaxLength,
   ValidateIf,
 } from 'class-validator';
@@ -56,11 +58,16 @@ export class CreateReservationDto {
   deliveryAddress?: string;
 
   @ApiPropertyOptional({
-    enum: PaymentMethod,
+    enum: [PaymentMethod.CASH],
     default: PaymentMethod.CASH,
-    description: 'Carte (en ligne) ou espèces (à la réception)',
+    description: 'Paiement en espèces à la réception',
   })
   @IsOptional()
-  @IsEnum(PaymentMethod)
+  @IsIn([PaymentMethod.CASH])
   paymentMethod?: PaymentMethod;
+
+  @ApiPropertyOptional({ description: 'Échanger le maximum de points disponible contre la réduction fidélité' })
+  @IsOptional()
+  @IsBoolean()
+  redeemPoints?: boolean;
 }

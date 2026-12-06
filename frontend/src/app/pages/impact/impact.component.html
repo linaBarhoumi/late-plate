@@ -1,0 +1,164 @@
+<main class="impact-page" aria-labelledby="impact-title">
+  <div class="impact-shell">
+    <header class="impact-hero">
+      <div class="impact-hero__copy">
+        <p class="eyebrow">YOUR LATE PLATE JOURNEY</p>
+        <h1 id="impact-title">Good food.<br /><em>Good things.</em></h1>
+        <p>Every completed basket helps reduce food waste. Here is what you have contributed so far.</p>
+      </div>
+      <svg class="planet-art" viewBox="0 0 180 150" role="img" aria-label="A green planet with a leaf">
+        <circle cx="90" cy="75" r="54" />
+        <path d="M46 82c20-32 69-37 91-7-3 31-29 52-58 44-21-6-34-18-33-37Z" />
+        <path d="M69 100c13-21 28-35 48-47M93 81c-2-12-8-20-19-24m24 16c12-3 21-2 29 4" />
+      </svg>
+    </header>
+
+    @if (loading()) {
+      <section class="panel page-state" role="status" aria-live="polite">
+        <span class="state-mark" aria-hidden="true">◌</span>
+        <h2>Loading your impact</h2>
+        <p>Your points and completed baskets are on their way.</p>
+      </section>
+    } @else if (error()) {
+      <section class="panel page-state" role="alert">
+        <span class="state-mark state-mark--error" aria-hidden="true">!</span>
+        <h2>We couldn’t load your impact</h2>
+        <p>Check your connection, then try again.</p>
+        <button class="action-button" type="button" (click)="load()">Try again</button>
+      </section>
+    } @else if (impact(); as data) {
+      @if (data.totals.mealsSaved === 0) {
+        <section class="panel empty-state">
+          <svg class="plate-art" viewBox="0 0 80 80" aria-hidden="true">
+            <circle cx="40" cy="40" r="30" />
+            <circle cx="40" cy="40" r="21" />
+            <path d="M37 40c8-13 17-14 25-13-3 12-11 20-22 19m-6 7c5-12 12-18 22-23" />
+          </svg>
+          <div>
+            <p class="eyebrow">A FRESH START</p>
+            <h2>Your first basket starts your impact</h2>
+            <p>Complete a reservation and your rescued meals and points will appear here.</p>
+            <a class="text-link" routerLink="/explore">Explore available baskets <span aria-hidden="true">→</span></a>
+          </div>
+        </section>
+      }
+
+      <section class="overview-grid" aria-label="Impact and loyalty overview">
+        <article class="panel meal-summary">
+          <p class="eyebrow">COMPLETED PORTIONS · ESTIMATE</p>
+          <strong class="meal-summary__number">{{ data.totals.mealsSaved }}</strong>
+          <span class="meal-summary__caption">meals rescued so far</span>
+          <svg class="summary-leaf" viewBox="0 0 72 72" aria-hidden="true">
+            <circle cx="36" cy="36" r="28" />
+            <path d="M32 39c9-17 22-18 30-17-3 15-13 26-27 23m-8 9c7-13 15-21 28-28" />
+          </svg>
+        </article>
+
+        <article class="panel loyalty-card">
+          <div class="loyalty-card__heading">
+            <div>
+              <p class="eyebrow">YOUR LOYALTY</p>
+              <h2>{{ points()?.level ?? 'Bronze' }} member</h2>
+            </div>
+            <span class="points-pill"><strong>{{ points()?.balance ?? 0 }}</strong> pts</span>
+          </div>
+          @if (points()?.nextLevel) {
+            <p class="progress-copy">{{ points()?.pointsToNextLevel }} points to {{ points()?.nextLevel }}</p>
+            <div class="progress-track" role="progressbar" [attr.aria-valuenow]="points()?.progressPercent ?? 0" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'Progress to ' + points()?.nextLevel">
+              <span [style.width.%]="points()?.progressPercent ?? 0"></span>
+            </div>
+          } @else {
+            <p class="progress-copy">You have reached the highest loyalty level.</p>
+            <div class="progress-track" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" aria-label="Highest loyalty level reached"><span style="width: 100%"></span></div>
+          }
+          <p class="progress-copy">Use every 500 points for 2 TND off when reserving a basket. The discount is applied to the basket total.</p>
+          <a class="text-link" routerLink="/profile">View your profile <span aria-hidden="true">→</span></a>
+        </article>
+      </section>
+
+      <section class="impact-section" aria-labelledby="totals-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">YOUR CONTRIBUTION</p><h2 id="totals-title">Estimated impact</h2></div>
+          <span class="estimate-tag">ESTIMATES</span>
+        </div>
+        <div class="metric-grid">
+          <article class="panel metric-card">
+            <span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 4C11 4 4 8 4 16c0 3 2 5 5 5 8 0 11-8 11-17ZM4 21c3-6 7-10 13-13" /></svg></span>
+            <span class="metric-label">Food rescued</span>
+            <strong>{{ data.totals.foodKg | number:'1.0-1' }} <small>kg</small></strong>
+          </article>
+          <article class="panel metric-card">
+            <span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18m0-15c-5 0-7 3-7 6s3 5 7 5m0-11c5 0 7 3 7 6s-3 5-7 5" /></svg></span>
+            <span class="metric-label">CO₂e avoided</span>
+            <strong>{{ data.totals.co2KgAvoided | number:'1.0-1' }} <small>kg</small></strong>
+          </article>
+          <article class="panel metric-card">
+            <span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13Z" /></svg></span>
+            <span class="metric-label">Water saved</span>
+            <strong>{{ data.totals.waterLitersSaved | number:'1.0-0' }} <small>L</small></strong>
+          </article>
+          <article class="panel metric-card">
+            <span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M7 9h10m-9 3h8m-7 3h6M9 6l6 12" /></svg></span>
+            <span class="metric-label">Money saved</span>
+            <strong>{{ data.totals.moneySavedTnd | currency:'TND':'symbol':'1.2-2' }}</strong>
+          </article>
+        </div>
+      </section>
+
+      <section class="details-grid" aria-label="Monthly progress and points history">
+        <article class="panel content-card chart-card">
+          <div class="section-heading section-heading--compact">
+            <div><p class="eyebrow">A LOOK BACK</p><h2>Meals rescued</h2></div>
+            <span class="estimate-tag">6 MONTHS</span>
+          </div>
+          <svg class="chart" role="img" aria-label="Estimated meals rescued per month for the last six months" viewBox="0 0 420 210">
+            <g *ngFor="let month of data.monthly; let i = index">
+              <text class="chart-value" [attr.x]="i * 70 + 35" [attr.y]="157 - barHeight(month.mealsSaved) * 1.15" text-anchor="middle">{{ month.mealsSaved }}</text>
+              <rect [attr.x]="i * 70 + 20" [attr.y]="165 - barHeight(month.mealsSaved) * 1.15" width="30" [attr.height]="barHeight(month.mealsSaved) * 1.15" rx="7" />
+              <text class="chart-month" [attr.x]="i * 70 + 35" y="190" text-anchor="middle">{{ monthLabel(month.month) }}</text>
+            </g>
+          </svg>
+        </article>
+
+        <article class="panel content-card history-card">
+          <div class="section-heading section-heading--compact">
+            <div><p class="eyebrow">YOUR REWARDS</p><h2>Recent points</h2></div>
+            <span class="points-caption">{{ points()?.history?.length ?? 0 }} entries</span>
+          </div>
+          @if (points()?.history?.length) {
+            <ul class="history-list">
+              <li *ngFor="let item of points()?.history">
+                <span class="history-copy"><strong>{{ item.reason | titlecase }}</strong><small>{{ item.createdAt | date:'mediumDate' }}</small></span>
+                <strong class="history-points" [class.history-points--negative]="item.points < 0">{{ item.points > 0 ? '+' : '' }}{{ item.points }}</strong>
+              </li>
+            </ul>
+          } @else {
+            <p class="quiet-copy">Points history will show here after a reservation is completed.</p>
+          }
+        </article>
+      </section>
+
+      <section class="panel content-card badges-card">
+        <div class="section-heading">
+          <div><p class="eyebrow">MILESTONES</p><h2>Every basket counts</h2></div>
+          <svg class="badge-leaf" viewBox="0 0 48 48" aria-hidden="true"><path d="M39 7C23 8 9 14 9 28c0 6 4 10 10 10C32 38 37 26 39 7Z" /><path d="M7 43c5-11 12-18 23-25" /></svg>
+        </div>
+        <div class="badge-grid">
+          <article *ngFor="let badge of data.badges" [class.badge--unlocked]="badge.unlocked">
+            <span class="badge-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z" /></svg></span>
+            <strong>{{ badge.label }}</strong>
+            <small>{{ badge.unlocked ? 'Unlocked' : 'Keep going' }}</small>
+          </article>
+        </div>
+      </section>
+
+      <details class="panel methodology-card">
+        <summary><span><span class="eyebrow">TRANSPARENCY</span><strong>How we calculate these estimates</strong></span><span class="details-toggle" aria-hidden="true">+</span></summary>
+        <p>Only completed reservations count. Money saved uses the original and discounted offer prices multiplied by the completed quantity. Environmental figures are estimates based on average factors, not measurements of your individual basket.</p>
+        <ul><li *ngFor="let formula of data.methodology.formulas">{{ formula }}</li></ul>
+        <h3>Sources</h3>
+        <p class="source-link" *ngFor="let source of data.methodology.sources"><a [href]="source.url" target="_blank" rel="noopener noreferrer">{{ source.name }}</a></p>
+      </details>
+    }
+  </div>
+</main>

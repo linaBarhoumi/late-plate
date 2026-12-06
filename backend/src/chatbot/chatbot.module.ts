@@ -6,9 +6,11 @@ import { ChatbotEmbeddingService } from './chatbot-embedding.service';
 import { ListingsModule } from '../listings/listings.module';
 import { ReservationsModule } from '../reservations/reservations.module';
 import { ShopsModule } from '../shops/shops.module';
+import { PointsModule } from '../points/points.module';
+import { ImpactModule } from '../impact/impact.module';
 
 @Module({
-  imports: [ListingsModule, ReservationsModule, ShopsModule],
+  imports: [ListingsModule, ReservationsModule, ShopsModule, PointsModule, ImpactModule],
   controllers: [ChatbotController],
   providers: [ChatbotService, ChatbotKnowledgeService, ChatbotEmbeddingService],
 })

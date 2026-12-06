@@ -5,6 +5,7 @@ import { MerchantService } from '../../core/services/merchant.service';
 import { Reservation, ReservationStatus } from '../../models/reservation.model';
 import { PickupQrScannerService } from '../../core/services/pickup-qr-scanner.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Capacitor } from '@capacitor/core';
 
 type ReservationFilter = 'ALL' | ReservationStatus;
 
@@ -30,6 +31,7 @@ export class MerchantReservationsComponent {
   readonly scannerVisible = signal(false);
   readonly scanError = signal('');
   readonly cameraPermissionDenied = signal(false);
+  readonly isBrowser = Capacitor.getPlatform() === 'web';
   readonly filters: { value: ReservationFilter; label: string }[] = [
     { value: 'ALL', label: 'All' },
     { value: 'PENDING', label: 'Pending' },
@@ -102,10 +104,14 @@ export class MerchantReservationsComponent {
         this.scannerVisible.set(false);
         this.scanState.set('idle');
         if (result === 'permission-denied') {
-          this.cameraPermissionDenied.set(true);
-          this.scanError.set('Camera access is off. Allow camera access in app settings to scan pickup codes.');
+          this.cameraPermissionDenied.set(!this.isBrowser);
+          this.scanError.set(
+            this.isBrowser
+              ? 'Allow camera access in your browser settings. The site must use HTTPS or localhost.'
+              : 'Camera access is off. Allow camera access in app settings to scan pickup codes.',
+          );
         } else if (result === 'unsupported') {
-          this.scanError.set('This device does not have a supported camera for QR scanning.');
+          this.scanError.set('QR scanning is not available here. Open the site over HTTPS in a camera-enabled browser, or use the updated Late Plate app.');
         } else if (result === 'busy') {
           this.scanError.set('The scanner is already running. Close it before starting another scan.');
         }
