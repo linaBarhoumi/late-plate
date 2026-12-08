@@ -9,9 +9,10 @@ import { ShopsModule } from '../shops/shops.module';
 import { PointsModule } from '../points/points.module';
 import { ImpactModule } from '../impact/impact.module';
 import { FavoritesModule } from '../favorites/favorites.module';
+import { AdminModule } from '../admin/admin.module';
 
 @Module({
-  imports: [ListingsModule, ReservationsModule, ShopsModule, FavoritesModule, PointsModule, ImpactModule],
+  imports: [ListingsModule, ReservationsModule, ShopsModule, FavoritesModule, PointsModule, ImpactModule, AdminModule],
   controllers: [ChatbotController],
   providers: [ChatbotService, ChatbotKnowledgeService, ChatbotEmbeddingService],
 })

@@ -81,13 +81,13 @@ export const routes: Routes = [
   {
     path: 'profile',
     component: WebLayoutComponent,
-    canActivate: [authGuard],
+    canActivate: [roleGuard(['client', 'merchant', 'courier'])],
     children: [{ path: '', component: ProfileComponent }],
   },
   {
     path: 'favorites',
     component: WebLayoutComponent,
-    canActivate: [authGuard],
+    canActivate: [roleGuard(['client'])],
     children: [{ path: '', component: FavoritesComponent }],
   },
   {
@@ -140,8 +140,23 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'admin',
+    loadComponent: () => import('./layouts/admin-layout/admin-layout.component').then((m) => m.AdminLayoutComponent),
+    canActivate: [roleGuard(['admin'])],
+    canActivateChild: [roleGuard(['admin'])],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      ...(['dashboard', 'users', 'shops', 'offers', 'reservations'] as const).map((section) => ({
+        path: section,
+        loadComponent: () => import('./pages/admin-workspace/admin-workspace-page.component').then((m) => m.AdminWorkspacePageComponent),
+        data: { section },
+      })),
+      { path: 'profile', loadComponent: () => import('./pages/profile/profile.component').then((m) => m.ProfileComponent) },
+    ],
+  },
+  {
     path: 'tabs',
-    canActivate: [authGuard],
+    canActivate: [roleGuard(['client'])],
     loadChildren: () => import('./tabs/tabs.routes').then((m) => m.routes),
   },
   {

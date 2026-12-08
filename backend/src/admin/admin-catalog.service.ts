@@ -43,6 +43,7 @@ export class AdminCatalogService {
         id: shop.id,
         name: shop.name,
         category: shop.category,
+        description: shop.description,
         address: shop.address,
         imageUrl: shop.imageUrl,
         createdAt: shop.createdAt,
@@ -91,6 +92,9 @@ export class AdminCatalogService {
         id: offer.id,
         title: offer.title,
         type: offer.type,
+        description: offer.description,
+        diet: offer.diet,
+        imageUrl: offer.imageUrl,
         status: offer.status,
         discountedPrice: Number(offer.discountedPrice),
         originalPrice: Number(offer.originalPrice),
@@ -112,7 +116,6 @@ export class AdminCatalogService {
     return {
       id: owner.id,
       fullName: owner.fullName,
-      email: owner.email,
       isActive: owner.isActive,
     };
   }

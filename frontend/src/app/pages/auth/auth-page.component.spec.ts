@@ -11,6 +11,7 @@ describe('AuthPageComponent registration', () => {
     register: ReturnType<typeof vi.fn>;
     login: ReturnType<typeof vi.fn>;
     signInWithGoogle: ReturnType<typeof vi.fn>;
+    user: () => { role: 'client' };
   };
   let router: Router;
 
@@ -19,6 +20,7 @@ describe('AuthPageComponent registration', () => {
       register: vi.fn().mockReturnValue(of({})),
       login: vi.fn().mockReturnValue(of({})),
       signInWithGoogle: vi.fn().mockReturnValue(of({})),
+      user: () => ({ role: 'client' }),
     };
 
     await TestBed.configureTestingModule({

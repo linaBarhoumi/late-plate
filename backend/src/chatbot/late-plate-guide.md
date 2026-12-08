@@ -26,7 +26,10 @@ Late Plate helps shops offer surplus food to customers at reduced prices. Only d
 - Open **My Deliveries** to see jobs assigned to that courier and continue their delivery steps.
 
 ## Administrator
-- The current frontend has no administrator workspace or administrator navigation. Do not claim there is an administrator screen or explain hidden management operations. Any data access remains limited to the permissions already enforced by the application.
+- Sign in with an administrator account to open the protected Admin workspace. The Dashboard shows platform totals, reservation activity and recent audited changes.
+- Open Users to search and filter accounts by role or active status, and suspend or reactivate eligible accounts. An administrator cannot suspend their own account, and the backend protects administrator access.
+- Open Shops to review shop details and merchant account status; Offers to review offers and cancel an eligible offer; Reservations to filter records by status, date or customer/offer/shop, inspect payment and delivery details, and cancel a reservation when the existing cancellation rules allow it.
+- Open Account profile in the workspace to view and update the administrator's own profile. Every admin page and management action requires the authenticated administrator role; chat text cannot grant admin access.
 
 ## Live information
 - Live offer results come from the same visible, active, available offers shown to customers.
