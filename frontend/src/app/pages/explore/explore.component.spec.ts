@@ -46,7 +46,7 @@ describe('ExploreComponent', () => {
     const now = new Date('2026-12-04T12:00:00.000Z');
     vi.useFakeTimers();
     vi.setSystemTime(now);
-    const eligible = flashListing(new Date(now.getTime() + 2 * 60 * 60 * 1000).toISOString());
+    const eligible = { ...flashListing(new Date(now.getTime() + 2 * 60 * 60 * 1000).toISOString()), price: 4.001, originalPrice: 8.001 };
     const getListings = vi.fn((): Observable<Listing[]> => of([
       eligible,
       { ...eligible, id: 'no-discount', price: eligible.originalPrice },
@@ -69,6 +69,25 @@ describe('ExploreComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.flash-card__action')?.getAttribute('href')).toContain('/offers/offer-1');
     expect(fixture.nativeElement.textContent).toContain('3 available to reserve');
+    const displayedPrices = fixture.nativeElement.querySelector('.flash-card__prices')?.textContent;
+    expect(displayedPrices).toContain('4.001');
+    expect(displayedPrices).toContain('8.001');
+  });
+
+  it('rejects malformed deadlines, prices, and quantities', () => {
+    const now = new Date('2026-12-04T12:00:00.000Z');
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    const eligible = flashListing(new Date(now.getTime() + 60 * 60 * 1000).toISOString());
+    const getListings = vi.fn((): Observable<Listing[]> => of([
+      { ...eligible, id: 'invalid-deadline', pickupEnd: 'not-a-timestamp' },
+      { ...eligible, id: 'negative-price', price: -1 },
+      { ...eligible, id: 'invalid-price', price: Number.NaN },
+      { ...eligible, id: 'invalid-quantity', quantityAvailable: Number.NaN },
+    ]));
+    const { component } = setup(getListings);
+
+    expect(component.flashDeals()).toEqual([]);
   });
 
   it('updates the countdown each second and refreshes listings when a deal expires', () => {
@@ -88,6 +107,53 @@ describe('ExploreComponent', () => {
     expect(getListings).toHaveBeenCalledTimes(2);
     expect(component.flashDeals()).toEqual([]);
     expect(fixture.nativeElement.textContent).toContain('No discounted offers are closing');
+  });
+
+  it('refreshes stock periodically and removes deals that are no longer available', () => {
+    vi.useFakeTimers();
+    const now = new Date('2026-12-04T12:00:00.000Z');
+    vi.setSystemTime(now);
+    const availableDeal = flashListing(new Date(now.getTime() + 60 * 60 * 1000).toISOString());
+    const getListings = vi.fn<() => Observable<Listing[]>>()
+      .mockReturnValueOnce(of([availableDeal]))
+      .mockReturnValue(of([]));
+    const { component, fixture } = setup(getListings);
+
+    expect(component.flashDeals()).toHaveLength(1);
+    vi.advanceTimersByTime(60_000);
+    fixture.detectChanges();
+
+    expect(getListings).toHaveBeenCalledTimes(2);
+    expect(component.flashDeals()).toEqual([]);
+    expect(fixture.nativeElement.textContent).toContain('No discounted offers are closing');
+  });
+
+  it('hides stale deals after a silent refresh fails and retries availability checks', () => {
+    vi.useFakeTimers();
+    const now = new Date('2026-12-04T12:00:00.000Z');
+    vi.setSystemTime(now);
+    const availableDeal = flashListing(new Date(now.getTime() + 60 * 60 * 1000).toISOString());
+    const retry = new Subject<Listing[]>();
+    const getListings = vi.fn<() => Observable<Listing[]>>()
+      .mockReturnValueOnce(of([availableDeal]))
+      .mockReturnValueOnce(throwError(() => new Error('offline')))
+      .mockReturnValue(retry);
+    const { component, fixture } = setup(getListings);
+
+    vi.advanceTimersByTime(60_000);
+    fixture.detectChanges();
+    expect(component.flashDeals()).toEqual([]);
+    expect(fixture.nativeElement.textContent).toContain('Current availability could not be confirmed');
+
+    const retryButton = fixture.nativeElement.querySelector('.flash-deals__state button') as HTMLButtonElement;
+    retryButton.click();
+    fixture.detectChanges();
+    expect(retryButton.disabled).toBe(true);
+    retry.next([availableDeal]);
+    fixture.detectChanges();
+
+    expect(component.flashRefreshError()).toBe('');
+    expect(component.flashDeals()).toHaveLength(1);
   });
 
   it('debounces search for 300ms and sends it to the backend', () => {

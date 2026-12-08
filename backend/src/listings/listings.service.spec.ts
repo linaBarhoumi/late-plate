@@ -88,8 +88,19 @@ describe('ListingsService sorting', () => {
   it('only lists offers of merchants whose account is active', async () => {
     await service.findAll();
 
+    expect(queryBuilder.where).toHaveBeenCalledWith('offer.status = :status', {
+      status: OfferStatus.ACTIVE,
+    });
     expect(queryBuilder.innerJoin).toHaveBeenCalledWith('shop.owner', 'owner');
     expect(queryBuilder.andWhere).toHaveBeenCalledWith('owner.isActive = true');
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith('offer.quantityAvailable > 0');
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+      'offer.pickupEnd > :now',
+      expect.objectContaining({ now: expect.any(Date) }),
+    );
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+      'offer.pickupStart < offer.pickupEnd',
+    );
   });
 
   it('applies validated chatbot filters and a maximum result limit in the listing query', async () => {

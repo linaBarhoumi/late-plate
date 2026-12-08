@@ -122,8 +122,8 @@
 .flash-deals__state { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 6rem; padding: 1rem; border: 1px solid rgb(245 240 230 / 22%); color: var(--lp-ivory, #f5f0e6); }
 .flash-deals__state p { margin: 0; font-size: 0.8rem; line-height: 1.5; }
 .flash-deals__state > span { color: var(--lp-electric-sage, #b6c96b); font-size: 0.55rem; font-weight: 850; letter-spacing: 0.1em; }
-.flash-deals__state button, .flash-deals__refresh-error button { flex: none; padding: 0.55rem 0.75rem; border: 1px solid var(--lp-electric-sage, #b6c96b); background: transparent; color: inherit; font: inherit; font-size: 0.68rem; font-weight: 800; cursor: pointer; }
-.flash-deals__refresh-error { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.8rem; padding: 0.65rem 0.75rem; background: rgb(155 56 47 / 28%); color: var(--lp-ivory, #f5f0e6); font-size: 0.68rem; }
+.flash-deals__state button { flex: none; padding: 0.55rem 0.75rem; border: 1px solid var(--lp-electric-sage, #b6c96b); background: transparent; color: inherit; font: inherit; font-size: 0.68rem; font-weight: 800; cursor: pointer; }
+.flash-deals__state button:disabled { cursor: wait; opacity: 0.65; }
 .flash-deals__grid--skeleton .flash-skeleton { display: grid; gap: 0.65rem; padding: 0.7rem; background: rgb(245 240 230 / 9%); }
 .flash-skeleton span, .flash-skeleton i, .flash-skeleton b { display: block; background: rgb(245 240 230 / 18%); }
 .flash-skeleton span { aspect-ratio: 1.25 / 1; }

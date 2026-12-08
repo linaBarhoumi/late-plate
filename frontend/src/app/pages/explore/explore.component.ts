@@ -21,6 +21,7 @@ interface FlashDealView {
 
 const FLASH_WINDOW_MS = 24 * 60 * 60 * 1000;
 const ENDING_SOON_MS = 3 * 60 * 60 * 1000;
+const AVAILABILITY_REFRESH_MS = 60 * 1000;
 const MAX_FLASH_DEALS = 4;
 
 @Component({
@@ -35,6 +36,7 @@ export class ExploreComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private searchTimer?: ReturnType<typeof setTimeout>;
   private clockTimer?: ReturnType<typeof setInterval>;
+  private nextAvailabilityRefreshAt = 0;
   private requestVersion = 0;
   private searchPending = false;
 
@@ -42,6 +44,7 @@ export class ExploreComponent implements OnInit, OnDestroy {
   readonly loading = signal(true);
   readonly error = signal('');
   readonly flashRefreshError = signal('');
+  readonly flashRefreshing = signal(false);
   readonly clockNow = signal(Date.now());
   readonly query = signal('');
   readonly category = signal('');
@@ -84,6 +87,7 @@ export class ExploreComponent implements OnInit, OnDestroy {
   });
   readonly activeFilterCount = computed(() => this.activeFilters().length);
   readonly flashDeals = computed<FlashDealView[]>(() => {
+    if (this.flashRefreshError()) return [];
     const now = this.clockNow();
     return this.listings()
       .filter((listing) => this.isFlashEligible(listing, now))
@@ -95,7 +99,7 @@ export class ExploreComponent implements OnInit, OnDestroy {
           deadline,
           countdown: this.formatCountdown(remaining),
           discountPercent: Math.round((1 - listing.price / listing.originalPrice) * 100),
-          savings: listing.originalPrice - listing.price,
+          savings: Math.round((listing.originalPrice - listing.price) * 1_000) / 1_000,
           endingSoon: remaining <= ENDING_SOON_MS,
         };
       })
@@ -105,6 +109,7 @@ export class ExploreComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     if (typeof window !== 'undefined') this.filtersExpanded.set(window.innerWidth > 680);
+    this.nextAvailabilityRefreshAt = Date.now() + AVAILABILITY_REFRESH_MS;
     this.clockTimer = setInterval(() => this.updateClock(), 1_000);
     const category = this.route.snapshot.queryParamMap.get('category') ?? '';
     if (category === 'surprise_basket') this.offerType.set('surprise_basket');
@@ -155,6 +160,7 @@ export class ExploreComponent implements OnInit, OnDestroy {
   }
 
   load(silent = false): void {
+    if (silent && this.flashRefreshing()) return;
     const version = ++this.requestVersion;
     const maxPriceText = this.maxPrice().trim();
     let maxPrice: number | undefined;
@@ -178,12 +184,16 @@ export class ExploreComponent implements OnInit, OnDestroy {
       ...(this.location() ? { lat: this.location()!.lat, lng: this.location()!.lng } : {}),
     };
     if (!silent) {
+      this.flashRefreshing.set(false);
       this.loading.set(true);
       this.error.set('');
+    } else {
+      this.flashRefreshing.set(true);
     }
     this.listingService.getListings(filters).subscribe({
       next: (listings) => {
         if (version !== this.requestVersion) return;
+        this.flashRefreshing.set(false);
         this.listings.set(listings);
         this.loading.set(false);
         this.error.set('');
@@ -191,8 +201,9 @@ export class ExploreComponent implements OnInit, OnDestroy {
       },
       error: () => {
         if (version !== this.requestVersion) return;
+        this.flashRefreshing.set(false);
         if (silent) {
-          this.flashRefreshError.set('Flash deals could not refresh. Try again to check availability.');
+          this.flashRefreshError.set('Flash deals could not be refreshed. Current availability could not be confirmed, so these deals are temporarily hidden.');
         } else {
           this.error.set('Offers did not load. Check your connection and try again.');
           this.loading.set(false);
@@ -210,7 +221,10 @@ export class ExploreComponent implements OnInit, OnDestroy {
       return Number.isFinite(deadline) && deadline > previous && deadline <= now;
     });
     this.clockNow.set(now);
-    if (dealExpired) this.load(true);
+    const pageVisible = typeof document === 'undefined' || document.visibilityState === 'visible';
+    const availabilityRefreshDue = pageVisible && now >= this.nextAvailabilityRefreshAt;
+    if (availabilityRefreshDue) this.nextAvailabilityRefreshAt = now + AVAILABILITY_REFRESH_MS;
+    if (dealExpired || availabilityRefreshDue) this.load(true);
   }
 
   private isFlashEligible(listing: Listing, now: number): boolean {
@@ -221,10 +235,15 @@ export class ExploreComponent implements OnInit, OnDestroy {
 
   private hasDiscountAndAvailability(listing: Listing): boolean {
     return (
+      Number.isFinite(listing.originalPrice) &&
+      Number.isFinite(listing.price) &&
+      listing.originalPrice > 0 &&
+      listing.price >= 0 &&
       listing.originalPrice > listing.price &&
       listing.isAvailable === true &&
       listing.status === 'active' &&
       typeof listing.quantityAvailable === 'number' &&
+      Number.isFinite(listing.quantityAvailable) &&
       listing.quantityAvailable > 0
     );
   }
