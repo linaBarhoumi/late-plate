@@ -54,6 +54,46 @@ export class ShopsService {
     return shops.map(({ name, category, createdAt }) => ({ name, category, createdAt }));
   }
 
+  async searchForChatbot(query?: string, category?: string) {
+    const term = query?.trim();
+    const kind = category?.trim();
+    const rows: Array<{
+      name: string;
+      category: string | null;
+      address: string;
+      description: string | null;
+      availableOffers: string | number;
+    }> = await this.shopsRepository.query(
+      `SELECT shop.name,
+              shop.category,
+              shop.address,
+              LEFT(COALESCE(shop.description, ''), 240) AS description,
+              (SELECT COUNT(*)::int
+               FROM offers offer
+               WHERE offer.shop_id = shop.id
+                 AND offer.status = 'active'
+                 AND offer.quantity_available > 0
+                 AND offer.pickup_end > NOW()
+                 AND offer.pickup_start < offer.pickup_end) AS "availableOffers"
+       FROM shops shop
+       INNER JOIN users owner ON owner.id = shop.owner_id
+       WHERE owner.is_active = true
+         AND ($1::text IS NULL OR shop.name ILIKE $2 OR shop.category ILIKE $2 OR shop.address ILIKE $2 OR shop.description ILIKE $2)
+         AND ($3::text IS NULL OR LOWER(shop.category) = LOWER($3))
+       ORDER BY shop.name ASC
+       LIMIT 8`,
+      [term || null, term ? `%${term}%` : null, kind || null],
+    );
+
+    return rows.map((row) => ({
+      name: row.name,
+      category: row.category,
+      address: row.address,
+      description: row.description,
+      availableOffers: Number(row.availableOffers),
+    }));
+  }
+
   // 1. Créer un commerce (le propriétaire est l'utilisateur connecté)
   async create(dto: CreateShopDto, user: User): Promise<ShopDetailDto> {
     const rows: { id: string }[] = await this.shopsRepository.query(
