@@ -1,5 +1,5 @@
 <header class="navbar" [class.navbar--workspace]="auth.user()?.role === 'merchant' || auth.user()?.role === 'courier'">
-  <a class="navbar-logo" [routerLink]="auth.user()?.role === 'merchant' ? '/merchant/dashboard' : auth.user()?.role === 'courier' ? '/courier/available' : '/home'" aria-label="Late Plate home" (click)="closeMenu()">
+  <a class="navbar-logo" [routerLink]="auth.user()?.role === 'admin' ? '/admin/dashboard' : auth.user()?.role === 'merchant' ? '/merchant/dashboard' : auth.user()?.role === 'courier' ? '/courier/available' : '/home'" aria-label="Late Plate home" (click)="closeMenu()">
     <span class="brand-name">LATE PLATE</span>
   </a>
 
@@ -11,6 +11,14 @@
       <a routerLink="/merchant/reservations" routerLinkActive="is-active" (click)="closeMenu()">Incoming Reservations</a>
       <a routerLink="/chatbot" routerLinkActive="is-active" (click)="closeMenu()">Help assistant</a>
       <a routerLink="/profile" routerLinkActive="is-active" (click)="closeMenu()">Profile</a>
+    } @else if (auth.user()?.role === 'admin') {
+      <a routerLink="/admin/dashboard" routerLinkActive="is-active" (click)="closeMenu()">Dashboard</a>
+      <a routerLink="/admin/users" routerLinkActive="is-active" (click)="closeMenu()">Users</a>
+      <a routerLink="/admin/shops" routerLinkActive="is-active" (click)="closeMenu()">Shops</a>
+      <a routerLink="/admin/offers" routerLinkActive="is-active" (click)="closeMenu()">Offers</a>
+      <a routerLink="/admin/reservations" routerLinkActive="is-active" (click)="closeMenu()">Reservations</a>
+      <a routerLink="/chatbot" routerLinkActive="is-active" (click)="closeMenu()">Help assistant</a>
+      <a routerLink="/admin/profile" routerLinkActive="is-active" (click)="closeMenu()">Profile</a>
     } @else if (auth.user()?.role === 'client') {
       <a routerLink="/home" fragment="top" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">Home</a>
       <a routerLink="/explore" routerLinkActive="is-active" (click)="closeMenu()">Explore</a>

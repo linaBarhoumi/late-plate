@@ -14,6 +14,13 @@ export function roleGuard(roles: UserRole[]): CanActivateFn {
   return () => {
     const auth = inject(AuthService);
     const router = inject(Router);
-    return auth.restoreSession().pipe(map((user) => user && roles.includes(user.role) ? true : router.createUrlTree([user ? '/home' : '/login'])));
+    return auth.restoreSession().pipe(map((user) => {
+      if (!user) return router.createUrlTree(['/login']);
+      if (roles.includes(user.role)) return true;
+      const destinations: Record<UserRole, string> = {
+        admin: '/admin', merchant: '/merchant/dashboard', courier: '/courier/available', client: '/home',
+      };
+      return router.createUrlTree([destinations[user.role]]);
+    }));
   };
 }

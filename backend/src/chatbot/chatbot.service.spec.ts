@@ -8,6 +8,7 @@ import { User } from '../users/user.entity';
 import { ChatbotKnowledgeService } from './chatbot-knowledge.service';
 import { ChatbotService } from './chatbot.service';
 import { FavoritesService } from '../favorites/favorites.service';
+import { AdminService } from '../admin/admin.service';
 
 describe('ChatbotService', () => {
   const configValues: Record<string, string> = {
@@ -20,6 +21,7 @@ describe('ChatbotService', () => {
   const reservations = { findAll: jest.fn() };
   const shops = { findCreatedBetween: jest.fn(), searchForChatbot: jest.fn() };
   const favorites = { findAll: jest.fn() };
+  const admin = { getPlatformCounts: jest.fn() };
   const user = { id: 'client-1', role: UserRole.CLIENT } as User;
   let service: ChatbotService;
   let fetchMock: jest.SpyInstance;
@@ -43,6 +45,7 @@ describe('ChatbotService', () => {
     shops.findCreatedBetween.mockReset();
     shops.searchForChatbot.mockReset();
     favorites.findAll.mockReset();
+    admin.getPlatformCounts.mockReset();
     service = new ChatbotService(
       { get: (key: string) => configValues[key] } as unknown as ConfigService,
       knowledge as unknown as ChatbotKnowledgeService,
@@ -50,6 +53,9 @@ describe('ChatbotService', () => {
       reservations as unknown as ReservationsService,
       shops as unknown as ShopsService,
       favorites as unknown as FavoritesService,
+      undefined,
+      undefined,
+      admin as unknown as AdminService,
     );
     fetchMock = jest.spyOn(globalThis, 'fetch');
   });
@@ -68,6 +74,26 @@ describe('ChatbotService', () => {
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body.tools.map((tool: { function: { name: string } }) => tool.function.name)).toContain('search_faq');
     expect(body.messages[0].content).toContain('Application guide:');
+  });
+
+  it('allows platform statistics only when the authenticated role is admin', async () => {
+    admin.getPlatformCounts.mockResolvedValue({ usersByRole: { client: 4 }, shops: 2, activeOffers: 3, reservationsByStatus: {} });
+    fetchMock
+      .mockResolvedValueOnce(completion(toolCall('platform_stats')))
+      .mockResolvedValueOnce(completion({ role: 'assistant', content: 'Voici les statistiques.' }));
+    await service.ask('Combien de comptes ?', { id: 'client-1', role: UserRole.CLIENT } as User);
+    const clientToolResult = JSON.parse(JSON.parse(fetchMock.mock.calls[1][1].body).messages.at(-1).content);
+    expect(clientToolResult).toEqual({ error: 'not allowed' });
+    expect(admin.getPlatformCounts).not.toHaveBeenCalled();
+
+    fetchMock.mockReset();
+    fetchMock
+      .mockResolvedValueOnce(completion(toolCall('platform_stats')))
+      .mockResolvedValueOnce(completion({ role: 'assistant', content: 'Voici les statistiques.' }));
+    await service.ask('Combien de comptes ?', { id: 'admin-1', role: UserRole.ADMIN } as User);
+    const adminToolResult = JSON.parse(JSON.parse(fetchMock.mock.calls[1][1].body).messages.at(-1).content);
+    expect(admin.getPlatformCounts).toHaveBeenCalledTimes(1);
+    expect(adminToolResult.activeOffers).toBe(3);
   });
 
   it('loads FAQ data only when Groq selects search_faq, then asks Groq to answer from it', async () => {
