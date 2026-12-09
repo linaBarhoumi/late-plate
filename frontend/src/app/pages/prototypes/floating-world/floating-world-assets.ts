@@ -147,7 +147,7 @@ export const FLOATING_WORLD_ASSETS: readonly WorldAssetDefinition[] = [
     id: 'bell-pepper',
     name: 'Red bell pepper',
     category: 'Vegetables',
-    url: '/assets/models/vegetables/red-bell-pepper.glb',
+    url: '/assets/models/optimized/red-bell-pepper.glb',
     maxDimension: 1.38,
     loadAtProgress: 0.12,
     floatAmplitude: 0.06,

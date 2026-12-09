@@ -16,6 +16,13 @@ import { OfferType } from '../offers/offer-type.enum';
 export class ListingsController {
   constructor(private readonly listingsService: ListingsService) {}
 
+  @Get('flash-deals')
+  @ApiOperation({ summary: 'Available discounted offers closing within 24 hours' })
+  @ApiOkResponse({ type: [ListingDto] })
+  async findFlashDeals(): Promise<Listing[]> {
+    return this.listingsService.findFlashDeals();
+  }
+
   @Get()
   @ApiOperation({ summary: 'Liste des offres disponibles' })
   @ApiQuery({ name: 'lat', required: false, description: 'Latitude du client', example: 36.8065 })

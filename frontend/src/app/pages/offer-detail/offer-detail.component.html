@@ -19,8 +19,9 @@
     <article class="offer-layout">
       <section class="offer-story" aria-label="Offer details">
         <figure class="offer-photo">
-          <div class="offer-photo-surface" [class.has-image]="!!(item.imageUrl || item.shop.imageUrl)" [style.background-image]="(item.imageUrl || item.shop.imageUrl) ? 'url(' + (item.imageUrl || item.shop.imageUrl) + ')' : null" role="img" [attr.aria-label]="item.imageUrl ? item.title : item.shop.imageUrl ? item.shop.name + ' shop' : 'Food offer from ' + item.shop.name">
-            @if (!item.imageUrl && !item.shop.imageUrl) { <span class="photo-fallback" aria-hidden="true"><svg viewBox="0 0 48 48" width="96" height="96" fill="none" stroke="#8fa284" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity=".75"><path d="M37 8C21 9 9 15 9 28c0 6 4 10 10 10C32 38 37 26 37 8Z"/><path d="M6 42c5-11 12-18 23-25"/></svg></span> }
+          <div class="offer-photo-surface" [class.has-image]="!!photoUrl()" role="img" [attr.aria-label]="photoUrl() ? item.title : 'Food offer from ' + item.shop.name">
+            @if (photoUrl(); as imageUrl) { <img class="offer-photo-image" [src]="imageUrl" alt="" aria-hidden="true" decoding="async" (error)="onPhotoError()"> }
+            @if (!photoUrl()) { <span class="photo-fallback" aria-hidden="true"><svg viewBox="0 0 48 48" width="96" height="96" fill="none" stroke="#8fa284" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity=".75"><path d="M37 8C21 9 9 15 9 28c0 6 4 10 10 10C32 38 37 26 37 8Z"/><path d="M6 42c5-11 12-18 23-25"/></svg></span> }
             @if (discount() > 0) { <span class="saving-badge">Save {{ discount() }}%</span> }
             @if (item.type === 'surprise_basket') { <span class="offer-type-badge">Surprise basket</span> }
           </div>

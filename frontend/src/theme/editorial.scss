@@ -15,7 +15,7 @@
 
 .lp-display em,
 .lp-editorial-heading em {
-  color: var(--lp-tomato);
+  color: var(--lp-gold);
   font-weight: 400;
 }
 
@@ -36,7 +36,7 @@
   width: 0.48rem;
   height: 0.48rem;
   flex: none;
-  background: var(--lp-tomato);
+  background: var(--lp-gold);
   content: '';
   transform: rotate(45deg);
 }
@@ -85,7 +85,7 @@
 .lp-graphic-label {
   padding: 0.55rem 0.7rem;
   border: 1px solid currentColor;
-  color: var(--lp-tomato);
+  color: var(--lp-gold);
   font-size: 0.65rem;
   transform: rotate(-3deg);
 }
@@ -187,14 +187,14 @@
   cursor: pointer;
   transition: background var(--lp-motion-fast) var(--lp-ease-standard), color var(--lp-motion-fast) var(--lp-ease-standard), border-color var(--lp-motion-fast) var(--lp-ease-standard), transform var(--lp-motion-fast) var(--lp-ease-standard);
 }
-.lp-action:hover:not(:disabled) { transform: translateY(-2px); background: var(--lp-tomato); border-color: var(--lp-tomato); color: #fffdf8; }
+.lp-action:hover:not(:disabled) { transform: translateY(-2px); background: var(--lp-gold); border-color: var(--lp-gold); color: #fffdf8; }
 .lp-action:focus-visible,
 .lp-editorial-link:focus-visible { outline: 3px solid var(--lp-sage-deep); outline-offset: 4px; }
 .lp-action--quiet { background: transparent; color: var(--lp-forest); }
 .lp-action--quiet:hover:not(:disabled) { background: var(--lp-sage); border-color: var(--lp-sage); color: var(--lp-ink); }
 .lp-action--sage { background: var(--lp-electric-sage); border-color: var(--lp-electric-sage); color: var(--lp-ink); }
 .lp-editorial-link { display: inline-flex; align-items: center; gap: 0.65rem; color: var(--lp-forest); font-size: 0.82rem; font-weight: 800; letter-spacing: 0.07em; text-decoration-thickness: 1px; text-underline-offset: 0.32em; text-transform: uppercase; transition: color var(--lp-motion-fast) ease, gap var(--lp-motion-fast) ease; }
-.lp-editorial-link:hover { gap: 0.9rem; color: var(--lp-tomato); }
+.lp-editorial-link:hover { gap: 0.9rem; color: var(--lp-gold); }
 
 .favorite-button.is-favorite svg { animation: favorite-arrive 360ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 @keyframes favorite-arrive { 0% { transform: scale(0.72); } 72% { transform: scale(1.18); } 100% { transform: scale(1); } }

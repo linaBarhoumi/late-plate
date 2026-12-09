@@ -1,6 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { access, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -32,8 +32,9 @@ describe('ChatbotEmbeddingService', () => {
     expect((service as any).createPipeline).toHaveBeenCalledTimes(1);
   });
 
-  it('uses the configured writable cache directory and q8 dtype for model loading', async () => {
-    const cacheDir = await mkdtemp(join(tmpdir(), 'late-plate-hf-cache-'));
+  it('creates and uses a writable configured cache directory and q8 dtype', async () => {
+    const temporaryDirectory = await mkdtemp(join(tmpdir(), 'late-plate-hf-cache-'));
+    const cacheDir = join(temporaryDirectory, 'model-cache');
     const runtime = {
       env: { cacheDir: 'unset' },
       pipeline: jest.fn().mockResolvedValue(jest.fn()),
@@ -57,8 +58,9 @@ describe('ChatbotEmbeddingService', () => {
         'Xenova/paraphrase-multilingual-MiniLM-L12-v2',
         expect.objectContaining({ dtype: 'q8' }),
       );
+      await expect(access(cacheDir)).resolves.toBeUndefined();
     } finally {
-      await rm(cacheDir, { recursive: true, force: true });
+      await rm(temporaryDirectory, { recursive: true, force: true });
     }
   });
 
@@ -68,7 +70,7 @@ describe('ChatbotEmbeddingService', () => {
     expect((service as any).createPipeline).toHaveBeenCalledTimes(1);
   });
 
-  it('does not load the model at service creation and loads it on the first FAQ embedding', async () => {
+  it('does not load the embedding model at startup and loads it for the first FAQ embedding', async () => {
     expect((service as any).createPipeline).not.toHaveBeenCalled();
     await service.embedQuestion('Question');
     expect((service as any).createPipeline).toHaveBeenCalledTimes(1);

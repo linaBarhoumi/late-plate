@@ -9,6 +9,7 @@ import { ReservationsController } from './reservations.controller';
 import { ReservationsService } from './reservations.service';
 import { Delivery } from '../deliveries/delivery.entity';
 import { Payment } from '../payments/payment.entity';
+import { RescuePointTransaction } from '../rescue-club/rescue-point-transaction.entity';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -16,6 +17,7 @@ import { Payment } from '../payments/payment.entity';
       Offer,
       Delivery,
       Payment,
+      RescuePointTransaction,
     ]),
   ],
   controllers: [ReservationsController],

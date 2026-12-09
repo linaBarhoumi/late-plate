@@ -4,6 +4,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
@@ -38,8 +39,13 @@ import {
 } from './pickup-code';
 import { ValidatePickupQrCodeDto } from './dto/validate-pickup-qr-code.dto';
 import * as QRCode from 'qrcode';
+import {
+  PICKUP_COMPLETION_AWARD,
+  RescuePointTransaction,
+} from '../rescue-club/rescue-point-transaction.entity';
+
+const RESCUE_POINTS_PER_PICKUP = 10;
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { Optional } from '@nestjs/common';
 import { RESERVATION_CANCELLED, RESERVATION_COMPLETED } from '../points/points-events';
 import { LOYALTY_CONFIG } from '../impact/loyalty-impact.config';
 
@@ -374,7 +380,7 @@ export class ReservationsService {
 
       const withOwner = await repository.findOne({
         where: { id: reservation.id },
-        relations: { offer: { shop: { owner: true } } },
+        relations: { user: true, offer: { shop: { owner: true } } },
       });
       if (!withOwner) {
         throw new NotFoundException('Réservation introuvable');
@@ -395,6 +401,15 @@ export class ReservationsService {
       reservation.status = ReservationStatus.COMPLETED;
       reservation.pickedUpAt = new Date();
       await repository.save(reservation);
+
+      // The award shares this transaction with completion, so a ledger error
+      // rolls the pickup and any pending cash settlement back together.
+      await manager.getRepository(RescuePointTransaction).insert({
+        user: { id: withOwner.user.id },
+        reservation: { id: reservation.id },
+        pointsDelta: RESCUE_POINTS_PER_PICKUP,
+        awardType: PICKUP_COMPLETION_AWARD,
+      });
 
       // Seul un paiement CASH encore en attente est encaissé au retrait.
       await manager

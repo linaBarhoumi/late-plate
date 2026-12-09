@@ -90,13 +90,13 @@
   text-transform: uppercase;
 }
 .prototype-back span {
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
   font-size: 1rem;
 }
 .prototype-back:focus-visible,
 .asset-actions button:focus-visible,
 .retry-button:focus-visible {
-  outline: 3px solid var(--lp-tomato, #9b382f);
+  outline: 3px solid var(--lp-gold, #806121);
   outline-offset: 4px;
 }
 
@@ -109,7 +109,7 @@
   align-items: center;
   gap: 0.65rem;
   margin: 0 0 1.1rem;
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
   font-size: 0.66rem;
   font-weight: 800;
   letter-spacing: 0.16em;
@@ -171,7 +171,7 @@
   cursor: grabbing;
 }
 .scene-canvas:focus-visible {
-  outline: 3px solid var(--lp-tomato, #9b382f);
+  outline: 3px solid var(--lp-gold, #806121);
   outline-offset: -6px;
 }
 .scene-labels {
@@ -199,7 +199,7 @@
   text-align: center;
 }
 .webgl-fallback > span {
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
   font-size: 2rem;
 }
 .webgl-fallback h2 {
@@ -245,7 +245,7 @@
 }
 .asset-category {
   margin: 0 0 0.25rem;
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
   font-size: 0.57rem;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -265,7 +265,7 @@
 }
 .asset-status.is-error,
 .asset-error {
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
 }
 .asset-actions {
   display: flex;

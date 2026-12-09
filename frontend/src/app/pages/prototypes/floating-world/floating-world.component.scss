@@ -69,7 +69,7 @@
   transition: background-color 160ms ease;
 }
 .section-nav a span {
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
   font-size: 0.55rem;
   font-weight: 850;
 }
@@ -82,7 +82,7 @@
 .world-cta:focus-visible,
 .world-footer a:focus-visible,
 .world-error button:focus-visible {
-  outline: 3px solid var(--lp-tomato, #9b382f);
+  outline: 3px solid var(--lp-gold, #806121);
   outline-offset: 3px;
 }
 
@@ -126,7 +126,7 @@
   text-transform: uppercase;
 }
 .back-link span {
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
   font-size: 1rem;
 }
 .world-eyebrow {
@@ -134,7 +134,7 @@
   align-items: center;
   gap: 0.65rem;
   margin: 0 0 1rem;
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
   font-size: 0.63rem;
   font-weight: 850;
   letter-spacing: 0.16em;
@@ -197,7 +197,7 @@
     transform 160ms ease;
 }
 .world-cta span {
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
   font-size: 1rem;
 }
 .world-cta:hover {
@@ -233,7 +233,7 @@
 }
 .section-caption span {
   padding: 0 0.4rem;
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
 }
 .bakery-section {
   background: linear-gradient(90deg, transparent 38%, rgb(232 224 204 / 18%) 100%);
@@ -242,7 +242,7 @@
   background: linear-gradient(90deg, rgb(222 231 210 / 18%) 0%, transparent 64%);
 }
 .food-section {
-  background: radial-gradient(ellipse at 81% 63%, rgb(155 56 47 / 7%), transparent 39%);
+  background: radial-gradient(ellipse at 81% 63%, rgb(128 101 46 / 7%), transparent 39%);
 }
 
 .world-status {
@@ -271,12 +271,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.7rem;
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
 }
 .world-error button {
   min-height: 1.7rem;
   padding: 0.2rem 0.6rem;
-  border: 1px solid var(--lp-tomato, #9b382f);
+  border: 1px solid var(--lp-gold, #806121);
   border-radius: 999px;
   background: transparent;
   color: inherit;
@@ -285,7 +285,7 @@
   cursor: pointer;
 }
 .world-error button:hover {
-  background: var(--lp-tomato, #9b382f);
+  background: var(--lp-gold, #806121);
   color: white;
 }
 .webgl-fallback {
@@ -297,7 +297,7 @@
   gap: 0.3rem;
   max-width: min(25rem, calc(100vw - 2rem));
   padding: 0.85rem 1rem;
-  border: 1px solid rgb(155 56 47 / 24%);
+  border: 1px solid rgb(128 101 46 / 24%);
   border-radius: 0.75rem;
   background: var(--lp-ivory, #f5f0e6);
   color: var(--lp-forest, #183d2e);
@@ -331,7 +331,7 @@
   text-decoration: none;
 }
 .world-footer a span {
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
 }
 
 @media (max-width: 760px) {

@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { createCorsOriginPolicy } from './cors-origin-policy';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -29,23 +30,16 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
 
-  // Origines autorisées : localhost en développement, les origines de l'app
-  // mobile (Capacitor / Ionic), et celles listées dans CORS_ORIGIN
-  // (séparées par des virgules) pour la production.
-  const extraOrigins = (process.env.CORS_ORIGIN ?? '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter((origin) => origin.length > 0);
-
+  // Production origins must be explicitly listed in CORS_ORIGIN, separated by commas.
+  const allowCorsOrigin = createCorsOriginPolicy(process.env.CORS_ORIGIN);
   app.enableCors({
-    origin: [
-      /^http:\/\/(localhost|127\.0\.0\.1):\d+$/,
-      'http://localhost',
-      'https://localhost',
-      'capacitor://localhost',
-      'ionic://localhost',
-      ...extraOrigins,
-    ],
+    origin: (
+      origin: string | undefined,
+      callback: (
+        error: Error | null,
+        allowed?: boolean | string | RegExp | Array<string | RegExp>,
+      ) => void,
+    ) => callback(null, allowCorsOrigin(origin)),
   });
 
   const config = new DocumentBuilder()

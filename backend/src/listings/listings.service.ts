@@ -8,6 +8,9 @@ import { Listing } from './listing.interface';
 import { formatPickup } from '../common/pickup-format';
 import { ListingFiltersDto, ListingSort } from './listing-filters.dto';
 
+const FLASH_DEAL_WINDOW_MS = 24 * 60 * 60 * 1000;
+const FLASH_DEAL_LIMIT = 4;
+
 @Injectable()
 export class ListingsService {
   constructor(
@@ -143,6 +146,39 @@ export class ListingsService {
     return listings;
   }
 
+  async findFlashDeals(): Promise<Listing[]> {
+    const now = new Date();
+    const windowEnd = new Date(now.getTime() + FLASH_DEAL_WINDOW_MS);
+    const offers = await this.offersRepository
+      .createQueryBuilder('offer')
+      .innerJoinAndSelect('offer.shop', 'shop')
+      .innerJoin('shop.owner', 'owner')
+      .where('offer.status = :status', { status: OfferStatus.ACTIVE })
+      .andWhere('owner.isActive = true')
+      .andWhere('offer.quantityAvailable > 0')
+      .andWhere('offer.pickupEnd > :now', { now })
+      .andWhere('offer.pickupEnd <= :windowEnd', { windowEnd })
+      .andWhere('offer.pickupStart < offer.pickupEnd')
+      .andWhere('offer.originalPrice > offer.discountedPrice')
+      .orderBy('offer.pickupEnd', 'ASC')
+      .addOrderBy('offer.createdAt', 'DESC')
+      .take(FLASH_DEAL_LIMIT)
+      .getMany();
+
+    return offers
+      .filter((offer) => {
+        const originalPrice = Number(offer.originalPrice);
+        const discountedPrice = Number(offer.discountedPrice);
+        return (
+          Number.isFinite(originalPrice) &&
+          Number.isFinite(discountedPrice) &&
+          originalPrice > discountedPrice &&
+          resolveOfferAvailability(offer, now).isAvailable
+        );
+      })
+      .map((offer) => this.toListing(offer, null, now));
+  }
+
   private async getDistances(
     offers: Offer[],
     lat?: number,
@@ -181,6 +217,7 @@ export class ListingsService {
       price: Number(offer.discountedPrice),
       originalPrice: Number(offer.originalPrice),
       pickupTime: formatPickup(offer.pickupStart, offer.pickupEnd),
+      pickupEnd: offer.pickupEnd.toISOString(),
       location: `${offer.shop.name}, ${offer.shop.address}`,
       shopName: offer.shop.name,
       shopLogoUrl: offer.shop.imageUrl,

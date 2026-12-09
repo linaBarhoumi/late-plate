@@ -28,6 +28,12 @@ export class OfferDetailComponent implements OnInit {
   readonly offer = signal<OfferDetail | null>(null);
   readonly loading = signal(true);
   readonly error = signal(false);
+  private readonly failedImageUrl = signal<string | null>(null);
+  readonly photoUrl = computed(() => {
+    const item = this.offer();
+    const imageUrl = item?.imageUrl?.trim() || item?.shop.imageUrl?.trim() || '';
+    return imageUrl && imageUrl !== this.failedImageUrl() ? imageUrl : null;
+  });
   readonly quantity = signal(1);
   readonly reserving = signal(false);
   readonly confirmingReservation = signal(false);
@@ -102,6 +108,7 @@ export class OfferDetailComponent implements OnInit {
     this.error.set(false);
     this.listingService.getOffer(id).subscribe({
       next: (offer) => {
+        this.failedImageUrl.set(null);
         this.offer.set(offer);
         this.quantity.set(offer.quantityAvailable > 0 ? 1 : 0);
         this.refreshPointsEstimate();
@@ -113,6 +120,11 @@ export class OfferDetailComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  onPhotoError(): void {
+    const imageUrl = this.photoUrl();
+    if (imageUrl) this.failedImageUrl.set(imageUrl);
   }
 
   setQuantity(event: Event, available: number): void {

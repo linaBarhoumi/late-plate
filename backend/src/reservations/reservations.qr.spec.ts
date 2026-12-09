@@ -14,6 +14,10 @@ import { FulfillmentType } from './fulfillment-type.enum';
 import { Reservation } from './reservation.entity';
 import { ReservationStatus } from './reservation-status.enum';
 import { ReservationsService } from './reservations.service';
+import {
+  PICKUP_COMPLETION_AWARD,
+  RescuePointTransaction,
+} from '../rescue-club/rescue-point-transaction.entity';
 
 const TOKEN = 'uHxuVzuXgLpyT0H7Xz3l9bLt5gZrwrzrYBS7Wv3HqYo';
 const client = { id: 'client-1', role: UserRole.CLIENT } as User;
@@ -64,8 +68,13 @@ function createService(
     andWhere: jest.fn().mockReturnThis(),
     execute: jest.fn().mockResolvedValue({ affected: 1 }),
   };
+  const ledgerRepository = {
+    insert: jest.fn().mockResolvedValue({ identifiers: [{ id: 'point-transaction-1' }] }),
+  };
   const manager = {
-    getRepository: jest.fn(() => repository),
+    getRepository: jest.fn((entity: unknown) =>
+      entity === RescuePointTransaction ? ledgerRepository : repository,
+    ),
     createQueryBuilder: jest.fn(() => paymentUpdate),
   };
 
@@ -78,13 +87,25 @@ function createService(
   let transactionQueue = Promise.resolve();
   const dataSource = {
     transaction: jest.fn(async (callback: (transactionManager: any) => unknown) => {
-      if (!serializeTransactions) return callback(manager);
+      const run = async () => {
+        const originalStatus = reservation.status;
+        const originalPickedUpAt = reservation.pickedUpAt;
+        try {
+          return await callback(manager);
+        } catch (error) {
+          // Model the database transaction rollback for these unit tests.
+          reservation.status = originalStatus;
+          reservation.pickedUpAt = originalPickedUpAt;
+          throw error;
+        }
+      };
+      if (!serializeTransactions) return run();
       const previous = transactionQueue;
       let release!: () => void;
       transactionQueue = new Promise<void>((resolve) => (release = resolve));
       await previous;
       try {
-        return await callback(manager);
+        return await run();
       } finally {
         release();
       }
@@ -96,7 +117,7 @@ function createService(
     dataSource as unknown as DataSource,
   );
 
-  return { service, repository, manager, paymentUpdate };
+  return { service, repository, manager, paymentUpdate, ledgerRepository };
 }
 
 describe('ReservationsService pickup QR', () => {
@@ -121,12 +142,13 @@ describe('ReservationsService pickup QR', () => {
   });
 
   it('does not provide a QR for a delivery', async () => {
-    const { service } = createService(
+    const { service, ledgerRepository } = createService(
       makeReservation({ fulfillmentType: FulfillmentType.DELIVERY }),
     );
     await expect(
       service.getPickupQrCode('reservation-1', client),
     ).rejects.toBeInstanceOf(BadRequestException);
+    expect(ledgerRepository.insert).not.toHaveBeenCalled();
   });
 
   it('does not provide a QR before a pickup reservation is confirmed', async () => {
@@ -186,16 +208,17 @@ describe('ReservationsService pickup QR', () => {
       ReservationStatus.CANCELLED,
       ReservationStatus.COMPLETED,
     ]) {
-      const { service } = createService(makeReservation({ status }));
+      const { service, ledgerRepository } = createService(makeReservation({ status }));
       await expect(
         service.validatePickupQrCode({ qrToken: TOKEN }, merchant),
       ).rejects.toBeInstanceOf(ConflictException);
+      expect(ledgerRepository.insert).not.toHaveBeenCalled();
     }
   });
 
   it('completes the pickup atomically and pays only pending cash', async () => {
     const reservation = makeReservation();
-    const { service, repository, paymentUpdate } = createService(reservation);
+    const { service, repository, paymentUpdate, ledgerRepository } = createService(reservation);
 
     const result = await service.validatePickupQrCode(
       { qrToken: TOKEN },
@@ -221,23 +244,46 @@ describe('ReservationsService pickup QR', () => {
       'status = :pending',
       { pending: PaymentStatus.PENDING },
     );
+    expect(ledgerRepository.insert).toHaveBeenCalledTimes(1);
+    expect(ledgerRepository.insert).toHaveBeenCalledWith({
+      user: { id: client.id },
+      reservation: { id: reservation.id },
+      pointsDelta: 10,
+      awardType: PICKUP_COMPLETION_AWARD,
+    });
     expect(result.status).toBe(ReservationStatus.COMPLETED);
     expect(result.pickupCode).toBeNull();
   });
 
   it('rejects the second scan and serializes concurrent scans', async () => {
-    const { service } = createService(makeReservation(), true);
+    const { service, ledgerRepository } = createService(makeReservation(), true);
     const results = await Promise.allSettled([
       service.validatePickupQrCode({ qrToken: TOKEN }, merchant),
       service.validatePickupQrCode({ qrToken: TOKEN }, merchant),
     ]);
 
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(ledgerRepository.insert).toHaveBeenCalledTimes(1);
     const rejected = results.find((result) => result.status === 'rejected');
     expect(rejected?.status).toBe('rejected');
     if (rejected?.status === 'rejected') {
       expect(rejected.reason).toBeInstanceOf(ConflictException);
     }
+  });
+
+  it('rolls back completion and cash settlement when the points ledger insert fails', async () => {
+    const reservation = makeReservation();
+    const { service, paymentUpdate, ledgerRepository } = createService(reservation);
+    const ledgerError = new Error('ledger unavailable');
+    ledgerRepository.insert.mockRejectedValueOnce(ledgerError);
+
+    await expect(
+      service.validatePickupQrCode({ qrToken: TOKEN }, merchant),
+    ).rejects.toBe(ledgerError);
+
+    expect(reservation.status).toBe(ReservationStatus.CONFIRMED);
+    expect(reservation.pickedUpAt).toBeNull();
+    expect(paymentUpdate.execute).not.toHaveBeenCalled();
   });
 
   it('refuses the QR API for non-merchants', async () => {

@@ -21,6 +21,13 @@ export class ListingDto implements Listing {
   @ApiProperty({ example: 'Aujourd’hui 18:00 - 19:00' })
   pickupTime: string;
 
+  @ApiProperty({
+    description: 'End of the offer pickup window and reservation availability',
+    example: '2026-12-04T19:00:00.000Z',
+    format: 'date-time',
+  })
+  pickupEnd: string;
+
   @ApiProperty({ example: 'Boulangerie El Medina, Rue de la Kasbah, Tunis' })
   location: string;
     @ApiProperty({ example: 'Boulangerie El Medina' })
