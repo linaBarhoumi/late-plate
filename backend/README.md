@@ -146,6 +146,10 @@ For Supabase, copy the current connection parameters from the project's **Connec
 
 The checked-in `.env.example` is configured for local development and does not establish the current Supabase Session Pooler settings. Do not copy local connection settings into production.
 
+## Pickup QR codes
+
+Set `LATE_PLATE_WEB_URL` to the public base URL of the Late Plate web app. Pickup QR codes link to `/merchant/reservations` and carry only the opaque, single-use pickup token in the URL fragment. Configure the production URL on the backend deployment; local development can use a local frontend URL.
+
 ## PostgreSQL extension prerequisites
 
 The first migration, `1795300000000-EnableRequiredExtensions`, installs the

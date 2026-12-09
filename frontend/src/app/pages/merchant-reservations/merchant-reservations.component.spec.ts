@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 import { describe, expect, it, vi } from 'vitest';
 import { Observable, of, Subject, throwError } from 'rxjs';
@@ -104,7 +105,10 @@ describe('MerchantReservationsComponent', () => {
     startScanner: (onToken: (token: string) => void, onError: () => void) => Promise<PickupQrScanStartResult> = vi.fn(
       async () => 'started' as const,
     ),
+    fragment: string | null = null,
   ) => {
+    const activatedRoute = { snapshot: { fragment } };
+    const router = { navigate: vi.fn().mockResolvedValue(true), navigateByUrl: vi.fn().mockResolvedValue(true) };
     TestBed.configureTestingModule({
       imports: [MerchantReservationsComponent],
       providers: [
@@ -124,13 +128,15 @@ describe('MerchantReservationsComponent', () => {
             openSettings: vi.fn().mockResolvedValue(undefined),
           },
         },
+        { provide: ActivatedRoute, useValue: activatedRoute },
+        { provide: Router, useValue: router },
       ],
     });
     const fixture = TestBed.createComponent(MerchantReservationsComponent);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    return { fixture, component: fixture.componentInstance, getReservations, updateStatus, validateQr, startScanner };
+    return { fixture, component: fixture.componentInstance, getReservations, updateStatus, validateQr, startScanner, router };
   };
 
   it('loads and displays the backend reservation fields', async () => {
@@ -223,6 +229,7 @@ describe('MerchantReservationsComponent', () => {
       onToken = callback;
       return 'started' as const;
     });
+
     const updated = {
       ...reservations[1],
       status: 'COMPLETED' as const,
@@ -247,6 +254,15 @@ describe('MerchantReservationsComponent', () => {
     expect(component.reservations().find((item) => item.id === updated.id)?.status).toBe('COMPLETED');
     expect(component.reservations().find((item) => item.id === updated.id)?.payment?.status).toBe('paid');
     expect(getList).toHaveBeenCalledTimes(2);
+  });
+
+  it('consumes and validates a pickup token opened from a QR deep link', async () => {
+    const token = 'uHxuVzuXgLpyT0H7Xz3l9bLt5gZrwrzrYBS7Wv3HqYo';
+    const validateQr = vi.fn(() => of(reservations[1]));
+    const { component, router } = await setup(undefined, undefined, validateQr, undefined, token);
+    await vi.waitFor(() => expect(validateQr).toHaveBeenCalledWith(token));
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/merchant/reservations', { replaceUrl: true });
+    expect(component.scanState()).toBe('idle');
   });
 
   it('shows backend invalid, unknown-shop, used-code and delivery errors without retrying automatically', async () => {

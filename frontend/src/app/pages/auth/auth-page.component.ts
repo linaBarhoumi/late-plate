@@ -11,6 +11,7 @@ import {
 } from '../../core/services/native-google-sign-in.service';
 import { environment } from '../../../environments/environment';
 import { Subscription } from 'rxjs';
+import { PENDING_AUTH_REDIRECT_KEY } from '../../core/auth.guard';
 
 @Component({
   selector: 'app-auth-page',
@@ -137,6 +138,12 @@ export class AuthPageComponent implements AfterViewInit, OnDestroy {
   }
 
   private navigateToWorkspace(): void {
+    const pendingRedirect = sessionStorage.getItem(PENDING_AUTH_REDIRECT_KEY);
+    if (pendingRedirect?.startsWith('/') && !pendingRedirect.startsWith('//')) {
+      sessionStorage.removeItem(PENDING_AUTH_REDIRECT_KEY);
+      void this.router.navigateByUrl(pendingRedirect);
+      return;
+    }
     const role = this.auth.user()?.role;
     const path = role === 'admin' ? '/admin' : role === 'merchant' ? '/merchant/dashboard' : role === 'courier' ? '/courier/available' : '/home';
     void this.router.navigate([path]);

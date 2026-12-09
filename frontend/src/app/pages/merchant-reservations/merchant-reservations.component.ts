@@ -6,6 +6,7 @@ import { Reservation, ReservationStatus } from '../../models/reservation.model';
 import { PickupQrScannerService } from '../../core/services/pickup-qr-scanner.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Capacitor } from '@capacitor/core';
+import { ActivatedRoute, Router } from '@angular/router';
 
 type ReservationFilter = 'ALL' | ReservationStatus;
 
@@ -20,6 +21,8 @@ export class MerchantReservationsComponent {
   private readonly merchantService = inject(MerchantService);
   private readonly qrScanner = inject(PickupQrScannerService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   readonly reservations = signal<Reservation[]>([]);
   readonly loading = signal(true);
   readonly loadError = signal('');
@@ -48,6 +51,15 @@ export class MerchantReservationsComponent {
   constructor() {
     this.destroyRef.onDestroy(() => void this.qrScanner.stop());
     this.load();
+    const token = this.route.snapshot.fragment;
+    if (token) {
+      void this.consumePickupToken(token);
+    }
+  }
+
+  private async consumePickupToken(token: string): Promise<void> {
+    const navigated = await this.router.navigateByUrl('/merchant/reservations', { replaceUrl: true });
+    if (navigated) this.validatePickupToken(token);
   }
 
   load(): void {

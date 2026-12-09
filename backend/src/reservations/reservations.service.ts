@@ -4,9 +4,11 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  InternalServerErrorException,
   Optional,
 } from '@nestjs/common';
 
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 
@@ -67,6 +69,41 @@ type CheckoutDetails = {
   delivery: DeliveryInfo | null;
 };
 
+export function buildPickupQrUrl(
+  configuredUrl: string | undefined,
+  token: string,
+): string {
+  if (!configuredUrl) {
+    throw new InternalServerErrorException(
+      'LATE_PLATE_WEB_URL must be configured to generate pickup QR codes',
+    );
+  }
+
+  let appUrl: URL;
+  try {
+    appUrl = new URL(configuredUrl);
+  } catch {
+    throw new InternalServerErrorException(
+      'LATE_PLATE_WEB_URL must be a valid absolute URL',
+    );
+  }
+  if (appUrl.protocol !== 'http:' && appUrl.protocol !== 'https:') {
+    throw new InternalServerErrorException(
+      'LATE_PLATE_WEB_URL must use HTTP or HTTPS',
+    );
+  }
+  if (appUrl.username || appUrl.password) {
+    throw new InternalServerErrorException(
+      'LATE_PLATE_WEB_URL must not contain credentials',
+    );
+  }
+
+  appUrl.pathname = '/merchant/reservations';
+  appUrl.search = '';
+  appUrl.hash = token;
+  return appUrl.toString();
+}
+
 @Injectable()
 export class ReservationsService {
   constructor(
@@ -75,6 +112,7 @@ export class ReservationsService {
 
     private readonly dataSource: DataSource,
     @Optional() private readonly events?: EventEmitter2,
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
   // 1. Créer une réservation
@@ -344,9 +382,13 @@ export class ReservationsService {
       throw new ConflictException('Le QR code de cette réservation n’est plus disponible');
     }
 
+    const qrUrl = buildPickupQrUrl(
+      this.config?.get<string>('LATE_PLATE_WEB_URL'),
+      reservation.pickupCode,
+    );
     return {
       reservationId: reservation.id,
-      qrCodeDataUrl: await QRCode.toDataURL(reservation.pickupCode, {
+      qrCodeDataUrl: await QRCode.toDataURL(qrUrl, {
         errorCorrectionLevel: 'M',
         type: 'image/png',
       }),
