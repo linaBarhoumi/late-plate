@@ -1,10 +1,11 @@
 import type { Routes } from '@angular/router';
 
 import { TabsPage } from './tabs.page';
+import { roleGuard } from '../core/auth.guard';
 
 export const routes: Routes = [
   {
-    path: 'tabs',
+    path: '',
     component: TabsPage,
     children: [
       {
@@ -20,15 +21,15 @@ export const routes: Routes = [
         loadComponent: () => import('../tab3/tab3.page').then((m) => m.Tab3Page),
       },
       {
+        path: 'impact',
+        canActivate: [roleGuard(['client'])],
+        loadComponent: () => import('../pages/impact/impact.component').then((m) => m.ImpactComponent),
+      },
+      {
         path: '',
-        redirectTo: '/tabs/tab1',
+        redirectTo: 'tab1',
         pathMatch: 'full',
       },
     ],
-  },
-  {
-    path: '',
-    redirectTo: '/tabs/tab1',
-    pathMatch: 'full',
   },
 ];

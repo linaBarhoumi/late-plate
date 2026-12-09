@@ -11,6 +11,6 @@ import { OffersExpiryService } from './offers-expiry.service';
   imports: [TypeOrmModule.forFeature([Offer, Shop, Reservation])],
   controllers: [OffersController],
   providers: [OffersService, OffersExpiryService],
-  exports: [TypeOrmModule],
+  exports: [TypeOrmModule, OffersService],
 })
 export class OffersModule {}

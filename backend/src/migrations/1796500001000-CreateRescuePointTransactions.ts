@@ -1,9 +1,9 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class CreateRescuePointTransactions1796500000000
+export class CreateRescuePointTransactions1796500001000
   implements MigrationInterface
 {
-  name = 'CreateRescuePointTransactions1796500000000';
+  name = 'CreateRescuePointTransactions1796500001000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`

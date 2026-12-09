@@ -251,7 +251,7 @@ describe('ReservationsService stock handling', () => {
         payments: [
           {
             reservation: { id: 'reservation-id' },
-            method: PaymentMethod.CARD,
+            method: PaymentMethod.CASH,
             status: PaymentStatus.PENDING,
             amount: '7.000',
             paidAt: null,
@@ -273,7 +273,7 @@ describe('ReservationsService stock handling', () => {
           quantity: 2,
           fulfillmentType: FulfillmentType.DELIVERY,
           deliveryAddress: '12 rue de Tunis',
-          paymentMethod: PaymentMethod.CARD,
+          paymentMethod: PaymentMethod.CASH,
         },
         clientUser,
       );
@@ -291,7 +291,7 @@ describe('ReservationsService stock handling', () => {
       );
       expect(paymentsRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({
-          method: PaymentMethod.CARD,
+          method: PaymentMethod.CASH,
           amount: '7.000',
           status: PaymentStatus.PENDING,
         }),

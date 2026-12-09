@@ -21,6 +21,8 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ChatbotModule } from './chatbot/chatbot.module';
 import { RescueClubModule } from './rescue-club/rescue-club.module';
+import { PointsModule } from './points/points.module';
+import { ImpactModule } from './impact/impact.module';
 
 @Module({
   imports: [
@@ -59,6 +61,8 @@ import { RescueClubModule } from './rescue-club/rescue-club.module';
     NotificationsModule,
     ChatbotModule,
     RescueClubModule,
+    PointsModule,
+    ImpactModule,
   ],
   controllers: [AppController],
   providers: [

@@ -22,6 +22,10 @@
         <span class="role-badge">{{ profile.role | titlecase }}</span>
       </section>
 
+      @if (profile.role === 'client' && pointsSummary(); as loyalty) {
+        <a class="loyalty-summary" routerLink="/impact"><span><strong>{{ loyalty.balance }}</strong><small>points · {{ loyalty.level }}</small></span><span class="loyalty-cta">Your impact and rewards <b aria-hidden="true">→</b></span></a>
+      }
+
       <div class="account-sections">
         <section class="profile-section personal-section" aria-labelledby="personal-title">
           <div class="section-heading">

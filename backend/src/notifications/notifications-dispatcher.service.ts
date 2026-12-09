@@ -119,6 +119,18 @@ export class NotificationsDispatcher {
     return rows.length;
   }
 
+  async notifyPointsEarned(userId: string, points: number): Promise<number> {
+    const rows: CreatedNotificationForPush[] = await this.dataSource.query(
+      `INSERT INTO notifications (user_id, type, title, body)
+       SELECT u.id, $3, 'Points gagnés', $4
+       FROM users u WHERE u.id = $1 AND u.role = $2 AND u.is_active = true AND u.notifications_enabled = true
+       RETURNING id, user_id, type, title, body, offer_id, shop_id`,
+      [userId, UserRole.CLIENT, NotificationType.POINTS_EARNED, `Vous avez gagné ${points} points.`],
+    );
+    await this.deliverPushBestEffort(rows);
+    return rows.length;
+  }
+
   private async deliverPushBestEffort(
     notifications: CreatedNotificationForPush[],
   ): Promise<void> {

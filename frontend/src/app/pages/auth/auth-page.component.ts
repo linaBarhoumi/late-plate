@@ -98,7 +98,7 @@ export class AuthPageComponent implements AfterViewInit, OnDestroy {
       next: () => {
         if (this.destroyed) return;
         this.submitting.set(false);
-        void this.router.navigate(['/home']);
+        this.navigateToWorkspace();
       },
       error: (error: unknown) => {
         if (!this.destroyed) this.handleGoogleError(error);
@@ -130,10 +130,16 @@ export class AuthPageComponent implements AfterViewInit, OnDestroy {
     this.auth.login({ email: this.email().trim(), password: this.password() }).subscribe({
       next: () => {
         this.submitting.set(false);
-        void this.router.navigate(['/home']);
+        this.navigateToWorkspace();
       },
       error: (error: unknown) => this.handleError(error),
     });
+  }
+
+  private navigateToWorkspace(): void {
+    const role = this.auth.user()?.role;
+    const path = role === 'admin' ? '/admin' : role === 'merchant' ? '/merchant/dashboard' : role === 'courier' ? '/courier/available' : '/home';
+    void this.router.navigate([path]);
   }
 
   private handleError(error: unknown): void {

@@ -125,15 +125,13 @@ describe('OfferDetailComponent reservation flow', () => {
     });
   });
 
-  it('discloses that card is unavailable and rejects attempts to select it', () => {
+  it('offers cash only as the available payment method', () => {
     fixture.detectChanges();
     component.setPaymentMethod('card');
     fixture.detectChanges();
     expect(component.paymentMethod()).toBe('cash');
-    const card = fixture.nativeElement.querySelector('input[name="payment"][value="card"]') as HTMLInputElement;
-    expect(card.disabled).toBe(true);
-    expect(fixture.nativeElement.textContent).toContain('Online card payment is not available yet');
-    expect(fixture.nativeElement.textContent).toContain('online payment will be available later');
+    expect(fixture.nativeElement.querySelector('input[name="payment"][value="card"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Payment: cash when you collect your basket');
   });
 
   it('requires a delivery address and rejects addresses longer than 255 characters', () => {

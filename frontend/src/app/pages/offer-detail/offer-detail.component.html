@@ -80,21 +80,31 @@
           @if (deliveryAddressError(); as addressError) { <p class="booking-error" role="alert">{{ addressError }}</p> }
         }
 
-        <fieldset class="choice-group payment-group" [disabled]="reserving() || confirmingReservation()">
-          <legend>Payment method</legend>
-          <label><input type="radio" name="payment" value="cash" [checked]="paymentMethod() === 'cash'" (change)="setPaymentMethod('cash')"><span class="choice-indicator" aria-hidden="true"></span>Cash</label>
-          <label class="choice-disabled"><input type="radio" name="payment" value="card" disabled [checked]="paymentMethod() === 'card'" (change)="setPaymentMethod('card')"><span class="choice-indicator" aria-hidden="true"></span>Card <small>Coming later</small></label>
-        </fieldset>
-        <p class="booking-hint payment-hint">Online card payment is not available yet. Cash is currently the available payment method; online payment will be available later.</p>
+        <p class="booking-hint payment-hint">Payment: cash when you collect your basket.</p>
+
+        @if (redemption(); as reward) {
+          @if (reward.redeemablePoints > 0) {
+            <label class="points-redemption">
+              <input type="checkbox" [checked]="redeemPoints()" [disabled]="reserving() || confirmingReservation()" (change)="setRedeemPoints($any($event.target).checked)">
+              <span>Use {{ reward.redeemablePoints }} points for {{ reward.maxDiscountTnd | currency: 'TND' : 'symbol' }} off</span>
+            </label>
+          } @else if (reward.balance < reward.pointsPerRedemption) {
+            <p class="booking-hint">You need {{ reward.pointsPerRedemption }} points to use a loyalty reward. Your balance: {{ reward.balance }}.</p>
+          }
+        }
 
         <div class="order-summary" aria-label="Order summary">
           <p><span>Offer price × quantity</span><strong>{{ (reservationSuccess()?.unitPrice ?? item.price) | currency: 'TND' : 'symbol' : '1.0-3' }} × {{ reservationSuccess()?.quantity ?? quantity() }}</strong></p>
           <p><span>Basket total</span><strong>{{ (reservationSuccess()?.totalPrice ?? basketTotal()) | currency: 'TND' : 'symbol' : '1.0-3' }}</strong></p>
+          @if ((reservationSuccess()?.loyaltyDiscountTnd ?? loyaltyDiscount()) > 0) {
+            <p><span>Loyalty points discount</span><strong>−{{ (reservationSuccess()?.loyaltyDiscountTnd ?? loyaltyDiscount()) | currency: 'TND' : 'symbol' : '1.0-3' }}</strong></p>
+          }
           @if ((reservationSuccess()?.fulfillmentType ?? fulfillmentType()) === 'delivery') {
             <p><span>Delivery fee</span><strong>@if (reservationSuccess(); as completed) { {{ (completed.delivery?.fee ?? completed.deliveryFee) | currency: 'TND' : 'symbol' : '1.0-3' }} } @else { Calculated at booking }</strong></p>
           }
-          <p class="summary-total"><span>Total amount to pay</span><strong>@if (reservationSuccess(); as completed) { {{ (completed.payment?.amount ?? completed.amountToPay) | currency: 'TND' : 'symbol' : '1.0-3' }} } @else if (fulfillmentType() === 'pickup') { {{ basketTotal() | currency: 'TND' : 'symbol' : '1.0-3' }} } @else { Confirmed by server at booking }</strong></p>
+          <p class="summary-total"><span>Total amount to pay</span><strong>@if (reservationSuccess(); as completed) { {{ (completed.payment?.amount ?? completed.amountToPay) | currency: 'TND' : 'symbol' : '1.0-3' }} } @else if (fulfillmentType() === 'pickup') { {{ estimatedPayable() | currency: 'TND' : 'symbol' : '1.0-3' }} } @else { Confirmed by server at booking }</strong></p>
         </div>
+        @if (isClient() && pointsEstimate() !== null) { <p class="booking-hint">Earn about <strong>{{ pointsEstimate() }}</strong> points after completing this reservation. Estimate only.</p> }
 
         @if (!item.isAvailable || item.quantityAvailable <= 0) {
           <button class="reserve-button" type="button" disabled>{{ availabilityLabel() }}</button>

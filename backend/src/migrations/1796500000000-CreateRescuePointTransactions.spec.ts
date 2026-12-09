@@ -1,10 +1,10 @@
 import { QueryRunner } from 'typeorm';
-import { CreateRescuePointTransactions1796500000000 } from './1796500000000-CreateRescuePointTransactions';
+import { CreateRescuePointTransactions1796500001000 } from './1796500001000-CreateRescuePointTransactions';
 
-describe('CreateRescuePointTransactions1796500000000 migration', () => {
+describe('CreateRescuePointTransactions1796500001000 migration', () => {
   it('creates the ledger with owner/reservation FKs and a unique award per reservation', async () => {
     const query = jest.fn().mockResolvedValue(undefined);
-    const migration = new CreateRescuePointTransactions1796500000000();
+    const migration = new CreateRescuePointTransactions1796500001000();
 
     await migration.up({ query } as unknown as QueryRunner);
 

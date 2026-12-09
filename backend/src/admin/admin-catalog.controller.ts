@@ -1,4 +1,4 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Header, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -16,6 +16,7 @@ export class AdminCatalogController {
   constructor(private readonly catalogService: AdminCatalogService) {}
 
   @Get('shops')
+  @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Lister les commerces (admin)' })
   listShops(@Query() dto: ListAdminShopsDto) {
     return this.catalogService.listShops(dto);

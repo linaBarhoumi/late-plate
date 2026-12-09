@@ -4,6 +4,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
@@ -44,6 +45,9 @@ import {
 } from '../rescue-club/rescue-point-transaction.entity';
 
 const RESCUE_POINTS_PER_PICKUP = 10;
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { RESERVATION_CANCELLED, RESERVATION_COMPLETED } from '../points/points-events';
+import { LOYALTY_CONFIG } from '../impact/loyalty-impact.config';
 
 type PaymentInfo = {
   method: PaymentMethod;
@@ -70,6 +74,7 @@ export class ReservationsService {
     private readonly reservationsRepository: Repository<Reservation>,
 
     private readonly dataSource: DataSource,
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
 
   // 1. Créer une réservation
@@ -81,7 +86,10 @@ export class ReservationsService {
     }
 
     const fulfillmentType = dto.fulfillmentType ?? FulfillmentType.PICKUP;
-    const paymentMethod = dto.paymentMethod ?? PaymentMethod.CASH;
+    if (dto.paymentMethod && dto.paymentMethod !== PaymentMethod.CASH) {
+      throw new BadRequestException('Le paiement par carte n’est pas disponible');
+    }
+    const paymentMethod = PaymentMethod.CASH;
     const isDelivery = fulfillmentType === FulfillmentType.DELIVERY;
     const deliveryAddress = dto.deliveryAddress?.trim();
 
@@ -148,7 +156,26 @@ export class ReservationsService {
         const unitPrice = Number(offer.discountedPrice);
         const totalPrice = unitPrice * dto.quantity;
         const deliveryFee = isDelivery ? getDeliveryFee() : 0;
-        const amountToPay = totalPrice + deliveryFee;
+        let loyaltyDiscountTnd = 0;
+        let pointsToRedeem = 0;
+        if (dto.redeemPoints) {
+          await manager.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [user.id]);
+          const [balanceRow] = await manager.query(
+            'SELECT COALESCE(SUM(points), 0)::int AS balance FROM points_transactions WHERE user_id = $1',
+            [user.id],
+          );
+          const balance = Math.max(0, Number(balanceRow?.balance ?? 0));
+          const availableRedemptions = Math.floor(balance / LOYALTY_CONFIG.redemptionPoints);
+          const basketRedemptions = Math.floor(totalPrice / LOYALTY_CONFIG.redemptionDiscountTnd);
+          pointsToRedeem = Math.min(availableRedemptions, basketRedemptions) * LOYALTY_CONFIG.redemptionPoints;
+          if (pointsToRedeem <= 0) {
+            throw new BadRequestException(
+              `Il faut au moins ${LOYALTY_CONFIG.redemptionPoints} points et un panier d'au moins ${LOYALTY_CONFIG.redemptionDiscountTnd} TND pour utiliser la récompense.`,
+            );
+          }
+          loyaltyDiscountTnd = (pointsToRedeem / LOYALTY_CONFIG.redemptionPoints) * LOYALTY_CONFIG.redemptionDiscountTnd;
+        }
+        const amountToPay = Math.max(0, totalPrice + deliveryFee - loyaltyDiscountTnd);
 
         const reservation = reservationsRepository.create({
           user: { id: user.id },
@@ -172,6 +199,14 @@ export class ReservationsService {
         const savedReservation =
           await reservationsRepository.save(reservation);
 
+        if (pointsToRedeem > 0) {
+          await manager.query(
+            `INSERT INTO points_transactions (user_id, reservation_id, type, points, reason)
+             VALUES ($1, $2, 'redeem', $3, 'redemption-500-points-for-2-tnd')`,
+            [user.id, savedReservation.id, -pointsToRedeem],
+          );
+        }
+
         // Livraison demandée : une ligne en attente d'un livreur
         if (isDelivery) {
           await deliveriesRepository.save(
@@ -190,7 +225,8 @@ export class ReservationsService {
             reservation: { id: savedReservation.id },
             method: paymentMethod,
             amount: amountToPay.toFixed(3),
-            status: PaymentStatus.PENDING,
+            status: amountToPay === 0 ? PaymentStatus.PAID : PaymentStatus.PENDING,
+            paidAt: amountToPay === 0 ? new Date() : null,
           }),
         );
 
@@ -198,6 +234,7 @@ export class ReservationsService {
           reservationId: savedReservation.id,
           deliveryFee,
           amountToPay: Number(amountToPay.toFixed(3)),
+          loyaltyDiscountTnd,
         };
       },
     );
@@ -210,6 +247,7 @@ export class ReservationsService {
       paymentMethod,
       deliveryFee: checkout.deliveryFee,
       amountToPay: checkout.amountToPay,
+      loyaltyDiscountTnd: checkout.loyaltyDiscountTnd,
     };
   }
 
@@ -386,6 +424,8 @@ export class ReservationsService {
       return reservation.id;
     });
 
+    this.events?.emit(RESERVATION_COMPLETED, { reservationId });
+
     return this.findOne(reservationId, user);
   }
 
@@ -520,6 +560,9 @@ export class ReservationsService {
       },
     );
 
+    if (dto.status === ReservationStatus.CANCELLED) this.events?.emit(RESERVATION_CANCELLED, { reservationId });
+    if (dto.status === ReservationStatus.COMPLETED) this.events?.emit(RESERVATION_COMPLETED, { reservationId });
+
     // Relire après la fin de la transaction
     return this.findOne(reservationId, user);
   }
@@ -603,6 +646,7 @@ export class ReservationsService {
 
       await cancelDeliveryAndPayment(manager, [reservation.id]);
     });
+    this.events?.emit(RESERVATION_CANCELLED, { reservationId: id });
   }
 
   // 6. Vérifier les droits d'accès

@@ -9,6 +9,7 @@ export interface CreateReservationRequest {
   quantity: number;
   fulfillmentType: 'pickup' | 'delivery';
   paymentMethod: 'cash' | 'card';
+  redeemPoints?: boolean;
   deliveryAddress?: string;
 }
 
@@ -16,6 +17,7 @@ export interface CreateReservationResponse extends Reservation {
   paymentMethod: 'cash' | 'card';
   deliveryFee: number;
   amountToPay: number;
+  loyaltyDiscountTnd?: number;
 }
 
 export interface PickupQrCodeResponse {

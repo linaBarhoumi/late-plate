@@ -16,6 +16,9 @@ import { User } from '../users/user.entity';
 import { DeliveryDto } from './delivery.dto';
 import { DeliveryStatus } from './delivery-status.enum';
 import { Delivery } from './delivery.entity';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Optional } from '@nestjs/common';
+import { RESERVATION_COMPLETED } from '../points/points-events';
 
 @Injectable()
 export class DeliveriesService {
@@ -25,6 +28,7 @@ export class DeliveriesService {
     @InjectRepository(Payment)
     private readonly paymentsRepository: Repository<Payment>,
     private readonly dataSource: DataSource,
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
 
   // Livraisons à prendre : demandées, et le marchand a confirmé la réservation
@@ -133,7 +137,7 @@ export class DeliveriesService {
 
   // Remise au client : livraison, réservation et paiement changent ensemble
   async deliver(id: string, courier: User): Promise<DeliveryDto> {
-    await this.dataSource.transaction(async (manager) => {
+    const reservationId = await this.dataSource.transaction(async (manager) => {
       const deliveriesRepository = manager.getRepository(Delivery);
       const reservationsRepository = manager.getRepository(Reservation);
       const paymentsRepository = manager.getRepository(Payment);
@@ -193,7 +197,10 @@ export class DeliveriesService {
         payment.paidAt = new Date();
         await paymentsRepository.save(payment);
       }
+      return reservation.id;
     });
+
+    this.events?.emit(RESERVATION_COMPLETED, { reservationId });
 
     return this.findOneForCourier(id);
   }

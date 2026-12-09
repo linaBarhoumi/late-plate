@@ -29,7 +29,7 @@ describe('NavbarComponent', () => {
     user.set({ fullName: 'Client User', role: 'client' });
     fixture.detectChanges();
     const links = Array.from(fixture.nativeElement.querySelectorAll('nav a') as NodeListOf<HTMLAnchorElement>).map((link) => link.textContent?.trim());
-    expect(links).toEqual(['Home', 'Explore', 'Favorites', 'My Reservations', 'Help assistant', 'Profile']);
+    expect(links).toEqual(['Home', 'Explore', 'Favorites', 'My Reservations', 'My Impact', 'Help assistant', 'Profile']);
   });
 
   it('shows merchant links without client-only navigation', () => {
@@ -46,9 +46,9 @@ describe('NavbarComponent', () => {
     const links = Array.from(fixture.nativeElement.querySelectorAll('nav a') as NodeListOf<HTMLAnchorElement>).map((link) => link.textContent?.trim());
     expect(links).toContain('Profile');
     expect(links).toContain('Help assistant');
-    expect(links).toContain('Favorites');
+    expect(links).toEqual(['Dashboard', 'Users', 'Shops', 'Offers', 'Reservations', 'Help assistant', 'Profile']);
+    expect(links).not.toContain('Favorites');
     expect(links).not.toContain('My Reservations');
-    expect(links).not.toContain('Dashboard');
   });
 
   it('shows dedicated courier navigation without client or merchant links', () => {

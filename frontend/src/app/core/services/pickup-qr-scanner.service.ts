@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, InjectionToken, inject } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
 import type { PluginListenerHandle } from '@capacitor/core';
 import {
   BarcodeFormat,
@@ -27,12 +28,19 @@ export class PickupQrScannerService {
   private active = false;
   private handlingBarcode = false;
   private generation = 0;
+  private webVideo?: HTMLVideoElement;
 
   async start(onToken: (token: string) => void, onError: () => void): Promise<PickupQrScanStartResult> {
     if (this.starting || this.active) return 'busy';
     const generation = ++this.generation;
     this.starting = true;
     try {
+      // ML Kit is native in the installed app. In browsers the plugin uses
+      // BarcodeDetector, which needs a polyfill in browsers without that API.
+      const isWeb = Capacitor.getPlatform() === 'web';
+      if (isWeb) {
+        await import('barcode-detector/polyfill');
+      }
       const { supported } = await this.scanner.isSupported();
       if (generation !== this.generation) return 'cancelled';
       if (!supported) return 'unsupported';
@@ -68,9 +76,14 @@ export class PickupQrScannerService {
         await this.stop();
         return 'cancelled';
       }
+      const videoElement = isWeb ? this.createWebVideoElement() : undefined;
       this.document.body.classList.add('barcode-scanner-active');
       this.active = true;
-      await this.scanner.startScan({ formats: [BarcodeFormat.QrCode], lensFacing: LensFacing.Back });
+      await this.scanner.startScan({
+        formats: [BarcodeFormat.QrCode],
+        lensFacing: LensFacing.Back,
+        ...(videoElement ? { videoElement } : {}),
+      });
       if (generation !== this.generation) {
         await this.stop();
         return 'cancelled';
@@ -104,10 +117,28 @@ export class PickupQrScannerService {
         // The plugin may already have stopped after a scan or camera error.
       }
     }
+    if (this.webVideo) {
+      this.webVideo.pause();
+      this.webVideo.srcObject = null;
+      this.webVideo.remove();
+      this.webVideo = undefined;
+    }
     this.handlingBarcode = false;
   }
 
   openSettings(): Promise<void> {
     return this.scanner.openSettings();
+  }
+
+  private createWebVideoElement(): HTMLVideoElement {
+    const video = this.document.createElement('video');
+    video.className = 'barcode-scanner-web-video';
+    video.autoplay = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute('aria-hidden', 'true');
+    this.document.body.appendChild(video);
+    this.webVideo = video;
+    return video;
   }
 }

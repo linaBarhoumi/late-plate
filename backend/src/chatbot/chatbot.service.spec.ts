@@ -7,6 +7,8 @@ import { UserRole } from '../users/user-role.enum';
 import { User } from '../users/user.entity';
 import { ReservationsService } from '../reservations/reservations.service';
 import { ShopsService } from '../shops/shops.service';
+import { FavoritesService } from '../favorites/favorites.service';
+import { AdminService } from '../admin/admin.service';
 
 describe('ChatbotService', () => {
   const values: Record<string, string> = {
@@ -15,7 +17,9 @@ describe('ChatbotService', () => {
   const knowledge = { retrieve: jest.fn() };
   const listings = { findAll: jest.fn() };
   const reservations = { findAll: jest.fn() };
-  const shops = { findCreatedBetween: jest.fn() };
+  const shops = { findCreatedBetween: jest.fn(), searchForChatbot: jest.fn() };
+  const favorites = { findAll: jest.fn() };
+  const admin = { getPlatformCounts: jest.fn() };
   const client = { id: 'client-one', role: UserRole.CLIENT } as User;
   let service: ChatbotService;
   let fetchMock: jest.SpyInstance;
@@ -26,18 +30,26 @@ describe('ChatbotService', () => {
   const answer = (content = 'Réponse fondée sur les données.') => ({
     choices: [{ message: { content } }],
   });
+  const completion = (message: Record<string, unknown>) => new Response(JSON.stringify({ choices: [{ message }] }), { status: 200 });
 
   beforeEach(() => {
     knowledge.retrieve.mockReset();
     listings.findAll.mockReset();
     reservations.findAll.mockReset();
     shops.findCreatedBetween.mockReset();
+    shops.searchForChatbot.mockReset();
+    favorites.findAll.mockReset();
+    admin.getPlatformCounts.mockReset();
     service = new ChatbotService(
       { get: (key: string) => values[key] } as unknown as ConfigService,
       knowledge as unknown as ChatbotKnowledgeService,
       listings as unknown as ListingsService,
       reservations as unknown as ReservationsService,
       shops as unknown as ShopsService,
+      favorites as unknown as FavoritesService,
+      undefined,
+      undefined,
+      admin as unknown as AdminService,
     );
     fetchMock = jest.spyOn(globalThis, 'fetch');
   });
@@ -198,6 +210,71 @@ describe('ChatbotService', () => {
 
     expect(loggerWarn).toHaveBeenCalledWith(expect.stringContaining('error=Error'));
     expect(loggerWarn.mock.calls.join(' ')).not.toContain('supersecretcredential');
+  });
+
+
+  it('allows platform statistics only for the authenticated admin role', async () => {
+    admin.getPlatformCounts.mockResolvedValue({ usersByRole: { client: 4 }, shops: 2, activeOffers: 3, reservationsByStatus: {} });
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(toolCall('platform_stats')), { status: 200 })).mockResolvedValueOnce(completion({ role: 'assistant', content: 'Stats.' }));
+    await service.ask('Stats?', client);
+    const clientMessages = JSON.parse(fetchMock.mock.calls[1][1].body).messages;
+    const clientResult = JSON.parse(clientMessages.find((message: { role: string }) => message.role === 'tool').content);
+    expect(clientResult).toEqual({ error: 'not allowed' });
+    expect(admin.getPlatformCounts).not.toHaveBeenCalled();
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(toolCall('platform_stats')), { status: 200 })).mockResolvedValueOnce(completion({ role: 'assistant', content: 'Stats.' }));
+    await service.ask('Stats?', { id: 'admin-1', role: UserRole.ADMIN } as User);
+    expect(admin.getPlatformCounts).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns only authenticated client favorites as limited safe fields', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(toolCall('my_favorites')), { status: 200 })).mockResolvedValueOnce(completion({ role: 'assistant', content: 'Favorites.' }));
+    favorites.findAll.mockResolvedValue(Array.from({ length: 11 }, (_, index) => ({ id: `private-${index}`, title: `Offer ${index}`, shopName: `Shop ${index}`, price: 5, pickupTime: '18:00', isAvailable: true, email: 'private@example.com' })));
+    await service.ask('My favorites', client);
+    expect(favorites.findAll).toHaveBeenCalledWith(client);
+    const messages = JSON.parse(fetchMock.mock.calls[1][1].body).messages;
+    const result = JSON.parse(messages.find((message: { role: string }) => message.role === 'tool').content);
+    expect(result.items).toHaveLength(8);
+    expect(JSON.stringify(result)).not.toContain('private@example.com');
+    expect(JSON.stringify(result)).not.toContain('private-');
+  });
+
+  it('searches public shops and limits safe fields', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(toolCall('search_shops', { query: 'Dar' })), { status: 200 })).mockResolvedValueOnce(completion({ role: 'assistant', content: 'Shops.' }));
+    shops.searchForChatbot.mockResolvedValue(Array.from({ length: 10 }, (_, index) => ({ name: `Dar ${index}`, category: 'bakery', address: 'Tunis', description: 'Bread', availableOffers: 1, email: 'private@example.com', ownerId: 'private-id' })));
+    await service.ask('Shops in Dar', client);
+    expect(shops.searchForChatbot).toHaveBeenCalledWith('Dar', undefined);
+    const messages = JSON.parse(fetchMock.mock.calls[1][1].body).messages;
+    const result = JSON.parse(messages.find((message: { role: string }) => message.role === 'tool').content);
+    expect(result.items).toHaveLength(8);
+    expect(JSON.stringify(result)).not.toContain('private@example.com');
+    expect(JSON.stringify(result)).not.toContain('private-id');
+  });
+
+  it('searches offers at a named shop without exposing unrelated fields', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(toolCall('shop_offers', { query: 'Dar' })), { status: 200 })).mockResolvedValueOnce(completion({ role: 'assistant', content: 'Offers.' }));
+    listings.findAll.mockResolvedValue(Array.from({ length: 10 }, (_, index) => ({ title: `Offer ${index}`, shopName: 'Dar', price: 4, pickupTime: '18:00', quantityAvailable: 1, email: 'private@example.com' })));
+    await service.ask('Offers at Dar', client);
+    expect(listings.findAll).toHaveBeenCalledWith(undefined, undefined, { search: 'Dar' }, 100);
+    const messages = JSON.parse(fetchMock.mock.calls[1][1].body).messages;
+    const result = JSON.parse(messages.find((message: { role: string }) => message.role === 'tool').content);
+    expect(result.items).toHaveLength(8);
+    expect(Object.keys(result.items[0]).sort()).toEqual(['pickupTime', 'priceTnd', 'quantity', 'title']);
+  });
+
+  it('does not pass favorites service errors to the model', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(toolCall('my_favorites')), { status: 200 })).mockResolvedValueOnce(completion({ role: 'assistant', content: 'Unavailable.' }));
+    favorites.findAll.mockRejectedValue(new Error('private@example.com internal failure'));
+    await service.ask('Favorites?', client);
+    const messages = JSON.parse(fetchMock.mock.calls[1][1].body).messages;
+    const result = JSON.parse(messages.find((message: { role: string }) => message.role === 'tool').content);
+    expect(JSON.stringify(result)).not.toContain('private@example.com');
+    expect(JSON.stringify(result)).not.toContain('internal failure');
+  });
+
+  it('strips Markdown from final answers', async () => {
+    fetchMock.mockResolvedValueOnce(completion({ role: 'assistant', content: '**Bonjour** | # titre __important__ `texte`' }));
+    await expect(service.ask('Question', client)).resolves.toEqual({ answer: 'Bonjour titre important texte' });
   });
 
 });

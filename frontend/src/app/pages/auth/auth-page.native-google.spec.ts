@@ -15,13 +15,13 @@ import { AuthPageComponent } from './auth-page.component';
 describe('AuthPageComponent native Google sign-in', () => {
   let fixture: ComponentFixture<AuthPageComponent>;
   let router: Router;
-  let auth: { signInWithGoogle: ReturnType<typeof vi.fn> };
+  let auth: { signInWithGoogle: ReturnType<typeof vi.fn>; user: () => { role: 'client' } };
   let nativeGoogle: { signIn: ReturnType<typeof vi.fn> };
   let renderWebButton: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('android');
-    auth = { signInWithGoogle: vi.fn().mockReturnValue(of({})) };
+    auth = { signInWithGoogle: vi.fn().mockReturnValue(of({})), user: () => ({ role: 'client' }) };
     nativeGoogle = { signIn: vi.fn().mockResolvedValue('native-id-token') };
     renderWebButton = vi.fn();
 
