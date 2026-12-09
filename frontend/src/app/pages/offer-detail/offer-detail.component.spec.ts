@@ -94,6 +94,20 @@ describe('OfferDetailComponent reservation flow', () => {
     expect(createReservation).not.toHaveBeenCalled();
   });
 
+  it('shows the designed fallback when the offer image fails to load', () => {
+    const offerWithImage = { ...offer, imageUrl: 'https://example.invalid/offer.jpg' };
+    getOffer.mockReturnValueOnce(of(offerWithImage));
+    fixture.detectChanges();
+
+    const image = fixture.nativeElement.querySelector('.offer-photo-image') as HTMLImageElement;
+    expect(image).not.toBeNull();
+    image.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.offer-photo-image')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.photo-fallback')).not.toBeNull();
+  });
+
   it('confirms and sends the selected quantity, then refreshes offer availability', async () => {
     component.quantity.set(2);
     await Promise.all([component.reserve(), component.reserve()]);

@@ -64,22 +64,17 @@
         <p>Real offers with a pickup window closing in the next 24 hours.</p>
       </header>
 
-      @if (loading()) {
+      @if (flashLoading()) {
         <div class="flash-deals__grid flash-deals__grid--skeleton" aria-hidden="true">
           @for (item of [1, 2, 3, 4]; track item) {
             <div class="flash-skeleton"><span></span><i></i><i></i><b></b></div>
           }
         </div>
         <p class="sr-only" role="status">Checking for discounted offers with active pickup windows…</p>
-      } @else if (error()) {
-        <div class="flash-deals__state" role="alert">
-          <p>We couldn’t check the deals just now.</p>
-          <button type="button" (click)="load()">Try again</button>
-        </div>
       } @else if (flashRefreshError()) {
         <div class="flash-deals__state" role="alert">
           <p>{{ flashRefreshError() }}</p>
-          <button type="button" [disabled]="flashRefreshing()" (click)="load(true)">{{ flashRefreshing() ? 'Checking' : 'Retry' }}</button>
+          <button type="button" [disabled]="flashRefreshing()" (click)="loadFlashDeals(true)">{{ flashRefreshing() ? 'Checking' : 'Retry' }}</button>
         </div>
       } @else if (flashDeals().length) {
         <div class="flash-deals__grid">

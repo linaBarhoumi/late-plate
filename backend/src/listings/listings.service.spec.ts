@@ -129,6 +129,55 @@ describe('ListingsService sorting', () => {
     expect(result[0].pickupEnd).toBe(offers[0].pickupEnd.toISOString());
     expect(Number.isNaN(Date.parse(result[0].pickupEnd))).toBe(false);
   });
+
+  it('queries discounted, available offers closing within 24 hours independently of Explore filters', async () => {
+    await service.findFlashDeals();
+
+    expect(queryBuilder.where).toHaveBeenCalledWith('offer.status = :status', {
+      status: OfferStatus.ACTIVE,
+    });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith('owner.isActive = true');
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith('offer.quantityAvailable > 0');
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+      'offer.pickupEnd > :now',
+      expect.objectContaining({ now: expect.any(Date) }),
+    );
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+      'offer.pickupEnd <= :windowEnd',
+      expect.objectContaining({ windowEnd: expect.any(Date) }),
+    );
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+      'offer.originalPrice > offer.discountedPrice',
+    );
+    expect(queryBuilder.orderBy).toHaveBeenCalledWith('offer.pickupEnd', 'ASC');
+    expect(queryBuilder.take).toHaveBeenCalledWith(4);
+  });
+
+  it('excludes expired, sold-out and non-discounted offers from Flash Deals', async () => {
+    const eligible = makeOffer('eligible', '2', new Date(now.getTime() - 1_000));
+    const expired = {
+      ...makeOffer('expired', '2', new Date(now.getTime() - 2_000)),
+      pickupEnd: new Date(now.getTime() - 1),
+    };
+    const soldOut = {
+      ...makeOffer('sold-out', '2', new Date(now.getTime() - 3_000)),
+      quantityAvailable: 0,
+    };
+    const notDiscounted = {
+      ...makeOffer('not-discounted', '5', new Date(now.getTime() - 4_000)),
+      originalPrice: '5',
+    };
+    queryBuilder.getMany.mockResolvedValue([
+      eligible,
+      expired,
+      soldOut,
+      notDiscounted,
+    ]);
+
+    const result = await service.findFlashDeals();
+
+    expect(result.map((listing) => listing.id)).toEqual(['eligible']);
+  });
 });
 
 function makeOffer(id: string, discountedPrice: string, createdAt: Date): Offer {

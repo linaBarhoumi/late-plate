@@ -7,8 +7,9 @@
 .offer-story { min-width: 0; }
 .offer-photo { position: relative; margin: 0 0 2rem; }
 .offer-photo-surface { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1.42 / 1; overflow: hidden; border: 1px solid #e4e3d9; border-radius: clamp(1rem, 2vw, 1.6rem); background: radial-gradient(circle at 70% 25%, #f5f2e7 0 10%, transparent 10.5%), radial-gradient(circle at 30% 80%, #dfe9d8 0 20%, transparent 20.5%), linear-gradient(135deg, #f0f2e8, #dce5d5); background-position: center; background-size: cover; box-shadow: var(--lp-shadow-card, 0 10px 34px rgb(37 53 44 / 6%)); }
+.offer-photo-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .saving-badge, .offer-type-badge { position: absolute; top: 1rem; display: inline-flex; align-items: center; min-height: 34px; padding: 0.4rem 0.75rem; border: 1px solid rgb(255 253 248 / 75%); border-radius: 999px; background: rgb(255 253 248 / 94%); color: var(--lp-forest, #183d2e); box-shadow: 0 4px 16px rgb(37 53 44 / 9%); font-size: 0.69rem; font-weight: 800; backdrop-filter: blur(8px); }
-.saving-badge { left: 1rem; background: var(--lp-coral, #d97855); color: #2b3b30; }
+.saving-badge { left: 1rem; background: var(--lp-gold, #806121); color: var(--lp-ivory, #f5f0e6); }
 .offer-type-badge { right: 1rem; }
 .offer-heading { padding: 0 0.15rem; }
 .shop-line { display: flex; align-items: center; flex-wrap: wrap; gap: 0.52rem; margin-bottom: 0.9rem; }
@@ -20,7 +21,7 @@
 .offer-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.6rem 0.8rem; margin: 0 0 1.4rem; }
 .offer-price strong { color: var(--lp-forest, #183d2e); font-size: clamp(1.65rem, 3vw, 2rem); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.045em; }
 .offer-price s { color: #8b948a; font-size: 0.9rem; }
-.saving-copy { padding: 0.26rem 0.52rem; border-radius: 999px; background: var(--lp-peach, #f8e8df); color: #94533f; font-size: 0.65rem; font-weight: 750; }
+.saving-copy { padding: 0.26rem 0.52rem; border-radius: 999px; background: var(--lp-pale-sage, #edf0dc); color: var(--lp-forest, #183d2e); font-size: 0.65rem; font-weight: 750; }
 .offer-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0.75rem 0; border-block: 1px solid var(--lp-oat, #e8e3d7); }
 .offer-fact { display: grid; align-content: start; gap: 0.45rem; min-width: 0; padding: 1rem 0.9rem 1rem 0; }
 .offer-fact:nth-child(even) { padding-left: 1rem; border-left: 1px solid #eeece5; }
@@ -40,15 +41,15 @@
 .booking-heading h2 { margin: 0; color: var(--lp-forest, #183d2e); font-size: 1.35rem; letter-spacing: -0.045em; }
 .booking-status { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.38rem 0.58rem; border: 1px solid #dce7d5; border-radius: 999px; background: #edf4e8; color: #456541; font-size: 0.61rem; font-weight: 740; text-align: right; }
 .booking-status > span { width: 0.4rem; height: 0.4rem; flex: none; border-radius: 50%; background: #61865a; }
-.booking-status.unavailable { border-color: #eaded1; background: #f8eee5; color: #885b41; }
-.booking-status.unavailable > span { background: #a9784c; }
+.booking-status.unavailable { border-color: var(--lp-oat, #d8c8a9); background: var(--lp-pale-gold, #f1e8d1); color: var(--lp-gold-deep, #66501f); }
+.booking-status.unavailable > span { background: var(--lp-gold-deep, #66501f); }
 .booking-success { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.55rem 0.65rem; margin: 1rem 0; padding: 0.75rem; border: 1px solid #d9e7cb; border-radius: 0.8rem; background: #f0f5eb; }
 .success-mark { display: grid; place-items: center; width: 2rem; height: 2rem; grid-row: span 2; border-radius: 50%; background: #dcebcf; color: #365d32; }
 .success-mark svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .booking-success strong { color: #315438; font-size: 0.8rem; }
 .booking-success p { margin: 0.15rem 0 0; color: #718071; font-size: 0.69rem; }
 .booking-success a { grid-column: 2; color: #416a43; font-size: 0.71rem; font-weight: 750; text-decoration: none; }
-.booking-error { margin: 0.8rem 0 0; padding: 0.65rem 0.75rem; border: 1px solid #efd6cf; border-radius: 0.65rem; background: #fff7f4; color: var(--lp-danger, #a4463d); font-size: 0.76rem; line-height: 1.5; }
+.booking-error { margin: 0.8rem 0 0; padding: 0.65rem 0.75rem; border: 1px solid #f1e8d1; border-radius: 0.65rem; background: #f1e8d1; color: var(--lp-gold-deep, #66501f); font-size: 0.76rem; line-height: 1.5; }
 .booking-controls { display: grid; gap: 0.45rem; margin: 1rem 0; }
 .booking-controls > label, .field-label { color: #536354; font-size: 0.76rem; font-weight: 720; }
 .quantity-field { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; min-height: 48px; padding: 0.25rem 0.6rem; border: 1px solid #e2e5dc; border-radius: 0.7rem; background: #fff; }
@@ -79,7 +80,7 @@
 .reserve-button:hover:not(:disabled) { transform: translateY(-1px); background: var(--lp-deep-forest, #24553f); box-shadow: 0 8px 20px rgb(24 61 46 / 15%); }
 .reserve-button:disabled { border-color: #aab4a8; background: #aab4a8; cursor: not-allowed; }
 .detail-state { max-width: 620px; margin: 3rem auto; }
-.state-icon { display: grid; place-items: center; width: 3.3rem; height: 3.3rem; margin-bottom: 0.25rem; border-radius: 50%; background: var(--lp-peach, #f8e8df); color: var(--lp-danger, #a4463d); }
+.state-icon { display: grid; place-items: center; width: 3.3rem; height: 3.3rem; margin-bottom: 0.25rem; border-radius: 50%; background: var(--lp-pale-gold, #f1e8d1); color: var(--lp-gold-deep, #66501f); }
 .state-icon svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .detail-state h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); letter-spacing: -0.055em; }
 .detail-loading { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(270px, 0.8fr); gap: 2rem; min-height: 440px; }

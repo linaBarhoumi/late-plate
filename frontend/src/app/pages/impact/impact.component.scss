@@ -291,7 +291,7 @@
 .history-copy small,
 .quiet-copy { color: #788078; font-size: .72rem; }
 .history-points { color: #4f7047; font-size: .85rem; }
-.history-points--negative { color: #a45245; }
+.history-points--negative { color: #66501f; }
 .quiet-copy { line-height: 1.55; }
 .equivalent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .equivalent-card { justify-content: flex-start; }
@@ -407,8 +407,8 @@
   height: 2.2rem;
   place-items: center;
   border-radius: 50%;
-  background: #f8eae5;
-  color: #a45245;
+  background: #f1e8d1;
+  color: #66501f;
   font-size: 1rem;
   font-weight: 800;
 }

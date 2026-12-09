@@ -30,7 +30,7 @@
   text-transform: uppercase;
 }
 .prototype-back span {
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
   font-size: 1rem;
   transition: transform 180ms ease;
 }
@@ -40,7 +40,7 @@
 .prototype-back:focus-visible,
 .turn-button:focus-visible,
 .reset-button:focus-visible {
-  outline: 3px solid var(--lp-tomato, #9b382f);
+  outline: 3px solid var(--lp-gold, #806121);
   outline-offset: 4px;
 }
 
@@ -53,7 +53,7 @@
   align-items: center;
   gap: 0.65rem;
   margin: 0 0 1.1rem;
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
   font-size: 0.66rem;
   font-weight: 800;
   letter-spacing: 0.16em;
@@ -115,7 +115,7 @@
   cursor: grabbing;
 }
 .scene-canvas:focus-visible {
-  outline: 3px solid var(--lp-tomato, #9b382f);
+  outline: 3px solid var(--lp-gold, #806121);
   outline-offset: -6px;
 }
 .frame-index {
@@ -131,7 +131,7 @@
 }
 .frame-index span {
   padding: 0 0.35rem;
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
 }
 
 .webgl-fallback {
@@ -144,7 +144,7 @@
   text-align: center;
 }
 .webgl-fallback > span {
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
   font-size: 2rem;
 }
 .webgl-fallback h2 {
@@ -221,7 +221,7 @@
 }
 .prototype-notes p:first-child span {
   margin-right: 0.3rem;
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
 }
 .prototype-notes .motion-note {
   color: var(--lp-muted, #65685f);
@@ -238,7 +238,7 @@
 }
 .prototype-colophon span {
   padding: 0 0.35rem;
-  color: var(--lp-tomato, #9b382f);
+  color: var(--lp-gold, #806121);
 }
 
 @media (max-width: 820px) {

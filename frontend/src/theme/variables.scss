@@ -9,14 +9,13 @@
   --lp-ivory: #f5f0e6;
   --lp-porcelain: #fbf8f0;
   --lp-oat: #d8c8a9;
-  --lp-tomato: #9b382f;
-  --lp-coral: var(--lp-tomato);
-  --lp-peach: #f0dfd0;
+  --lp-gold: #806121;
+  --lp-pale-gold: #f1e8d1;
   --lp-ink: #20231f;
   --lp-muted: #65685f;
   --lp-success: #426a42;
   --lp-warning: #8b5c1e;
-  --lp-danger: #9b382f;
+  --lp-gold-deep: #66501f;
 
   --lp-font-sans: 'Manrope', 'DM Sans', 'Avenir Next', Avenir, 'Segoe UI', sans-serif;
   --lp-font-display: 'Instrument Serif', 'DM Serif Display', 'Iowan Old Style', 'Baskerville', Georgia, serif;
@@ -72,15 +71,15 @@
   --ion-color-secondary-contrast-rgb: 32, 35, 31;
   --ion-color-secondary-shade: #a0b15e;
   --ion-color-secondary-tint: #bfd078;
-  --ion-color-tertiary: var(--lp-tomato);
-  --ion-color-tertiary-rgb: 155, 56, 47;
+  --ion-color-tertiary: var(--lp-gold);
+  --ion-color-tertiary-rgb: 128, 97, 33;
   --ion-color-tertiary-contrast: #fbf8f0;
   --ion-color-tertiary-contrast-rgb: 251, 248, 240;
-  --ion-color-tertiary-shade: #883129;
-  --ion-color-tertiary-tint: #a64c44;
+  --ion-color-tertiary-shade: #664d1a;
+  --ion-color-tertiary-tint: #997d42;
   --ion-color-success: var(--lp-success);
   --ion-color-warning: #a96826;
-  --ion-color-danger: var(--lp-danger);
+  --ion-color-danger: var(--lp-gold-deep);
   --ion-background-color: var(--lp-ivory);
   --ion-background-color-rgb: 245, 240, 230;
   --ion-text-color: var(--lp-ink);

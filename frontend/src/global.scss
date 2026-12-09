@@ -137,7 +137,7 @@ textarea,
 }
 .lp-button:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--lp-deep-forest, #24553f); background: var(--lp-deep-forest, #24553f); }
 .lp-button--secondary { border-color: var(--lp-oat, #e8e3d7); background: var(--lp-porcelain, #fffdf8); color: var(--lp-forest, #183d2e); }
-.lp-button--accent { border-color: var(--lp-tomato, #9b382f); background: var(--lp-tomato, #9b382f); color: #fffdf8; }
+.lp-button--accent { border-color: var(--lp-gold, #806121); background: var(--lp-gold, #806121); color: #fffdf8; }
 
 .lp-field { display: grid; gap: 0.4rem; color: var(--lp-ink, #25352c); font-size: 0.86rem; font-weight: 650; }
 .lp-field input, .lp-field select, .lp-field textarea { width: 100%; min-height: 44px; padding: 0.65rem 0.8rem; border: 1px solid var(--lp-oat, #e8e3d7); border-radius: var(--lp-radius-sm, 0.625rem); background: var(--lp-porcelain, #fffdf8); color: var(--lp-ink, #25352c); }
@@ -162,7 +162,7 @@ textarea,
 .pickup-qr-content { display: grid; justify-items: start; gap: .75rem; width: min(100%, 360px); }
 .pickup-qr-caption, .pickup-qr-message, .pickup-qr-error { margin: 0; color: var(--lp-muted, #65685f); font-size: .78rem; line-height: 1.55; }
 .pickup-qr-image { display: block; width: min(100%, 320px); height: auto; aspect-ratio: 1; padding: .65rem; border: 1px solid var(--lp-oat, #d8c8a9); border-radius: .9rem; background: #fff; image-rendering: pixelated; }
-.pickup-qr-error { color: var(--lp-tomato, #9b382f); }
+.pickup-qr-error { color: var(--lp-gold-deep, #66501f); }
 @keyframes pickup-qr-reveal { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
 
 /* Consistent base controls; component styles can specialize their appearance. */

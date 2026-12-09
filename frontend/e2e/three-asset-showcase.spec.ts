@@ -1,9 +1,15 @@
 import { expect, test } from '@playwright/test';
 
+import { mockBackendHealth } from './helpers/mock-backend-health';
+
 test.use({
   launchOptions: {
     args: ['--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   },
+});
+
+test.beforeEach(async ({ page }) => {
+  await mockBackendHealth(page);
 });
 
 test('loads the three embedded GLB models and rotates them independently', async ({ page }) => {

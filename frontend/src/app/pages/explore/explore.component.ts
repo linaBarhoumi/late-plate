@@ -38,11 +38,14 @@ export class ExploreComponent implements OnInit, OnDestroy {
   private clockTimer?: ReturnType<typeof setInterval>;
   private nextAvailabilityRefreshAt = 0;
   private requestVersion = 0;
+  private flashRequestVersion = 0;
   private searchPending = false;
 
   readonly listings = signal<Listing[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
+  readonly flashDealListings = signal<Listing[]>([]);
+  readonly flashLoading = signal(true);
   readonly flashRefreshError = signal('');
   readonly flashRefreshing = signal(false);
   readonly clockNow = signal(Date.now());
@@ -89,7 +92,7 @@ export class ExploreComponent implements OnInit, OnDestroy {
   readonly flashDeals = computed<FlashDealView[]>(() => {
     if (this.flashRefreshError()) return [];
     const now = this.clockNow();
-    return this.listings()
+    return this.flashDealListings()
       .filter((listing) => this.isFlashEligible(listing, now))
       .map((listing) => {
         const deadline = Date.parse(listing.pickupEnd!);
@@ -115,12 +118,14 @@ export class ExploreComponent implements OnInit, OnDestroy {
     if (category === 'surprise_basket') this.offerType.set('surprise_basket');
     else if (this.categories.some((item) => item.value === category)) this.category.set(category);
     this.load();
+    this.loadFlashDeals();
   }
 
   ngOnDestroy(): void {
     if (this.searchTimer) clearTimeout(this.searchTimer);
     if (this.clockTimer) clearInterval(this.clockTimer);
     this.requestVersion++;
+    this.flashRequestVersion++;
   }
 
   onSearchChange(value: string): void {
@@ -159,17 +164,16 @@ export class ExploreComponent implements OnInit, OnDestroy {
     this.onFiltersChange();
   }
 
-  load(silent = false): void {
-    if (silent && this.flashRefreshing()) return;
+  load(): void {
     const version = ++this.requestVersion;
     const maxPriceText = this.maxPrice().trim();
     let maxPrice: number | undefined;
     if (maxPriceText) {
       maxPrice = Number(maxPriceText);
       if (!Number.isFinite(maxPrice) || maxPrice < 0) {
-        if (!silent) this.error.set('');
+        this.error.set('');
         this.priceError.set('Enter a maximum price of 0 TND or more.');
-        if (!silent) this.loading.set(false);
+        this.loading.set(false);
         return;
       }
     }
@@ -183,31 +187,49 @@ export class ExploreComponent implements OnInit, OnDestroy {
       ...(this.sort() ? { sort: this.sort() as ListingSort } : {}),
       ...(this.location() ? { lat: this.location()!.lat, lng: this.location()!.lng } : {}),
     };
-    if (!silent) {
-      this.flashRefreshing.set(false);
-      this.loading.set(true);
-      this.error.set('');
-    } else {
-      this.flashRefreshing.set(true);
-    }
+    this.loading.set(true);
+    this.error.set('');
     this.listingService.getListings(filters).subscribe({
       next: (listings) => {
         if (version !== this.requestVersion) return;
-        this.flashRefreshing.set(false);
         this.listings.set(listings);
         this.loading.set(false);
         this.error.set('');
-        this.flashRefreshError.set('');
       },
       error: () => {
         if (version !== this.requestVersion) return;
+        this.error.set('Offers did not load. Check your connection and try again.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  loadFlashDeals(silent = false): void {
+    if (silent && this.flashRefreshing()) return;
+    const version = ++this.flashRequestVersion;
+    if (silent) {
+      this.flashRefreshing.set(true);
+    } else {
+      this.flashLoading.set(true);
+      this.flashRefreshError.set('');
+    }
+
+    this.listingService.getFlashDeals().subscribe({
+      next: (listings) => {
+        if (version !== this.flashRequestVersion) return;
+        this.flashDealListings.set(listings);
+        this.flashLoading.set(false);
         this.flashRefreshing.set(false);
-        if (silent) {
-          this.flashRefreshError.set('Flash deals could not be refreshed. Current availability could not be confirmed, so these deals are temporarily hidden.');
-        } else {
-          this.error.set('Offers did not load. Check your connection and try again.');
-          this.loading.set(false);
-        }
+        this.flashRefreshError.set('');
+      },
+      error: () => {
+        if (version !== this.flashRequestVersion) return;
+        this.flashDealListings.set([]);
+        this.flashLoading.set(false);
+        this.flashRefreshing.set(false);
+        this.flashRefreshError.set(silent
+          ? 'Current Flash Deals availability could not be confirmed. These deals are temporarily hidden.'
+          : 'Flash Deals could not load. Please try again.');
       },
     });
   }
@@ -215,7 +237,7 @@ export class ExploreComponent implements OnInit, OnDestroy {
   private updateClock(): void {
     const previous = this.clockNow();
     const now = Date.now();
-    const dealExpired = this.listings().some((listing) => {
+    const dealExpired = this.flashDealListings().some((listing) => {
       if (!this.hasDiscountAndAvailability(listing)) return false;
       const deadline = Date.parse(listing.pickupEnd ?? '');
       return Number.isFinite(deadline) && deadline > previous && deadline <= now;
@@ -224,7 +246,7 @@ export class ExploreComponent implements OnInit, OnDestroy {
     const pageVisible = typeof document === 'undefined' || document.visibilityState === 'visible';
     const availabilityRefreshDue = pageVisible && now >= this.nextAvailabilityRefreshAt;
     if (availabilityRefreshDue) this.nextAvailabilityRefreshAt = now + AVAILABILITY_REFRESH_MS;
-    if (dealExpired || availabilityRefreshDue) this.load(true);
+    if (dealExpired || availabilityRefreshDue) this.loadFlashDeals(true);
   }
 
   private isFlashEligible(listing: Listing, now: number): boolean {

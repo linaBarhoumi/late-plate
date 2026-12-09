@@ -33,7 +33,7 @@
 .status-pending, .delivery-badge.delivery-requested, .payment-badge.payment-pending { background: #fff1d8; color: #855a18; }
 .status-confirmed, .delivery-badge.delivery-delivered, .payment-badge.payment-paid { background: #e7efe2; color: #426b3b; }
 .status-completed { background: #e9eee9; color: #4d6355; }
-.status-cancelled, .delivery-badge.delivery-cancelled, .payment-badge.payment-failed { background: var(--lp-peach, #f8e8df); color: #94533f; }
+.status-cancelled, .delivery-badge.delivery-cancelled, .payment-badge.payment-failed { background: var(--lp-pale-gold, #f1e8d1); color: #66501f; }
 .delivery-badge.delivery-assigned { background: #e7edfa; color: #4a5d8b; }
 .delivery-badge.delivery-picked_up { background: #f1e9d8; color: #795e2f; }
 .payment-badge.payment-refunded { background: #eee7f5; color: #684c85; }
@@ -76,14 +76,14 @@
 .view-offer { display: inline-flex; align-items: center; gap: .4rem; margin-right: auto; color: #426b49; font-size: .78rem; font-weight: 750; text-decoration: none; }
 .view-offer svg, .lp-button svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--lp-transition, 180ms ease); }
 .view-offer:hover svg, .lp-button:hover svg { transform: translateX(2px); }
-.cancel-button { min-height: 40px; padding: .5rem .8rem; border: 1px solid #eadbd5; border-radius: 999px; background: #fffaf8; color: #925a4e; font: inherit; font-size: .74rem; font-weight: 650; cursor: pointer; transition: background var(--lp-transition, 180ms ease), border-color var(--lp-transition, 180ms ease); }
+.cancel-button { min-height: 40px; padding: .5rem .8rem; border: 1px solid #e2d6bb; border-radius: 999px; background: #fffaf8; color: #66501f; font: inherit; font-size: .74rem; font-weight: 650; cursor: pointer; transition: background var(--lp-transition, 180ms ease), border-color var(--lp-transition, 180ms ease); }
 .cancel-button:disabled { opacity: .58; cursor: wait; }
-.cancel-error { flex-basis: 100%; margin: 0; color: #995b4f; font-size: .74rem; line-height: 1.45; }
+.cancel-error { flex-basis: 100%; margin: 0; color: #66501f; font-size: .74rem; line-height: 1.45; }
 .text-button { min-height: 42px; padding: .5rem .8rem; border: 0; border-radius: 999px; background: transparent; color: #426b49; font: inherit; font-size: .8rem; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 .message-state { max-width: 640px; margin: 2rem auto; }
 .message-state .eyebrow { margin-bottom: 0; }
 .state-icon { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin-bottom: .2rem; border-radius: 1.2rem; background: var(--lp-pale-sage, #e7eee1); color: #527649; }
-.state-icon--error { background: var(--lp-peach, #f8e8df); color: #94533f; }
+.state-icon--error { background: var(--lp-pale-gold, #f1e8d1); color: #66501f; }
 .state-icon svg { width: 1.7rem; height: 1.7rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .message-state h2 { margin: 0; color: var(--lp-forest, #183d2e); font-size: clamp(1.55rem, 4vw, 2.1rem); letter-spacing: -.05em; }
 .message-state > p:not(.eyebrow) { max-width: 390px; margin: 0; color: var(--lp-muted, #6f786f); font-size: .88rem; line-height: 1.65; }

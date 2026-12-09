@@ -18,7 +18,7 @@
   min-height: 0;
 }
 .explore-page .explore-intro__copy { min-width: 0; max-width: 54rem; padding-block: 0.35rem; }
-.explore-page .explore-intro__copy .lp-editorial-kicker { margin: 0 0 0.8rem; color: var(--lp-tomato, #9b382f); }
+.explore-page .explore-intro__copy .lp-editorial-kicker { margin: 0 0 0.8rem; color: var(--lp-gold, #806121); }
 .explore-page .explore-intro__copy h1 {
   max-width: 13ch;
   margin: 0;
@@ -27,7 +27,7 @@
   letter-spacing: -0.055em;
   text-wrap: balance;
 }
-.explore-page .explore-intro__copy h1 em { color: var(--lp-tomato, #9b382f); font-weight: 400; }
+.explore-page .explore-intro__copy h1 em { color: var(--lp-gold, #806121); font-weight: 400; }
 .explore-page .explore-intro__deck { max-width: 32rem; margin: 0.85rem 0 0; color: #59645a; font-size: 0.88rem; line-height: 1.65; }
 .explore-page .search-field {
   position: relative;
@@ -45,14 +45,14 @@
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 .explore-page .search-field:focus-within { border-color: var(--lp-sage-deep, #3e512b); box-shadow: 0 0 0 3px rgb(120 147 111 / 20%); }
-.explore-page .search-icon { display: grid; width: 1.35rem; height: 1.35rem; flex: none; color: var(--lp-tomato, #9b382f); }
+.explore-page .search-icon { display: grid; width: 1.35rem; height: 1.35rem; flex: none; color: var(--lp-gold, #806121); }
 .explore-page .search-icon svg,
 .explore-page .search-clear svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 .explore-page .search-field input { width: 100%; min-width: 0; height: 58px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--lp-ink, #20231f); font: 550 0.88rem/1.3 var(--lp-font-sans, Manrope, sans-serif); }
 .explore-page .search-field input::placeholder { color: #74766d; opacity: 1; }
 .explore-page .search-enter { display: inline-flex; align-items: center; gap: 0.65rem; flex: none; min-height: 2.7rem; padding: 0; border: 0; background: transparent; color: #687166; font: 800 0.57rem/1 var(--lp-font-sans, Manrope, sans-serif); letter-spacing: 0.1em; cursor: pointer; }
 .explore-page .search-arrow { display: grid; place-items: center; width: 2.15rem; height: 2.15rem; background: var(--lp-forest, #183d2e); color: var(--lp-electric-sage, #b6c96b); font-size: 1.1rem; transition: background 180ms ease, transform 180ms ease; }
-.explore-page .search-enter:hover .search-arrow { transform: translateX(2px); background: var(--lp-tomato, #9b382f); }
+.explore-page .search-enter:hover .search-arrow { transform: translateX(2px); background: var(--lp-gold, #806121); }
 .explore-page .search-enter:focus-visible,
 .explore-page .search-clear:focus-visible,
 .explore-page .filter-toggle:focus-visible,
@@ -79,9 +79,9 @@
 .explore-page .filter-chip { border-radius: 999px; }
 .explore-page .results-section { padding-top: clamp(2.5rem, 5vw, 4.5rem); }
 .explore-page .results-heading { display: flex; align-items: end; justify-content: space-between; gap: 2rem; margin-bottom: clamp(1.2rem, 2vw, 2rem); padding-bottom: 1rem; border-bottom: 1px solid rgb(24 61 46 / 18%); }
-.explore-page .results-heading .lp-editorial-kicker { margin: 0 0 0.6rem; color: var(--lp-tomato, #9b382f); font-size: 0.57rem; }
+.explore-page .results-heading .lp-editorial-kicker { margin: 0 0 0.6rem; color: var(--lp-gold, #806121); font-size: 0.57rem; }
 .explore-page .results-heading h2 { margin: 0; color: var(--lp-forest, #183d2e); font: 400 clamp(2.8rem, 5vw, 4.8rem)/0.86 var(--lp-font-display, 'Instrument Serif', Georgia, serif); letter-spacing: -0.045em; }
-.explore-page .results-heading h2 em { color: var(--lp-tomato, #9b382f); font-weight: 400; }
+.explore-page .results-heading h2 em { color: var(--lp-gold, #806121); font-weight: 400; }
 .explore-page .results-summary { display: flex; align-items: baseline; gap: 0.55rem; margin: 0 0 0.25rem; color: #626b61; font-size: 0.74rem; }
 .explore-page .results-summary strong { color: var(--lp-forest, #183d2e); font: 400 2.5rem/1 var(--lp-font-display, Georgia, serif); }
 .explore-page .results-summary__label { font-size: 0.72rem; }
@@ -106,7 +106,7 @@
 .flash-card__shop { margin: 0 0 0.3rem; color: #687266; font-size: 0.61rem; font-weight: 750; letter-spacing: 0.04em; text-transform: uppercase; }
 .flash-card__content h3 { min-height: 2.5em; margin: 0; font: 400 1.32rem/1.03 var(--lp-font-display, 'Instrument Serif', Georgia, serif); }
 .flash-card__prices { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.5rem; margin-top: 0.7rem; }
-.flash-card__prices strong { color: var(--lp-tomato, #9b382f); font-size: 0.94rem; }
+.flash-card__prices strong { color: var(--lp-gold, #806121); font-size: 0.94rem; }
 .flash-card__prices s { color: #77796f; font-size: 0.69rem; }
 .flash-card__prices span { margin-left: auto; color: #667f3b; font-size: 0.57rem; font-weight: 800; }
 .flash-card__footer { margin-top: auto; padding: 0.75rem 0.85rem 0.85rem; border-top: 1px solid rgb(24 61 46 / 12%); }
@@ -114,9 +114,9 @@
 .flash-card__timer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.55rem 0.6rem; background: #edf0e2; color: var(--lp-forest, #183d2e); }
 .flash-card__timer span { font-size: 0.58rem; font-weight: 800; }
 .flash-card__timer time { font-size: 0.79rem; font-variant-numeric: tabular-nums; font-weight: 850; letter-spacing: 0.04em; }
-.flash-card__timer--urgent { background: #f7e6df; color: var(--lp-tomato, #9b382f); }
+.flash-card__timer--urgent { background: #efe6d3; color: #5c4924; }
 .flash-card__action { display: flex; align-items: center; justify-content: space-between; margin-top: 0.65rem; color: var(--lp-forest, #183d2e); font-size: 0.67rem; font-weight: 850; text-decoration: none; }
-.flash-card__action span { color: var(--lp-tomato, #9b382f); font-size: 1rem; transition: transform 160ms ease; }
+.flash-card__action span { color: var(--lp-gold, #806121); font-size: 1rem; transition: transform 160ms ease; }
 .flash-card__action:hover span { transform: translateX(3px); }
 .flash-card a:focus-visible, .flash-deals__state button:focus-visible, .flash-deals__refresh-error button:focus-visible { outline: 3px solid var(--lp-electric-sage, #b6c96b); outline-offset: 3px; }
 .flash-deals__state { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 6rem; padding: 1rem; border: 1px solid rgb(245 240 230 / 22%); color: var(--lp-ivory, #f5f0e6); }

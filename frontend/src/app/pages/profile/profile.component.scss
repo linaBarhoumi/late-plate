@@ -42,7 +42,7 @@
 .feedback { display: flex; align-items: flex-start; gap: .55rem; margin: 0 0 1rem; padding: .75rem .85rem; border: 1px solid; border-radius: .75rem; font-size: .78rem; line-height: 1.45; }
 .feedback svg { width: 1.1rem; height: 1.1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .success { border-color: #d2e4ca; background: #f0f5ec; color: #41643d; }
-.error { border-color: #efd6cf; background: #fff7f4; color: #945044; }
+.error { border-color: #f1e8d1; background: #f1e8d1; color: #66501f; }
 .security-section { border-color: #dce4d6; background: #fdfdf8; }
 .security-section .section-heading { margin-bottom: .85rem; }
 .password-guidance { margin: 0 0 1rem; padding: .65rem .75rem; border-radius: .7rem; background: #f4f3ec; color: #68766d; font-size: .72rem; line-height: 1.5; }
@@ -50,11 +50,11 @@
 .password-form .form-actions { padding-top: .25rem; }
 .account-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.25rem; padding: .2rem .2rem; }
 .account-footer p { margin: 0; color: var(--lp-muted, #6f786f); font-size: .79rem; }
-.logout-button { min-height: 42px; padding: .55rem .9rem; border: 1px solid #eadbd5; border-radius: 999px; background: #fffaf8; color: #925a4e; font: inherit; font-size: .76rem; font-weight: 700; cursor: pointer; transition: background var(--lp-transition, 180ms ease), border-color var(--lp-transition, 180ms ease); }
-.logout-button:hover { border-color: #dfbfb5; background: #fbf0ed; }
+.logout-button { min-height: 42px; padding: .55rem .9rem; border: 1px solid #e2d6bb; border-radius: 999px; background: #fffaf8; color: #66501f; font: inherit; font-size: .76rem; font-weight: 700; cursor: pointer; transition: background var(--lp-transition, 180ms ease), border-color var(--lp-transition, 180ms ease); }
+.logout-button:hover { border-color: #e2d6bb; background: #f1e8d1; }
 .state-card { display: grid; justify-items: center; gap: .65rem; max-width: 620px; min-height: 270px; margin: 2rem auto; color: var(--lp-muted, #6f786f); text-align: center; }
 .state-icon { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; margin-bottom: .2rem; border-radius: 1.1rem; background: var(--lp-pale-sage, #e7eee1); color: #527649; }
-.state-icon--error { background: var(--lp-peach, #f8e8df); color: #94533f; }
+.state-icon--error { background: var(--lp-pale-gold, #f1e8d1); color: #66501f; }
 .state-icon svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .state-card h1 { margin: 0; color: var(--lp-forest, #183d2e); font-size: clamp(1.7rem, 4vw, 2.25rem); letter-spacing: -.055em; }
 .state-card > p:not(.eyebrow) { max-width: 28rem; margin: 0 0 .5rem; font-size: .88rem; line-height: 1.6; }

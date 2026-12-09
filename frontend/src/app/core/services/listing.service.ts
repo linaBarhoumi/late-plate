@@ -33,6 +33,10 @@ export class ListingService {
     return this.http.get<Listing[]>(this.listingsUrl, { params });
   }
 
+  getFlashDeals(): Observable<Listing[]> {
+    return this.http.get<Listing[]>(`${this.listingsUrl}/flash-deals`);
+  }
+
   getOffer(id: string): Observable<OfferDetail> {
     return this.http.get<OfferDetail>(`${environment.apiUrl}/offers/${encodeURIComponent(id)}`);
   }

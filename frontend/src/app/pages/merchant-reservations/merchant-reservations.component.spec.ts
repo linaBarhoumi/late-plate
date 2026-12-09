@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { Capacitor } from '@capacitor/core';
 import { describe, expect, it, vi } from 'vitest';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { MerchantService } from '../../core/services/merchant.service';
@@ -186,12 +187,34 @@ describe('MerchantReservationsComponent', () => {
   });
 
   it('handles camera permission denial and offers settings instead of starting validation', async () => {
+    const platform = vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('android');
     const start = vi.fn(async () => 'permission-denied' as const);
-    const { component, validateQr } = await setup(undefined, undefined, undefined, start);
-    await component.startPickupQrScan();
-    expect(component.scanError()).toContain('Camera access is off');
-    expect(component.cameraPermissionDenied()).toBe(true);
-    expect(validateQr).not.toHaveBeenCalled();
+    try {
+      const { fixture, component, validateQr } = await setup(undefined, undefined, undefined, start);
+      await component.startPickupQrScan();
+      fixture.detectChanges();
+      expect(component.scanError()).toContain('Camera access is off');
+      expect(component.cameraPermissionDenied()).toBe(true);
+      expect(fixture.nativeElement.textContent).toContain('Open camera settings');
+      expect(validateQr).not.toHaveBeenCalled();
+    } finally {
+      platform.mockRestore();
+    }
+  });
+
+  it('shows browser-specific guidance when camera permission is denied on the web', async () => {
+    const platform = vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('web');
+    const start = vi.fn(async () => 'permission-denied' as const);
+    try {
+      const { fixture, component } = await setup(undefined, undefined, undefined, start);
+      await component.startPickupQrScan();
+      fixture.detectChanges();
+      expect(component.scanError()).toContain('Allow camera access in your browser settings');
+      expect(component.cameraPermissionDenied()).toBe(false);
+      expect(fixture.nativeElement.textContent).toContain('Scan another code');
+    } finally {
+      platform.mockRestore();
+    }
   });
 
   it('extracts the scanned raw token and validates once, then refreshes reservation/payment state', async () => {

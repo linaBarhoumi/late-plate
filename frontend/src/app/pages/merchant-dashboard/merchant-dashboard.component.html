@@ -20,11 +20,11 @@
         @if (dashboardError()) { <div role="alert" class="dashboard-status dashboard-status--error">Overview metrics could not load. <button type="button" class="text-button" (click)="loadDashboard()">Retry</button></div> }
         <div class="stats">
           <article class="stat-card"><span class="stat-icon sage" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4h10l2 3v13H5V7l2-3Zm-2 5h14M9 13h6m-6 3h4"/></svg></span><div><p>Pending reservations</p><strong>{{ dashboard().pendingReservations }}</strong><small>Awaiting confirmation</small></div></article>
-          <article class="stat-card"><span class="stat-icon coral" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></span><div><p>Confirmed reservations</p><strong>{{ dashboard().confirmedReservations }}</strong><small>To prepare</small></div></article>
+          <article class="stat-card"><span class="stat-icon sage" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></span><div><p>Confirmed reservations</p><strong>{{ dashboard().confirmedReservations }}</strong><small>To prepare</small></div></article>
           <article class="stat-card"><span class="stat-icon sage" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/><circle cx="12" cy="12" r="9"/></svg></span><div><p>Completed reservations</p><strong>{{ dashboard().completedReservations }}</strong><small>All time</small></div></article>
           <article class="stat-card"><span class="stat-icon oat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM7 7V4h10v3m-7 5h4"/></svg></span><div><p>Active offers</p><strong>{{ dashboard().activeOffers }}</strong><small>Available to customers</small></div></article>
           <article class="stat-card"><span class="stat-icon sage" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 5c-8 .3-14 3.2-14 9.7 0 3 2 5 4.8 5C16 19.7 19 13.6 19 5Z"/><path d="M4 21c2.3-5.4 6-9.1 11.3-12"/></svg></span><div><p>Units saved</p><strong>{{ dashboard().unitsSaved }}</strong><small>From completed reservations</small></div></article>
-          <article class="stat-card"><span class="stat-icon coral currency-icon" aria-hidden="true">TND</span><div><p>Revenue</p><strong>{{ dashboard().revenue | currency:'TND':'symbol':'1.0-3' }}</strong><small>Completed reservations</small></div></article>
+          <article class="stat-card"><span class="stat-icon sage currency-icon" aria-hidden="true">TND</span><div><p>Revenue</p><strong>{{ dashboard().revenue | currency:'TND':'symbol':'1.0-3' }}</strong><small>Completed reservations</small></div></article>
         </div>
       </section>
 

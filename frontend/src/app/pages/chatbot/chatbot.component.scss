@@ -20,7 +20,7 @@
 }
 
 .chatbot-heading { padding: clamp(1.4rem, 4vw, 2.5rem); border-bottom: 1px solid rgb(24 61 46 / 10%); }
-.eyebrow { margin: 0 0 0.7rem; color: var(--lp-tomato, #9b382f); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.16em; }
+.eyebrow { margin: 0 0 0.7rem; color: var(--lp-gold, #806121); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.16em; }
 .chatbot-heading h1 { margin: 0; color: var(--lp-forest, #183d2e); font: 400 clamp(2rem, 5vw, 3.3rem)/1 var(--lp-font-display, Georgia, serif); }
 .chatbot-intro { max-width: 38rem; margin: 0.75rem 0 0; color: var(--lp-muted, #68736a); line-height: 1.6; }
 
@@ -30,7 +30,7 @@
 .message-label { display: block; margin-bottom: 0.25rem; font-size: 0.7rem; font-weight: 800; opacity: 0.78; }
 .message p { margin: 0; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .loading-message { align-self: flex-start; margin: 0; color: var(--lp-muted, #68736a); font-size: 0.9rem; }
-.error-message { margin: 0; color: #9b382f; font-size: 0.9rem; }
+.error-message { margin: 0; color: #66501f; font-size: 0.9rem; }
 
 .chat-form { padding: 1.1rem clamp(1rem, 3vw, 2rem) clamp(1.2rem, 3vw, 2rem); border-top: 1px solid rgb(24 61 46 / 10%); }
 .chat-form label { display: block; margin-bottom: 0.45rem; font-size: 0.84rem; font-weight: 750; }

@@ -316,7 +316,7 @@ export class ThreeAssetShowcaseComponent implements AfterViewInit, OnDestroy {
     const fill = new THREE.DirectionalLight('#d9e5d1', homeScene ? 0.78 : 1.35);
     fill.position.set(3.5, 1.2, 3.2);
     this.scene.add(fill);
-    const rim = new THREE.DirectionalLight('#f6d7bf', homeScene ? 1.65 : 1.4);
+    const rim = new THREE.DirectionalLight('#d8c8a9', homeScene ? 1.65 : 1.4);
     rim.position.set(0.5, 3.5, -4.5);
     this.scene.add(rim);
   }

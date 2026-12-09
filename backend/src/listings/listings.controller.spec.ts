@@ -4,11 +4,20 @@ import { ListingsController } from './listings.controller';
 
 describe('ListingsController coordinates', () => {
   let controller: ListingsController;
-  let listingsService: { findAll: jest.Mock };
+  let listingsService: { findAll: jest.Mock; findFlashDeals: jest.Mock };
 
   beforeEach(() => {
-    listingsService = { findAll: jest.fn().mockResolvedValue([]) };
+    listingsService = {
+      findAll: jest.fn().mockResolvedValue([]),
+      findFlashDeals: jest.fn().mockResolvedValue([]),
+    };
     controller = new ListingsController(listingsService as never);
+  });
+
+  it('delegates Flash Deals to the independent listing query', async () => {
+    await controller.findFlashDeals();
+
+    expect(listingsService.findFlashDeals).toHaveBeenCalledTimes(1);
   });
 
   it('accepts valid coordinates and passes numeric values to the service', async () => {

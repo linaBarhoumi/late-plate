@@ -1,4 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+import { mockBackendHealth } from './helpers/mock-backend-health';
 
 test.use({
   launchOptions: {
@@ -6,7 +8,11 @@ test.use({
   },
 });
 
-async function scrollToSectionCenter(page: import('@playwright/test').Page, selector: string): Promise<void> {
+test.beforeEach(async ({ page }) => {
+  await mockBackendHealth(page);
+});
+
+async function scrollToSectionCenter(page: Page, selector: string): Promise<void> {
   await page.locator(selector).evaluate((element) => {
     const target = element as HTMLElement;
     const scroller = document.querySelector('.floating-world') as HTMLElement;

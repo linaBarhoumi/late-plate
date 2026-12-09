@@ -19,14 +19,17 @@ function flashListing(pickupEnd: string): Listing {
   };
 }
 
-function setup(getListings: ReturnType<typeof vi.fn> = vi.fn(() => of([result]))) {
+function setup(
+  getListings: ReturnType<typeof vi.fn> = vi.fn(() => of([result])),
+  getFlashDeals: ReturnType<typeof vi.fn> = vi.fn(() => of([])),
+) {
   TestBed.configureTestingModule({
     imports: [ExploreComponent],
-    providers: [provideRouter([]), { provide: ListingService, useValue: { getListings } }],
+    providers: [provideRouter([]), { provide: ListingService, useValue: { getListings, getFlashDeals } }],
   });
   const fixture = TestBed.createComponent(ExploreComponent);
   fixture.detectChanges();
-  return { fixture, component: fixture.componentInstance, getListings };
+  return { fixture, component: fixture.componentInstance, getListings, getFlashDeals };
 }
 
 describe('ExploreComponent', () => {
@@ -37,8 +40,9 @@ describe('ExploreComponent', () => {
   });
 
   it('loads real listing data through ListingService', () => {
-    const { component, getListings } = setup();
+    const { component, getListings, getFlashDeals } = setup();
     expect(getListings).toHaveBeenCalledWith({});
+    expect(getFlashDeals).toHaveBeenCalledOnce();
     expect(component.listings()).toEqual([result]);
   });
 
@@ -47,7 +51,7 @@ describe('ExploreComponent', () => {
     vi.useFakeTimers();
     vi.setSystemTime(now);
     const eligible = { ...flashListing(new Date(now.getTime() + 2 * 60 * 60 * 1000).toISOString()), price: 4.001, originalPrice: 8.001 };
-    const getListings = vi.fn((): Observable<Listing[]> => of([
+    const getFlashDeals = vi.fn((): Observable<Listing[]> => of([
       eligible,
       { ...eligible, id: 'no-discount', price: eligible.originalPrice },
       { ...eligible, id: 'sold-out', quantityAvailable: 0 },
@@ -57,7 +61,7 @@ describe('ExploreComponent', () => {
       { ...eligible, id: 'expired-deadline', pickupEnd: new Date(now.getTime() - 1).toISOString() },
       { ...eligible, id: 'too-far', pickupEnd: new Date(now.getTime() + 25 * 60 * 60 * 1000).toISOString() },
     ]));
-    const { component, fixture } = setup(getListings);
+    const { component, fixture } = setup(vi.fn(() => of([])), getFlashDeals);
 
     expect(component.flashDeals().map((deal) => deal.listing.id)).toEqual(['offer-1']);
     expect(component.flashDeals()[0]).toMatchObject({
@@ -79,13 +83,13 @@ describe('ExploreComponent', () => {
     vi.useFakeTimers();
     vi.setSystemTime(now);
     const eligible = flashListing(new Date(now.getTime() + 60 * 60 * 1000).toISOString());
-    const getListings = vi.fn((): Observable<Listing[]> => of([
+    const getFlashDeals = vi.fn((): Observable<Listing[]> => of([
       { ...eligible, id: 'invalid-deadline', pickupEnd: 'not-a-timestamp' },
       { ...eligible, id: 'negative-price', price: -1 },
       { ...eligible, id: 'invalid-price', price: Number.NaN },
       { ...eligible, id: 'invalid-quantity', quantityAvailable: Number.NaN },
     ]));
-    const { component } = setup(getListings);
+    const { component } = setup(vi.fn(() => of([])), getFlashDeals);
 
     expect(component.flashDeals()).toEqual([]);
   });
@@ -95,16 +99,17 @@ describe('ExploreComponent', () => {
     const now = new Date('2026-12-04T12:00:00.000Z');
     vi.setSystemTime(now);
     const closingDeal = flashListing(new Date(now.getTime() + 1_000).toISOString());
-    const getListings = vi.fn<() => Observable<Listing[]>>()
+    const getFlashDeals = vi.fn<() => Observable<Listing[]>>()
       .mockReturnValueOnce(of([closingDeal]))
       .mockReturnValue(of([]));
-    const { component, fixture } = setup(getListings);
+    const { component, fixture, getListings } = setup(vi.fn(() => of([])), getFlashDeals);
 
     expect(component.flashDeals()[0].countdown).toBe('00:00:01');
     vi.advanceTimersByTime(1_000);
     fixture.detectChanges();
 
-    expect(getListings).toHaveBeenCalledTimes(2);
+    expect(getFlashDeals).toHaveBeenCalledTimes(2);
+    expect(getListings).toHaveBeenCalledTimes(1);
     expect(component.flashDeals()).toEqual([]);
     expect(fixture.nativeElement.textContent).toContain('No discounted offers are closing');
   });
@@ -114,16 +119,17 @@ describe('ExploreComponent', () => {
     const now = new Date('2026-12-04T12:00:00.000Z');
     vi.setSystemTime(now);
     const availableDeal = flashListing(new Date(now.getTime() + 60 * 60 * 1000).toISOString());
-    const getListings = vi.fn<() => Observable<Listing[]>>()
+    const getFlashDeals = vi.fn<() => Observable<Listing[]>>()
       .mockReturnValueOnce(of([availableDeal]))
       .mockReturnValue(of([]));
-    const { component, fixture } = setup(getListings);
+    const { component, fixture, getListings } = setup(vi.fn(() => of([])), getFlashDeals);
 
     expect(component.flashDeals()).toHaveLength(1);
     vi.advanceTimersByTime(60_000);
     fixture.detectChanges();
 
-    expect(getListings).toHaveBeenCalledTimes(2);
+    expect(getFlashDeals).toHaveBeenCalledTimes(2);
+    expect(getListings).toHaveBeenCalledTimes(1);
     expect(component.flashDeals()).toEqual([]);
     expect(fixture.nativeElement.textContent).toContain('No discounted offers are closing');
   });
@@ -134,16 +140,16 @@ describe('ExploreComponent', () => {
     vi.setSystemTime(now);
     const availableDeal = flashListing(new Date(now.getTime() + 60 * 60 * 1000).toISOString());
     const retry = new Subject<Listing[]>();
-    const getListings = vi.fn<() => Observable<Listing[]>>()
+    const getFlashDeals = vi.fn<() => Observable<Listing[]>>()
       .mockReturnValueOnce(of([availableDeal]))
       .mockReturnValueOnce(throwError(() => new Error('offline')))
       .mockReturnValue(retry);
-    const { component, fixture } = setup(getListings);
+    const { component, fixture } = setup(vi.fn(() => of([])), getFlashDeals);
 
     vi.advanceTimersByTime(60_000);
     fixture.detectChanges();
     expect(component.flashDeals()).toEqual([]);
-    expect(fixture.nativeElement.textContent).toContain('Current availability could not be confirmed');
+    expect(fixture.nativeElement.textContent).toContain('Current Flash Deals availability could not be confirmed');
 
     const retryButton = fixture.nativeElement.querySelector('.flash-deals__state button') as HTMLButtonElement;
     retryButton.click();
@@ -154,6 +160,42 @@ describe('ExploreComponent', () => {
 
     expect(component.flashRefreshError()).toBe('');
     expect(component.flashDeals()).toHaveLength(1);
+  });
+
+  it('keeps Flash Deals errors independent from successful Explore requests', () => {
+    const getFlashDeals = vi.fn(() => throwError(() => new Error('offline')));
+    const { component } = setup(vi.fn(() => of([result])), getFlashDeals);
+
+    expect(component.flashRefreshError()).toContain('Flash Deals could not load');
+    component.load();
+    expect(component.flashRefreshError()).toContain('Flash Deals could not load');
+  });
+
+  it('keeps Flash Deals independent when Explore filters change', () => {
+    const now = new Date('2026-12-04T12:00:00.000Z');
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    const availableDeal = flashListing(new Date(now.getTime() + 60 * 60 * 1000).toISOString());
+    const getFlashDeals = vi.fn<() => Observable<Listing[]>>(() => of([availableDeal]));
+    const getListings = vi.fn(() => of([result]));
+    const { component } = setup(getListings, getFlashDeals);
+
+    component.query.set('bread');
+    component.category.set('bakery');
+    component.diet.set('vegan');
+    component.offerType.set('product');
+    component.maxPrice.set('5');
+    component.load();
+
+    expect(getListings).toHaveBeenLastCalledWith({
+      category: 'bakery',
+      diet: 'vegan',
+      type: 'product',
+      maxPrice: 5,
+      search: 'bread',
+    });
+    expect(getFlashDeals).toHaveBeenCalledOnce();
+    expect(component.flashDeals().map((deal) => deal.listing.id)).toEqual(['offer-1']);
   });
 
   it('debounces search for 300ms and sends it to the backend', () => {

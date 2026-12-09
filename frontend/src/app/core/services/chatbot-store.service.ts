@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Subscription, finalize } from 'rxjs';
+import { finalize, type Subscription } from 'rxjs';
+
 import { AuthService } from './auth.service';
 import { ChatbotService } from './chatbot.service';
 
@@ -15,6 +16,19 @@ const WELCOME: ChatMessage = {
 };
 const MAX_SAVED_MESSAGES = 50;
 const SERVER_WAKE_MESSAGE_DELAY_MS = 5_000;
+const LOCAL_GREETINGS = new Map<string, string>([
+  ['bonjour', "Bonjour ! Comment puis-je t'aider avec Late Plate ?"],
+  ['bonsoir', "Bonsoir ! Comment puis-je t'aider avec Late Plate ?"],
+  ['salut', "Salut ! Comment puis-je t'aider avec Late Plate ?"],
+  ['hi', 'Hello! How can I help you with Late Plate?'],
+  ['hello', 'Hello! How can I help you with Late Plate?'],
+  ['hey', 'Hello! How can I help you with Late Plate?'],
+]);
+
+function localGreeting(question: string): string | undefined {
+  const normalized = question.trim().toLowerCase().replace(/[\s.!?…]+$/u, '');
+  return LOCAL_GREETINGS.get(normalized);
+}
 
 // Lives as long as the app, so the conversation survives page changes.
 @Injectable({ providedIn: 'root' })
@@ -54,6 +68,19 @@ export class ChatbotStoreService {
     this.sync();
     const question = this.question().trim();
     if (!question || question.length > 500 || this.loading()) return;
+
+    const greeting = localGreeting(question);
+    if (greeting) {
+      this.messages.update((messages) => [
+        ...messages,
+        { role: 'user', content: question },
+        { role: 'assistant', content: greeting },
+      ]);
+      this.question.set('');
+      this.error.set('');
+      this.save();
+      return;
+    }
 
     const history = this.messages()
       .slice(-4)

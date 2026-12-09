@@ -1,17 +1,27 @@
 import { expect, test } from '@playwright/test';
 
+import { mockBackendHealth } from './helpers/mock-backend-health';
+
 test.use({
   launchOptions: {
     args: ['--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   },
 });
 
+test.beforeEach(async ({ page }) => {
+  await mockBackendHealth(page);
+});
+
 test('renders the 3D aubergine and turns it with a mouse drag', async ({ page }) => {
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
+  const failedResponses: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') consoleErrors.push(message.text());
+  });
+  page.on('response', (response) => {
+    if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -58,6 +68,7 @@ test('renders the 3D aubergine and turns it with a mouse drag', async ({ page })
 
   expect(afterTouch.equals(beforeTouch)).toBe(false);
   expect(pageErrors).toEqual([]);
+  expect(failedResponses).toEqual([]);
   expect(consoleErrors).toEqual([]);
 });
 

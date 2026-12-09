@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import type { PluginListenerHandle } from '@capacitor/core';
+import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { BarcodeFormat, type BarcodeScannerPlugin } from '@capacitor-mlkit/barcode-scanning';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { PICKUP_QR_SCANNER, PickupQrScannerService } from './pickup-qr-scanner.service';
 
 describe('PickupQrScannerService', () => {
@@ -31,15 +32,35 @@ describe('PickupQrScannerService', () => {
 
   afterEach(async () => {
     await service.stop();
+    vi.restoreAllMocks();
     TestBed.resetTestingModule();
   });
 
   it('requests camera access after the merchant starts scanning and starts a QR-only back camera', async () => {
+    vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('web');
     const result = await service.start(vi.fn(), vi.fn());
     expect(result).toBe('started');
     expect(scanner['requestPermissions']).toHaveBeenCalledOnce();
-    expect(scanner['startScan']).toHaveBeenCalledWith({ formats: [BarcodeFormat.QrCode], lensFacing: 'BACK' });
+    expect(scanner['startScan']).toHaveBeenCalledWith(
+      expect.objectContaining({
+        formats: [BarcodeFormat.QrCode],
+        lensFacing: 'BACK',
+        videoElement: expect.any(HTMLVideoElement),
+      }),
+    );
+    expect(document.querySelector('.barcode-scanner-web-video')).not.toBeNull();
     expect(document.body.classList.contains('barcode-scanner-active')).toBe(true);
+  });
+
+  it('does not attach a browser video element to native scanner options', async () => {
+    vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('android');
+
+    expect(await service.start(vi.fn(), vi.fn())).toBe('started');
+    expect(scanner['startScan']).toHaveBeenCalledWith({
+      formats: [BarcodeFormat.QrCode],
+      lensFacing: 'BACK',
+    });
+    expect(document.querySelector('.barcode-scanner-web-video')).toBeNull();
   });
 
   it('handles camera permission denial without starting the scanner', async () => {
