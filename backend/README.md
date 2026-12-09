@@ -150,6 +150,21 @@ The checked-in `.env.example` is configured for local development and does not e
 
 Set `LATE_PLATE_WEB_URL` to the public base URL of the Late Plate web app. Pickup QR codes link to `/merchant/reservations` and carry only the opaque, single-use pickup token in the URL fragment. Configure the production URL on the backend deployment; local development can use a local frontend URL.
 
+## One-time Rescue Points migration on Render
+
+The standard `npm run migration:run` command runs **all** pending migrations. To apply only `CreateRescuePointTransactions1796500001000`, use the dedicated `npm run migration:run:rescue-points` command from a temporary Render Cron Job. The runner selects that migration by name, verifies the existing migration-history table, prerequisite tables, UUID function, and migration/table state, then applies and records only that migration in one transaction. It fails closed on missing prerequisites or inconsistent state. It does not run seeders, synchronize schemas, or print database credentials or row values.
+
+To prepare a one-time production run:
+
+1. Review and deploy the code containing the dedicated runner to a branch available to Render. Do not use the ordinary API web service's start command for this task.
+2. In Render, create a temporary Cron Job from the same repository and approved branch. Set its Root Directory to `backend` (or use `cd backend` in the commands if the service uses the repository root).
+3. Use Build Command `npm ci && npm run build` and Start Command `npm run migration:run:rescue-points`.
+4. Attach the same protected environment group as the backend service so the job receives the existing `DB_*`, `DB_SSL_MODE`, and optional CA-file settings. Do not paste credentials into commands, source files, or logs. Restrict permission to trigger this job to authorized operators.
+5. Choose an infrequent schedule, deploy the temporary job, and use **Trigger Run** for the approved one-time execution. The runner itself never calls TypeORM's all-pending migration command.
+6. Confirm the job exits successfully and verify the migration using `npm run typeorm -- migration:show` plus the read-only verification queries in the database operations runbook. Run `migration:show` only after the runner has confirmed the migration-history table exists: TypeORM's command creates that table if it is missing. Delete the temporary Cron Job after verification so it cannot run again on its schedule.
+
+The runner is intentionally idempotent when both the table and migration record already exist. It stops without applying anything if the migration history table is missing, if only the table or only the migration record exists, or if `users`, `reservations`, or `extensions.uuid_generate_v4()` is unavailable. In any such case, inspect the state and resolve it separately; do not switch to `npm run migration:run` or manually mark the migration as applied.
+
 ## PostgreSQL extension prerequisites
 
 The first migration, `1795300000000-EnableRequiredExtensions`, installs the
