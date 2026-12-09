@@ -3,7 +3,9 @@ import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { BarcodeFormat, type BarcodeScannerPlugin } from '@capacitor-mlkit/barcode-scanning';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PICKUP_QR_SCANNER, PickupQrScannerService } from './pickup-qr-scanner.service';
+import { extractPickupToken, PICKUP_QR_SCANNER, PickupQrScannerService } from './pickup-qr-scanner.service';
+
+const TOKEN = 'uHxuVzuXgLpyT0H7Xz3l9bLt5gZrwrzrYBS7Wv3HqYo';
 
 describe('PickupQrScannerService', () => {
   let service: PickupQrScannerService;
@@ -34,6 +36,14 @@ describe('PickupQrScannerService', () => {
     await service.stop();
     vi.restoreAllMocks();
     TestBed.resetTestingModule();
+  });
+
+  it('accepts a same-app pickup deep link and rejects unrelated URLs', () => {
+    const appUrl = new URL('http://localhost:8100/merchant/reservations');
+    appUrl.hash = TOKEN;
+    expect(extractPickupToken(appUrl.toString())).toBe(TOKEN);
+    expect(extractPickupToken('https://example.com/merchant/reservations#' + TOKEN)).toBeNull();
+    expect(extractPickupToken('https://late-plate.vercel.app/home#' + TOKEN)).toBeNull();
   });
 
   it('requests camera access after the merchant starts scanning and starts a QR-only back camera', async () => {
@@ -90,11 +100,11 @@ describe('PickupQrScannerService', () => {
     const onToken = vi.fn();
     const result = await service.start(onToken, vi.fn());
     expect(result).toBe('started');
-    const event = { barcodes: [{ format: BarcodeFormat.QrCode, rawValue: '  pickup-token-43  ' }] } as never;
+    const event = { barcodes: [{ format: BarcodeFormat.QrCode, rawValue: `  ${TOKEN}  ` }] } as never;
     listeners['barcodesScanned'](event);
     listeners['barcodesScanned'](event);
     await vi.waitFor(() => expect(onToken).toHaveBeenCalledOnce());
-    expect(onToken).toHaveBeenCalledWith('pickup-token-43');
+    expect(onToken).toHaveBeenCalledWith(TOKEN);
     expect(scanner['stopScan']).toHaveBeenCalledOnce();
     expect(document.body.classList.contains('barcode-scanner-active')).toBe(false);
   });

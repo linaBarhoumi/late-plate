@@ -3,7 +3,7 @@ import { provideRouter, Router, UrlTree } from '@angular/router';
 import { firstValueFrom, Observable, of } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { AuthService } from './services/auth.service';
-import { roleGuard } from './auth.guard';
+import { PENDING_AUTH_REDIRECT_KEY, roleGuard } from './auth.guard';
 import { routes } from '../app.routes';
 import { AdminLayoutComponent } from '../layouts/admin-layout/admin-layout.component';
 
@@ -59,6 +59,23 @@ describe('roleGuard', () => {
     const result = TestBed.runInInjectionContext(() => roleGuard(['merchant'])({} as never, {} as never));
     const redirect = await firstValueFrom(result as Observable<boolean | UrlTree>) as UrlTree;
     expect(TestBed.inject(Router).serializeUrl(redirect)).toBe('/login');
+  });
+
+  it('preserves a guarded deep link, including its pickup token, through login', async () => {
+    sessionStorage.removeItem(PENDING_AUTH_REDIRECT_KEY);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { restoreSession: () => of(null) } },
+      ],
+    });
+    const target = '/merchant/reservations#uHxuVzuXgLpyT0H7Xz3l9bLt5gZrwrzrYBS7Wv3HqYo';
+    const result = TestBed.runInInjectionContext(() =>
+      roleGuard(['merchant'])({} as never, { url: target } as never),
+    );
+    await firstValueFrom(result as Observable<boolean | UrlTree>);
+    expect(sessionStorage.getItem(PENDING_AUTH_REDIRECT_KEY)).toBe(target);
+    TestBed.resetTestingModule();
   });
 
   it('allows non-admin signed-in roles on the shared Profile route', async () => {

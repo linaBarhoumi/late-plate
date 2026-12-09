@@ -7,15 +7,15 @@ import { UserRole } from './models/auth.model';
 export const authGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
-  return auth.restoreSession().pipe(map((user) => user ? true : router.createUrlTree(['/login'])));
+  return auth.restoreSession().pipe(map((user) => user ? true : redirectToLogin(router)));
 };
 
 export function roleGuard(roles: UserRole[]): CanActivateFn {
-  return () => {
+  return (_route, state) => {
     const auth = inject(AuthService);
     const router = inject(Router);
     return auth.restoreSession().pipe(map((user) => {
-      if (!user) return router.createUrlTree(['/login']);
+      if (!user) return redirectToLogin(router, state.url);
       if (roles.includes(user.role)) return true;
       const destinations: Record<UserRole, string> = {
         admin: '/admin', merchant: '/merchant/dashboard', courier: '/courier/available', client: '/home',
@@ -23,4 +23,13 @@ export function roleGuard(roles: UserRole[]): CanActivateFn {
       return router.createUrlTree([destinations[user.role]]);
     }));
   };
+}
+
+export const PENDING_AUTH_REDIRECT_KEY = 'latePlate.pendingAuthRedirect';
+
+function redirectToLogin(router: Router, returnUrl?: string): ReturnType<Router['createUrlTree']> {
+  if (returnUrl?.startsWith('/') && !returnUrl.startsWith('//')) {
+    sessionStorage.setItem(PENDING_AUTH_REDIRECT_KEY, returnUrl);
+  }
+  return router.createUrlTree(['/login']);
 }

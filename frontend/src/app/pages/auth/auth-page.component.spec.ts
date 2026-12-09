@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subject, of, throwError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { PENDING_AUTH_REDIRECT_KEY } from '../../core/auth.guard';
 import { AuthPageComponent } from './auth-page.component';
 
 describe('AuthPageComponent registration', () => {
@@ -16,6 +17,7 @@ describe('AuthPageComponent registration', () => {
   let router: Router;
 
   beforeEach(async () => {
+    sessionStorage.removeItem(PENDING_AUTH_REDIRECT_KEY);
     authService = {
       register: vi.fn().mockReturnValue(of({})),
       login: vi.fn().mockReturnValue(of({})),
@@ -38,6 +40,7 @@ describe('AuthPageComponent registration', () => {
     fixture = TestBed.createComponent(AuthPageComponent);
     router = TestBed.inject(Router);
     vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     fixture.detectChanges();
   });
 
@@ -72,6 +75,14 @@ describe('AuthPageComponent registration', () => {
     expect(authService.signInWithGoogle).toHaveBeenCalledWith('google-id-token');
     expect(component.submitting()).toBe(false);
     expect(router.navigate).toHaveBeenCalledWith(['/home']);
+  });
+
+  it('returns to the saved pickup deep link after authentication', () => {
+    const returnUrl = '/merchant/reservations#uHxuVzuXgLpyT0H7Xz3l9bLt5gZrwrzrYBS7Wv3HqYo';
+    sessionStorage.setItem(PENDING_AUTH_REDIRECT_KEY, returnUrl);
+    fixture.componentInstance.handleGoogleCredential('google-id-token');
+    expect(router.navigateByUrl).toHaveBeenCalledWith(returnUrl);
+    expect(sessionStorage.getItem(PENDING_AUTH_REDIRECT_KEY)).toBeNull();
   });
 
   it('keeps Google authentication busy and ignores duplicate credentials in flight', () => {

@@ -8,8 +8,28 @@ import {
   LensFacing,
   type BarcodeScannerPlugin,
 } from '@capacitor-mlkit/barcode-scanning';
+import { environment } from '../../../environments/environment';
 
 export type PickupQrScanStartResult = 'started' | 'permission-denied' | 'unsupported' | 'busy' | 'cancelled';
+
+export function extractPickupToken(value: string): string | null {
+  const rawValue = value.trim();
+  let token = rawValue;
+  if (/^https?:\/\//i.test(rawValue)) {
+    let url: URL;
+    try {
+      url = new URL(rawValue);
+    } catch {
+      return null;
+    }
+    const allowedOrigins = new Set([new URL(environment.appUrl).origin, window.location.origin]);
+    if (url.pathname !== '/merchant/reservations' || !allowedOrigins.has(url.origin)) {
+      return null;
+    }
+    token = url.hash.slice(1);
+  }
+  return /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null;
+}
 
 export const PICKUP_QR_SCANNER = new InjectionToken<BarcodeScannerPlugin>('PICKUP_QR_SCANNER', {
   providedIn: 'root',
@@ -59,7 +79,8 @@ export class PickupQrScannerService {
       this.onError = onError;
       this.barcodeListener = await this.scanner.addListener('barcodesScanned', (event) => {
         if (this.handlingBarcode) return;
-        const token = event.barcodes.find((barcode) => barcode.format === BarcodeFormat.QrCode)?.rawValue?.trim();
+        const value = event.barcodes.find((barcode) => barcode.format === BarcodeFormat.QrCode)?.rawValue;
+        const token = value ? extractPickupToken(value) : null;
         if (!token) return;
         this.handlingBarcode = true;
         const callback = this.onToken;
