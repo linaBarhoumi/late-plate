@@ -24,6 +24,7 @@
     "typeorm": "typeorm-ts-node-commonjs -d src/data-source.ts",
     "migration:generate": "npm run typeorm -- migration:generate",
     "migration:run": "npm run typeorm -- migration:run",
+    "migration:run:rescue-points": "node dist/scripts/run-rescue-point-migration-cli.js",
     "chatbot:index-posts": "node scripts/run-chatbot-indexer.cjs"
   },
   "dependencies": {
