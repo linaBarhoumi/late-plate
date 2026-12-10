@@ -1,5 +1,7 @@
-import {
+﻿import {
   Injectable,
+  HttpException,
+  Logger,
   NotFoundException,
   BadRequestException,
   ConflictException,
@@ -39,12 +41,6 @@ import {
 } from './pickup-code';
 import { ValidatePickupQrCodeDto } from './dto/validate-pickup-qr-code.dto';
 import * as QRCode from 'qrcode';
-import {
-  PICKUP_COMPLETION_AWARD,
-  RescuePointTransaction,
-} from '../rescue-club/rescue-point-transaction.entity';
-
-const RESCUE_POINTS_PER_PICKUP = 10;
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { RESERVATION_CANCELLED, RESERVATION_COMPLETED } from '../points/points-events';
 import { LOYALTY_CONFIG } from '../impact/loyalty-impact.config';
@@ -69,6 +65,7 @@ type CheckoutDetails = {
 
 @Injectable()
 export class ReservationsService {
+  private readonly logger = new Logger(ReservationsService.name);
   constructor(
     @InjectRepository(Reservation)
     private readonly reservationsRepository: Repository<Reservation>,
@@ -356,79 +353,85 @@ export class ReservationsService {
 
   // 3 ter. Valider un retrait de manière atomique à partir du jeton QR.
   async validatePickupQrCode(dto: ValidatePickupQrCodeDto, user: User) {
-    if (user.role !== UserRole.MERCHANT) {
-      throw new ForbiddenException('Seul le commerçant peut valider un retrait');
+    let step = 'authorization';
+    let reservationId = 'unknown';
+    this.logger.log(`Pickup QR validation started; step=${step}`);
+    try {
+      if (user.role !== UserRole.MERCHANT) {
+        throw new ForbiddenException('Seul le commerçant peut valider un retrait');
+      }
+      if (dto.qrToken.length !== PICKUP_CODE_LENGTH || !/^[A-Za-z0-9_-]+$/.test(dto.qrToken)) {
+        throw new BadRequestException({ code: 'INVALID_QR', message: 'Jeton QR invalide' });
+      }
+
+      step = 'database_transaction';
+      reservationId = await this.dataSource.transaction(async (manager) => {
+        const repository = manager.getRepository(Reservation);
+        step = 'find_reservation';
+        const reservation = await repository.findOne({
+          where: { pickupCode: dto.qrToken },
+          lock: { mode: 'pessimistic_write' },
+        });
+        if (!reservation) {
+          throw new NotFoundException({ code: 'PICKUP_NOT_FOUND', message: 'QR code introuvable pour cette boutique' });
+        }
+
+        step = 'check_shop_ownership';
+        const withOwner = await repository.findOne({
+          where: { id: reservation.id },
+          relations: { user: true, offer: { shop: { owner: true } } },
+        });
+        if (!withOwner || withOwner.offer.shop.owner.id !== user.id) {
+          // Keep the response identical for unknown tokens and another merchant's code.
+          throw new NotFoundException({ code: 'PICKUP_NOT_FOUND', message: 'QR code introuvable pour cette boutique' });
+        }
+        if (withOwner.fulfillmentType !== FulfillmentType.PICKUP) {
+          throw new BadRequestException({ code: 'INVALID_QR', message: 'Ce QR code ne correspond pas à un retrait' });
+        }
+        if (withOwner.status === ReservationStatus.COMPLETED) {
+          throw new ConflictException({ code: 'QR_ALREADY_USED', message: 'Ce QR code a déjà été utilisé' });
+        }
+        if (withOwner.status === ReservationStatus.CANCELLED) {
+          throw new ConflictException({ code: 'QR_EXPIRED', message: 'Cette réservation a été annulée et son QR code a expiré' });
+        }
+        if (withOwner.status !== ReservationStatus.CONFIRMED) {
+          throw new ConflictException({ code: 'PICKUP_NOT_CONFIRMED', message: 'La réservation doit être confirmée avant le retrait' });
+        }
+        if (withOwner.offer.pickupEnd && new Date(withOwner.offer.pickupEnd) < new Date()) {
+          throw new ConflictException({ code: 'QR_EXPIRED', message: 'Le créneau de retrait est terminé et le QR code a expiré' });
+        }
+
+        step = 'complete_reservation';
+        reservation.status = ReservationStatus.COMPLETED;
+        reservation.pickedUpAt = new Date();
+        await repository.save(reservation);
+
+        step = 'settle_cash_payment';
+        await manager.createQueryBuilder()
+          .update(Payment)
+          .set({ status: PaymentStatus.PAID, paidAt: reservation.pickedUpAt })
+          .where('reservation_id = :reservationId', { reservationId: reservation.id })
+          .andWhere('method = :method', { method: PaymentMethod.CASH })
+          .andWhere('status = :pending', { pending: PaymentStatus.PENDING })
+          .execute();
+        return reservation.id;
+      });
+
+      step = 'emit_completion_event';
+      try {
+        this.events?.emit(RESERVATION_COMPLETED, { reservationId });
+      } catch (error) {
+        this.logger.error(`Pickup completed but completion event failed; reservationId=${reservationId}; step=${step}`, error instanceof Error ? error.stack : String(error));
+      }
+      step = 'load_completed_reservation';
+      return this.findOne(reservationId, user);
+    } catch (error) {
+      const status = error instanceof HttpException ? error.getStatus() : 500;
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(`Pickup QR validation failed; reservationId=${reservationId}; step=${step}; status=${status}; error=${message}`, error instanceof Error ? error.stack : undefined);
+      throw error;
     }
-    if (
-      dto.qrToken.length !== PICKUP_CODE_LENGTH ||
-      !/^[A-Za-z0-9_-]+$/.test(dto.qrToken)
-    ) {
-      throw new BadRequestException('Jeton QR invalide');
-    }
-
-    const reservationId = await this.dataSource.transaction(async (manager) => {
-      const repository = manager.getRepository(Reservation);
-
-      // Le verrou sur la ligne sérialise les scans simultanés du même jeton.
-      const reservation = await repository.findOne({
-        where: { pickupCode: dto.qrToken },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (!reservation) {
-        throw new NotFoundException('QR code introuvable');
-      }
-
-      const withOwner = await repository.findOne({
-        where: { id: reservation.id },
-        relations: { user: true, offer: { shop: { owner: true } } },
-      });
-      if (!withOwner) {
-        throw new NotFoundException('Réservation introuvable');
-      }
-      if (withOwner.offer.shop.owner.id !== user.id) {
-        // Ne pas révéler qu’un jeton appartient à une autre boutique.
-        throw new NotFoundException('QR code introuvable');
-      }
-      if (withOwner.fulfillmentType !== FulfillmentType.PICKUP) {
-        throw new BadRequestException('Ce QR code ne correspond pas à un retrait');
-      }
-      if (withOwner.status !== ReservationStatus.CONFIRMED) {
-        throw new ConflictException(
-          'La réservation doit être confirmée et ne pas avoir déjà été retirée ou annulée',
-        );
-      }
-
-      reservation.status = ReservationStatus.COMPLETED;
-      reservation.pickedUpAt = new Date();
-      await repository.save(reservation);
-
-      // The award shares this transaction with completion, so a ledger error
-      // rolls the pickup and any pending cash settlement back together.
-      await manager.getRepository(RescuePointTransaction).insert({
-        user: { id: withOwner.user.id },
-        reservation: { id: reservation.id },
-        pointsDelta: RESCUE_POINTS_PER_PICKUP,
-        awardType: PICKUP_COMPLETION_AWARD,
-      });
-
-      // Seul un paiement CASH encore en attente est encaissé au retrait.
-      await manager
-        .createQueryBuilder()
-        .update(Payment)
-        .set({ status: PaymentStatus.PAID, paidAt: reservation.pickedUpAt })
-        .where('reservation_id = :reservationId', { reservationId: reservation.id })
-        .andWhere('method = :method', { method: PaymentMethod.CASH })
-        .andWhere('status = :pending', { pending: PaymentStatus.PENDING })
-        .execute();
-
-      return reservation.id;
-    });
-
-    this.events?.emit(RESERVATION_COMPLETED, { reservationId });
-
-    return this.findOne(reservationId, user);
   }
-
   // 4. Modifier le statut d'une réservation
   async updateStatus(
     id: string,
