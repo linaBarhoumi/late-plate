@@ -2,8 +2,10 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { DataSource, Repository } from 'typeorm';
 import { Payment } from '../payments/payment.entity';
 import { PaymentMethod } from '../payments/payment-method.enum';
@@ -13,7 +15,7 @@ import { UserRole } from '../users/user-role.enum';
 import { FulfillmentType } from './fulfillment-type.enum';
 import { Reservation } from './reservation.entity';
 import { ReservationStatus } from './reservation-status.enum';
-import { ReservationsService } from './reservations.service';
+import { buildPickupQrUrl, ReservationsService } from './reservations.service';
 
 const TOKEN = 'uHxuVzuXgLpyT0H7Xz3l9bLt5gZrwrzrYBS7Wv3HqYo';
 const client = { id: 'client-1', role: UserRole.CLIENT } as User;
@@ -49,6 +51,7 @@ function makeReservation(
 function createService(
   reservation: Reservation,
   serializeTransactions = false,
+  webUrl: string | null = 'https://late-plate.vercel.app',
 ) {
   const repository = {
     findOne: jest.fn(async () => reservation),
@@ -108,6 +111,7 @@ function createService(
     repository as unknown as Repository<Reservation>,
     dataSource as unknown as DataSource,
     events as any,
+    { get: jest.fn().mockReturnValue(webUrl ?? undefined) } as unknown as ConfigService,
   );
 
   return { service, repository, manager, paymentUpdate, events };
@@ -122,6 +126,20 @@ describe('ReservationsService pickup QR', () => {
     expect(result.reservationId).toBe('reservation-1');
     expect(result.format).toBe('image/png');
     expect(result.qrCodeDataUrl).toMatch(/^data:image\/png;base64,/);
+    expect(buildPickupQrUrl('https://late-plate.vercel.app', TOKEN))
+      .toBe(`https://late-plate.vercel.app/merchant/reservations#${TOKEN}`);
+  });
+
+  it('requires a valid public web URL before generating the QR', async () => {
+    const { service: missingUrlService } = createService(makeReservation(), false, null);
+    await expect(missingUrlService.getPickupQrCode('reservation-1', client))
+      .rejects.toBeInstanceOf(InternalServerErrorException);
+
+    const { service: invalidUrlService } = createService(makeReservation(), false, 'not a URL');
+    await expect(invalidUrlService.getPickupQrCode('reservation-1', client))
+      .rejects.toBeInstanceOf(InternalServerErrorException);
+    expect(() => buildPickupQrUrl('javascript:alert(1)', TOKEN))
+      .toThrow(InternalServerErrorException);
   });
 
   it('does not allow another client to read the QR', async () => {

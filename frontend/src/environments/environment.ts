@@ -5,6 +5,7 @@
 export const environment = {
   production: false,
   apiUrl: 'http://localhost:3000/api',
+  appUrl: 'http://localhost:8100',
   googleOAuthWebClientId: '310322658028-i03q5mhmqqt96vpd22gvts5f1ap44at8.apps.googleusercontent.com',
 };
 
