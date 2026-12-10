@@ -2,6 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../users/user.entity';
+import { Reservation } from '../reservations/reservation.entity';
+import { ReservationStatus } from '../reservations/reservation-status.enum';
+import { FulfillmentType } from '../reservations/fulfillment-type.enum';
 import { ListRescuePointsDto } from './dto/list-rescue-points.dto';
 import {
   PICKUP_COMPLETION_AWARD,
@@ -13,7 +16,31 @@ export class RescueClubService {
   constructor(
     @InjectRepository(RescuePointTransaction)
     private readonly transactionsRepository: Repository<RescuePointTransaction>,
+    @InjectRepository(Reservation)
+    private readonly reservationsRepository: Repository<Reservation>,
   ) {}
+
+  /** Award pickup points after completion. ON CONFLICT keeps event retries idempotent. */
+  async awardPickupCompletion(reservationId: string): Promise<void> {
+    const reservation = await this.reservationsRepository.findOne({
+      where: { id: reservationId, status: ReservationStatus.COMPLETED },
+      relations: { user: true },
+    });
+    if (!reservation || reservation.fulfillmentType !== FulfillmentType.PICKUP) return;
+
+    await this.transactionsRepository
+      .createQueryBuilder()
+      .insert()
+      .into(RescuePointTransaction)
+      .values({
+        user: { id: reservation.user.id },
+        reservation: { id: reservation.id },
+        pointsDelta: 10,
+        awardType: PICKUP_COMPLETION_AWARD,
+      })
+      .orIgnore()
+      .execute();
+  }
 
   async getSummary(user: User) {
     const raw = await this.transactionsRepository
